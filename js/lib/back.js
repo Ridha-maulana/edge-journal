@@ -31,6 +31,14 @@
         const L = stack.pop();
         if (L) { try { L.close(); } catch (e) { } }
     });
+    /* Dipanggil oleh APK (MainActivity) saat tombol/gestur kembali ditekan: true = ada lapisan yang ditutup, false = biarkan HP menutup aplikasi */
+    window.EJBackNative = function () {
+        const L = stack.pop();
+        if (!L) return false;
+        ops.push('back'); run();
+        try { L.close(); } catch (e) { }
+        return true;
+    };
     window.EJBack = {
         add(L) { stack.push(L); ops.push('push'); run(); },
         remove(L) { const i = stack.indexOf(L); if (i < 0) return; stack.splice(i, 1); ops.push('back'); run(); },

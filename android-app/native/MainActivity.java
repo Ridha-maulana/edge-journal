@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -47,6 +48,32 @@ public class MainActivity extends BridgeActivity {
         } catch (Throwable e) {
             edge = false;
         }
+        installBack();
+    }
+
+    /* Tombol / gestur Kembali: tanya halaman web dulu (js/lib/back.js, EJBackNative). Bila ada popup / sub-halaman / tab yang bisa ditutup, web yang menutupnya;
+       bila tidak (Beranda), pengendali bawaan Capacitor jalan seperti biasa (aplikasi ditutup). */
+    private void installBack() {
+        try {
+            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    final OnBackPressedCallback self = this;
+                    try {
+                        if (getBridge() == null || getBridge().getWebView() == null) { passBack(self); return; }
+                        getBridge().getWebView().evaluateJavascript(
+                            "(function(){try{return !!(window.EJBackNative&&window.EJBackNative())}catch(e){return false}})()",
+                            v -> { if (!"true".equals(v)) passBack(self); });
+                    } catch (Throwable e) { passBack(self); }
+                }
+            });
+        } catch (Throwable e) { }
+    }
+
+    private void passBack(OnBackPressedCallback cb) {
+        cb.setEnabled(false);
+        try { getOnBackPressedDispatcher().onBackPressed(); } catch (Throwable e) { finish(); }
+        cb.setEnabled(true);
     }
 
     /* Minta laju layar (Hz) untuk jendela ini; 0 = biarkan sistem memilih. Memilih mode layar terdekat yang ukurannya sama. */
