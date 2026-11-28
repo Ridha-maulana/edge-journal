@@ -109,9 +109,9 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
     const pinch = useRef(null);
     const lastTap = useRef({ t: 0, i: -1 });
     const svgRef = useRef(null);
-    const [fresh, setFresh] = useState(true); // animasi tumbuh hanya saat jenis/skala berganti
+    const [fresh, setFresh] = useState(() => !window.__ejBoot); /* v5.13.1: saat buka pertama (di balik splash) grafik langsung utuh */ // animasi tumbuh hanya saat jenis/skala berganti
     // ganti skala / data / tekan ulang tombol skala: kembali ke tampilan awal (120 kandel, terbaru di kanan)
-    useEffect(() => { setOff(def0); setVy(0); setVs(1); setSel(null); setCount(def); setFresh(true); const tm = setTimeout(() => setFresh(false), 900); return () => clearTimeout(tm); }, [tf, n, resetKey]);
+    useEffect(() => { setOff(def0); setVy(0); setVs(1); setSel(null); setCount(def); if (window.__ejBoot) { setFresh(false); return; } setFresh(true); const tm = setTimeout(() => setFresh(false), 900); return () => clearTimeout(tm); }, [tf, n, resetKey]);
     // dua jari = zoom: cegah halaman ikut bergulir / ter-zoom browser
     useEffect(() => {
         const el = svgRef.current;

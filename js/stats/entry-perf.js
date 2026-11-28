@@ -84,6 +84,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const [dim, setDim] = useState('Sesi');
     const [menu, setMenu] = useState(false);
     const [openZ, setOpenZ] = useState(null);
+    useBackLayer(menu, () => setMenu(false));
     const [sc, setSc] = useState({ i: 0 });
     const scrRef = useRef(null), menuRef = useRef(null);
 
@@ -349,6 +350,7 @@ const HUB_OPT = [
 function PerfHubHead({ mode, onMode, sub, lockBtn, onBack }) {
     const h = React.createElement;
     const [open, setOpen] = useState(false);
+    useBackLayer(open, () => setOpen(false));
     useEffect(() => {
         if (!open) return;
         const esc = e => { if (e.key === 'Escape') setOpen(false); };

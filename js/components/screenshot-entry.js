@@ -47,6 +47,7 @@ function ImportListModal({ account, rows, onClose, onAdd, onDone }) {
     const [saved, setSaved] = useState({}); /* tiket -> id zona, untuk yang disimpan di layar ini */
     const [again, setAgain] = useState(new Set()); /* tiket ganda yang dicentang: tetap dicatat ulang */
     const [openPf, setOpenPf] = useState(null);
+    useBackLayer(!!openPf, () => setOpenPf(null));
     const isDup = pf => have.has(pf.ticket) && !(pf.ticket in saved);
     const usable = items.filter(pf => !isDup(pf) || again.has(pf.ticket) || (pf.ticket in saved));
     const nSaved = Object.keys(saved).length;

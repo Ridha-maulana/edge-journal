@@ -39,7 +39,17 @@ function App() {
             return true;
         } catch (e) { return false; }
     };
-    useEffect(() => { if (window.__hideSplash) window.__hideSplash(); }, []);
+    /* v5.13.1: splash baru memudar setelah halaman utama siap: font termuat, tinggi bilah status diterima, ukuran sudah dihitung ulang (>= 400 ms), lalu dua frame */
+    useEffect(() => {
+        if (!window.__ejBoot) { if (window.__hideSplash) window.__hideSplash(); return; }
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const fam = (() => { try { return getComputedStyle(document.body).fontFamily.split(',')[0].trim(); } catch (e) { return ''; } })();
+        const fonts = Promise.race([
+            Promise.all([document.fonts && document.fonts.ready, fam && document.fonts && document.fonts.load ? document.fonts.load('600 16px ' + fam).catch(() => 0) : 0]),
+            wait(1000)]);
+        const insets = new Promise(r => { const t0 = Date.now(), f = () => { if (window.__insetsDone || Date.now() - t0 > 1200) r(); else setTimeout(f, 40); }; f(); });
+        Promise.all([fonts, insets, wait(400)]).then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).then(() => { if (window.__bootDone) window.__bootDone(); });
+    }, []);
     useEffect(() => { const g = e => goTab(e.detail), a = () => { setAccountMode('manage'); setShowAccount(true); }; window.addEventListener('ej-goto', g); window.addEventListener('ej-account', a); return () => { window.removeEventListener('ej-goto', g); window.removeEventListener('ej-account', a); }; });
     useEffect(() => { setExpanded(null); }, [tab]);
     useEffect(() => { const lastY = new WeakMap(); let lastEl = null; const onScroll = e => { const t = e.target === document ? document.documentElement : e.target; if (!t || t.nodeType !== 1)
@@ -51,6 +61,14 @@ function App() {
         setNavHidden(true); }; const onClick = () => setTimeout(() => { if (lastEl && lastEl !== document.documentElement && !document.body.contains(lastEl)) { lastEl = null; setNavHidden(false); } }, 60); document.addEventListener('scroll', onScroll, { passive: true, capture: true }); document.addEventListener('click', onClick, true); return () => { document.removeEventListener('scroll', onScroll, true); document.removeEventListener('click', onClick, true); }; }, []);
     useEffect(() => { document.body.classList.toggle('nav-is-hidden', navHidden); }, [navHidden]);
     useEffect(() => { document.body.classList.toggle('popup-open', !!(showAdd || editingTrade || closingTrade || showAccount)); }, [showAdd, editingTrade, closingTrade, showAccount]);
+    /* gestur kembali sistem: tiap popup / tab selain Beranda adalah satu lapisan (js/lib/back.js) */
+    useBackLayer(tab !== 'performance', () => { setTab('performance'); try { window.scrollTo(0, 0); } catch (e) { } });
+    useBackLayer(showAdd, () => { setShowAdd(false); setPrefill(null); });
+    useBackLayer(!!batch, () => setBatch(null));
+    useBackLayer(!!editingTrade, () => setEditingTrade(null));
+    useBackLayer(!!closingTrade, () => setClosingTrade(null));
+    useBackLayer(showAccount, () => { setShowAccount(false); setAccountMode('manage'); });
+    useBackLayer(showCalendar, () => setShowCalendar(false));
     useEffect(() => { document.body.setAttribute('data-tab', tab); if (window.syncStatusBar) window.syncStatusBar(); }, [tab]);
     useEffect(() => { document.body.setAttribute('data-nv', String(navV)); document.body.setAttribute('data-home', String(homeT === 7 ? 6 : homeT)); const f = () => { const n = document.querySelector('.bottom-nav'); if (n) document.documentElement.style.setProperty('--nav-h', (n.offsetHeight + (parseFloat(getComputedStyle(n).bottom) || 0)) + 'px'); }; f(); const raf = requestAnimationFrame(f); window.addEventListener('resize', f); return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', f); }; }, [navV, homeT]);
     const activeAccount = accounts.find(a => a.id === activeAccountId) || accounts[0];

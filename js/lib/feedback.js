@@ -13,7 +13,9 @@ function askConfirm(msg, okLabel = 'Ya, hapus', danger = true) {
         o.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:var(--nav-h,75px);background:var(--c75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:max(24px,var(--sat,env(safe-area-inset-top,0px))) 24px 24px';
         o.setAttribute('data-confirm', '1');
         document.body.classList.add('confirm-open');
-        new MutationObserver((_, ob) => { if (!document.body.contains(o)) { ob.disconnect(); if (!document.querySelector('[data-confirm]')) document.body.classList.remove('confirm-open'); } }).observe(document.body, { childList: true });
+        const L = { close: () => o.dispatchEvent(new Event('confirm-cancel')) };
+        if (window.EJBack) window.EJBack.add(L);
+        new MutationObserver((_, ob) => { if (!document.body.contains(o)) { ob.disconnect(); if (window.EJBack) window.EJBack.remove(L); if (!document.querySelector('[data-confirm]')) document.body.classList.remove('confirm-open'); } }).observe(document.body, { childList: true });
         o.addEventListener('confirm-cancel', () => { o.remove(); resolve(false); });
         const b = document.createElement('div');
         b.style.cssText = 'max-width:420px;width:100%;color:var(--c0);font-size:15px;line-height:1.6;text-align:center';

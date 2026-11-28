@@ -114,6 +114,7 @@ function ApBgDialog({ EJ, st, onClose }) {
             h("span", null, (st.bgd | 0) + "%")));
 }
 function ApDialog({ title, note, noteEnd, onClose, children, className }) {
+    useBackLayer(true, onClose);
     useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, []);
     return ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop sheet-layer ap-bs", onClick: e => { if (e.target === e.currentTarget)
             onClose(); } },

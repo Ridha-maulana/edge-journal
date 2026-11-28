@@ -156,6 +156,9 @@ function MetodePage({ onBack, sec, tab }) {
         document.addEventListener('keydown', k);
         return () => document.removeEventListener('keydown', k);
     }, [edit, pdf]);
+    useBackLayer(true, onBack);
+    useBackLayer(pdf, () => { setPdf(false); try { window.scrollTo(0, 0); } catch (e) { } });
+    useBackLayer(edit, () => setEdit(false));
     const allOpen = M.SECS.every(s => open[s.n]);
     const toggle = n => setOpen({ ...open, [n]: !open[n] });
     const toAll = () => { const o = {}; if (!allOpen) M.SECS.forEach(s => { o[s.n] = true; }); setOpen(o); };

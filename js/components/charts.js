@@ -1,6 +1,6 @@
 /* Grafik: combo chart, mini chart, donut, animasi hitung */
 "use strict";
-function useCountUp(target, ms = 900) { const [v, setV] = useState(0); const from = useRef(0); useEffect(() => { const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce) {
+function useCountUp(target, ms = 900) { const [v, setV] = useState(() => window.__ejBoot ? target : 0); const from = useRef(window.__ejBoot ? target : 0); useEffect(() => { const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce || window.__ejBoot) {  /* v5.13.1: saat buka pertama angka langsung final (tanpa hitung naik) */
     setV(target);
     from.current = target;
     return;

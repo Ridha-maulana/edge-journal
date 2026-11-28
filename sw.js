@@ -1,4 +1,4 @@
-const C='ej3-5.13.0';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.13.1';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -55,6 +55,7 @@ const SHELL=[
   './js/lib/haptics.js',
   './js/lib/icons.js',
   './js/lib/react-hooks.js',
+  './js/lib/back.js',
   './js/lib/share-image.js',
   './js/lib/mt5-parse.js',
   './js/lib/mt5-chart.js',

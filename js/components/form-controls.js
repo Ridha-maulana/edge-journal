@@ -2,6 +2,7 @@
 "use strict";
 function TSelect({ value, onChange, options, title }) {
     const [open, setOpen] = useState(false);
+    useBackLayer(open, () => setOpen(false));
     const opts = options.map(o => typeof o === 'string' ? { v: o, l: o } : o);
     const cur = opts.find(o => o.v === value) || opts[0];
     return React.createElement(React.Fragment, null,
@@ -19,6 +20,7 @@ function TSelect({ value, onChange, options, title }) {
 /* Pilihan zona entry Metode Satu Warna (v5.11.5): dipakai di form Tambah trade, tampil dan terbuka seperti pilihan Symbol */
 function ZoneSelect({ value, onChange, error }) {
     const [open, setOpen] = useState(false);
+    useBackLayer(open, () => setOpen(false));
     const Z = (window.METODE && window.METODE.ZONES) || [];
     const cur = Z.find(z => z.id === value);
     const nm = z => z.name;
@@ -68,6 +70,7 @@ function DateField({ value, onChange, withTime, withSec, min }) {
     const p2 = n => String(n).padStart(2, '0');
     const parse = v => { const x = v ? new Date(withTime ? v : v + 'T12:00') : new Date(); return isNaN(x) ? new Date() : x; };
     const [open, setOpen] = useState(false);
+    useBackLayer(open, () => setOpen(false));
     const [d, setD] = useState(parse(value));
     const [cur, setCur] = useState(parse(value));
     const show = value ? (withTime ? `${fmtLong(value.slice(0, 10))}, ${value.slice(11, withSec ? 19 : 16)}` : fmtLong(value.slice(0, 10))) : 'Pilih tanggal';

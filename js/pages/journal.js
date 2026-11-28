@@ -196,6 +196,7 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
 /* ikon gambar di samping Hapus: ketuk untuk melihat potongan screenshot posisi ini */
 function ShotButton({ shots }) {
     const [open, setOpen] = useState(false);
+    useBackLayer(open, () => setOpen(false));
     return React.createElement(React.Fragment, null,
         React.createElement("button", { type: "button", className: "shot-btn", "aria-label": "Lihat screenshot posisi", onClick: e => { e.stopPropagation(); setOpen(true); } },
             React.createElement(Icon, { name: "Image", size: 16 }), shots.length > 1 ? React.createElement("small", null, shots.length) : null),

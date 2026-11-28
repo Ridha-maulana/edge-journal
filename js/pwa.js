@@ -8,12 +8,14 @@ var run=function(f){try{Promise.resolve(f()).catch(function(){});}catch(e){}};
 var edge=false,hold=false;
 /* Mode layar penuh (APK baru dengan plugin EjTheme): halaman digambar sampai ke belakang bilah status yang transparan, jadi tidak ada pita terpisah.
    Tinggi bilah status dikirim dari Android ke --sat; bila gagal (APK lama / browser), pakai cara lama: bilah status berwarna sama dengan halaman. */
-function legacy(){hold=false;if(cap){run(function(){return cap.setOverlaysWebView({overlay:false});});run(function(){return cap.setStyle({style:(window.EJ&&window.EJ.resolved==='light')?'LIGHT':'DARK'});});}}
-function enterEdge(top){edge=true;hold=false;var el=document.documentElement;el.style.setProperty('--sat',Math.max(0,top)+'px');el.setAttribute('data-edge','1');
+function legacy(){hold=false;window.__insetsDone=true;if(!edge){var e0=document.documentElement;e0.style.removeProperty('--sat');e0.removeAttribute('data-edge');}if(cap){run(function(){return cap.setOverlaysWebView({overlay:false});});run(function(){return cap.setStyle({style:(window.EJ&&window.EJ.resolved==='light')?'LIGHT':'DARK'});});}}
+function enterEdge(top){edge=true;hold=false;window.__insetsDone=true;try{localStorage.setItem('ej-sat',String(Math.round(top)));}catch(e){}var el=document.documentElement;el.style.setProperty('--sat',Math.max(0,top)+'px');el.setAttribute('data-edge','1');
  if(cap)run(function(){return cap.setStyle({style:(window.EJ&&window.EJ.resolved==='light')?'LIGHT':'DARK'});});}
 (function(){var ep=null;try{var c=window.Capacitor;if(cap&&c&&c.isNativePlatform&&c.isNativePlatform()){ep=(c.Plugins&&c.Plugins.EjTheme)||c.registerPlugin('EjTheme');}}catch(e){}
  if(!ep||!ep.getInsets){legacy();return;}
  hold=true;
+ /* v5.13.1: tinggi bilah status terakhir langsung dipakai sejak muat (jawaban dari Android datang belakangan), supaya halaman tidak bergeser turun saat itu */
+ try{var cs=Number(localStorage.getItem('ej-sat'));if(cs>0){var e1=document.documentElement;e1.style.setProperty('--sat',cs+'px');e1.setAttribute('data-edge','1');}}catch(e){}
  var tries=0;function ask(){Promise.resolve(ep.getInsets()).then(function(r){var t=r?Number(r.top):0;if(r&&r.edge&&t>0){enterEdge(t);}else if(r&&r.edge&&tries++<6){setTimeout(ask,250);}else legacy();}).catch(function(){legacy();});}
  ask();})();
 var BASE=(window.EJ&&window.EJ.bgRGB||[9,13,24,1]).slice(),last='';

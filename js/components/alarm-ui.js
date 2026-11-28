@@ -160,6 +160,8 @@
         const [a, setA] = useState(() => Object.assign({}, initial, { follows: (initial.follows || []).map(f => Object.assign({}, f)) }));
         const [page, setPage] = useState('main');
         const [open, setOpen] = useState(-1);
+        useBackLayer(true, onClose);
+        useBackLayer(page !== 'main', () => { if (page === 'tone') A.stopPreview(); setPage('main'); });
         useNow(1000);
         const set = p => setA(x => Object.assign({}, x, p));
         const editing = !!a.id;
@@ -274,6 +276,7 @@
     }
     /* Popup dari bawah saat alarm dimatikan: pilih dulu (hari ini / selamanya / hapus), lalu konfirmasi */
     function OffSheet({ a, onClose }) {
+        useBackLayer(true, onClose);
         const once = a.repeat === 'once', skipped = A.skipping(a);
         const o1 = once || skipped ? null : A.nextOcc(a), o2 = o1 ? A.afterSkip(a) : null;
         const opts = [];
@@ -304,6 +307,7 @@
     }
     function AlarmPage({ onClose }) {
         useNow(1000); useAlarms();
+        useBackLayer(true, onClose);
         const [sheet, setSheet] = useState(null);
         const list = A.list.slice().sort((x, y) => (x.h * 60 + x.m) - (y.h * 60 + y.m));
         const nx = A.next();

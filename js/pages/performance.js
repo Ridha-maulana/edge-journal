@@ -55,6 +55,10 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
     useEffect(() => { const h = () => { setPerformanceView('overview'); window.scrollTo({ top: 0, behavior: 'auto' }); }; window.addEventListener('perf-home', h); return () => window.removeEventListener('perf-home', h); }, []);
     useEffect(() => { if (performanceView === 'overview' && rangeOpen) { setRangeOpen(false); if (!customStart && !customEnd)
         setPeriod('All time'); } }, [performanceView]);
+    /* gestur kembali: halaman Statistik/DNA, popup tanggal dan popup bagikan adalah lapisan sendiri */
+    useBackLayer(performanceView !== 'overview', () => setPerformanceView('overview'));
+    useBackLayer(rangeOpen && performanceView !== 'overview', () => { setRangeOpen(false); if (!customStart && !customEnd) setPeriod('All time'); });
+    useBackLayer(shareOpen, () => { setShareOpen(false); setShareUrl(''); });
     const pickMonth = (y, m) => { setView({ y, m }); };   /* v5.13.0: pilih bulan di Kalender / Monthly gain hanya menggeser tampilan, tidak lagi memfilter halaman lain (rentang tanggal lewat Custom date range) */
     const openRange = () => { setDraft({ s: period === 'Custom date range' ? customStart || '' : '', e: period === 'Custom date range' ? customEnd || '' : '' }); setRangeOpen(true); };
     const customOn = period === 'Custom date range' && !!customStart && !!customEnd;
