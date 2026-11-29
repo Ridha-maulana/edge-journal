@@ -182,7 +182,7 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
                 money(trade.pnl))),
         React.createElement("div", null,
             React.createElement("span", null, "Review"),
-            React.createElement("b", null, trade.review || 'Belum ada review')),
+            React.createElement("b", null, window.RVC.cardText(trade))),
         trade.closeDate && React.createElement("div", null,
             React.createElement("span", null, "Closed at"),
             React.createElement("b", null, new Date(trade.closeDate).toLocaleString('id-ID').replace(/\./g, ':'))),

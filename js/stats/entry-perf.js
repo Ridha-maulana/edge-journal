@@ -29,7 +29,7 @@ function epBuild(trades) {
             const di = (new Date(y, m, d, 12).getDay() + 6) % 7;
             out.push({
                 z: METODE.zoneOf(t.zone) ? t.zone : '', y: String(y), mk: `${y}-${String(m + 1).padStart(2, '0')}`, wk: Math.floor((d - 1 + off) / 7) + 1,
-                di: Math.min(di, 5), ses: sesOf(new Date(t.date).getTime()), pnl: Number(t.pnl) || 0, pips: Number(tradePips(t)) || 0
+                di: Math.min(di, 5), rv: t.rv || '', ses: sesOf(new Date(t.date).getTime()), pnl: Number(t.pnl) || 0, pips: Number(tradePips(t)) || 0
             });
         } catch (e) { /* tanggal rusak: lewati */ }
     });
@@ -340,6 +340,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
 const HUB_OPT = [
     ['entri', 'Performa Entri', 'Menurut zona entry Metode', 'Target', 'Menurut hasil & waktu'],
     ['posisi', 'Performa Posisi', 'Menurut hasil: Win, Loss, BE', 'Trophy'],
+    ['close', 'Performa Close', 'Kode TP, SL & pelanggaran SOP', 'ClipboardCheck'],
     ['bulan', 'Performa Bulanan', 'Bulan, minggu, hari, sesi', 'CalendarDays'],
     ['mg', 'Monthly gain', 'Gain, profit & target per bulan', 'TrendingUp'],
     ['all', 'Performa Keseluruhan', 'Grafik P&L, Growth, Balance', 'ChartUp', 'Ringkasan akun'],
@@ -376,5 +377,5 @@ function PerfHubHead({ mode, onMode, sub, lockBtn, onBack }) {
                 h('div', { className: 'hub-list', role: 'listbox' }, HUB_OPT.map(o => h(React.Fragment, { key: o[0] }, o[4] ? h('div', { className: 'hub-gl' }, o[4]) : null, h('button', { type: 'button', role: 'option', 'aria-selected': o[0] === mode, className: 'o' + (o[0] === mode ? ' on' : ''), onClick: () => pick(o) },
                     h('i', { className: 'ic' }, h(Icon, { name: o[3], size: 18 })),
                     h('span', { className: 't' }, h('b', null, o[1]), h('small', null, o[2])),
-                    (o[0] === 'entri' || o[0] === 'posisi' || o[0] === 'bulan' || o[0] === 'mg') ? h(EppSwitch, { mode: o[0] }) : o[0] === mode ? h('svg', { className: 'ck', width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M5 13l4 4L19 7' })) : null)))))), document.body));
+                    (o[0] === 'entri' || o[0] === 'posisi' || o[0] === 'close' || o[0] === 'bulan' || o[0] === 'mg') ? h(EppSwitch, { mode: o[0] }) : o[0] === mode ? h('svg', { className: 'ck', width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M5 13l4 4L19 7' })) : null)))))), document.body));
 }

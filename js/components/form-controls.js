@@ -37,6 +37,34 @@ function ZoneSelect({ value, onChange, error }) {
                     React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "zs-dot " + z.tone }), React.createElement("span", { className: "zs-nm" }, z.name + (z.note ? ' \u00B7 ' + z.note : '')), React.createElement("em", { className: "zs-chip " + z.tone }, z.range)),
                     React.createElement("i", null))))), document.body));
 }
+/* Review posisi (v5.13.3): pilih jenis TP / SL / ERR lalu kode dari katalog (RVC). Dipakai di Tambah trade (Sudah ditutup), Edit trade dan Tutup posisi */
+function ReviewSelect({ type, value, onChange, error }) {
+    const [open, setOpen] = useState(false);
+    useBackLayer(open, () => setOpen(false));
+    const T = window.RVC.TYPES[type], cur = window.RVC.get(value);
+    return React.createElement(React.Fragment, null,
+        React.createElement("button", { type: "button", className: "tsel zs-btn" + (error && !cur ? " zs-err" : ""), disabled: !T, onClick: () => T && setOpen(true), "aria-haspopup": "listbox" },
+            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "\u2013 " + cur.name))
+                : React.createElement("span", { className: "zs-ph" }, T ? "Pilih kode " + T.tag + "\u2026" : "Pilih jenis review dulu"),
+            React.createElement(ChevronDown, { size: 15 })),
+        open && T && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
+                setOpen(false); } },
+            React.createElement("div", { className: "tsel-sheet", role: "listbox" },
+                React.createElement("div", { className: "tsel-title" }, "Kode review \u00B7 " + T.name),
+                window.RVC.list(type).map(c => React.createElement("button", { type: "button", key: c.code, role: "option", "aria-selected": c.code === value, className: c.code === value ? 'on' : '', onClick: () => { setOpen(false); onChange(c.code); } },
+                    React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "rv-dot", style: { background: c.col } }), React.createElement("span", { className: "rv-two" }, React.createElement("b", null, c.code), React.createElement("small", null, c.name))),
+                    React.createElement("i", null))))), document.body));
+}
+function ReviewBlock({ type, value, required, error, onType, onCode }) {
+    const h = React.createElement, R = window.RVC;
+    return h("div", { className: "rv-blk" },
+        h("div", { className: "rv-h" }, h("b", null, "Review posisi"), h("small", null, required ? "Wajib diisi saat posisi ditutup" : "Pilih kode TP, SL atau ERR")),
+        h("div", { className: "at-lbl rv-lbl" }, "Jenis review", required && h("em", { className: "zs-req" }, "WAJIB")),
+        h("div", { className: "at-chips rv3", role: "group", "aria-label": "Jenis review" }, R.ORDER.map(t => h("button", { type: "button", key: t, className: (type === t ? 'on ' : '') + 'm-' + (t === 'er' ? 'er' : t), "aria-pressed": type === t, onClick: () => onType(t) }, R.TYPES[t].tag, h("small", null, R.TYPES[t].name)))),
+        h("div", { className: "at-lbl rv-lbl" }, "Kode & alasan", required && h("em", { className: "zs-req" }, "WAJIB")),
+        h(ReviewSelect, { type: type, value: value, error: error, onChange: onCode }),
+        error && !value && h("div", { className: "zs-em", role: "alert" }, "Pilih jenis dan kode review sebelum menyimpan"));
+}
 /* Baris pilihan datar: ikon bulat + judul + keterangan + nilai terpilih; sentuh untuk membuka lembar pilihan */
 /* Baris ringkas yang bisa dibuka: sentuh untuk menampilkan isinya di bawah baris */
 function AccRow({ icon, title, desc, open, onToggle, children }) {

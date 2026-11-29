@@ -174,6 +174,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             calInner()),
         (() => {
             const hh = p => React.createElement(PerfHubHead, { ...p, mode: hub, onMode: setHub, onBack });
+            if (hub === 'close') return React.createElement(ClosePerf, { flat, key: account.id + '-cp', account: account, trades: filtered, rangeText: rangeText, hubHead: hh, onRange: onCustomRange, rangeOn: customOn, onAll: onResetAll });
             if (hub === 'posisi' || hub === 'entri' || hub === 'bulan') {
                 if (hub === 'bulan') return React.createElement(DrillDown, { flat, key: account.id + '-dd', account: account, trades: filtered, rangeText: rangeText, hubHead: hh });
                 return React.createElement(EntryPerf, { flat, key: account.id + '-ep-' + hub, account: account, trades: filtered, rangeText: rangeText, mode: hub, hubHead: hh, onRange: onCustomRange, rangeOn: customOn, onAll: onResetAll });
