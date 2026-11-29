@@ -10,10 +10,10 @@ const EP_ZIDS = ['retest', 'follow', 'lanjut', 'jenuh'];
 const EP_SHORT = { retest: 'Retest', follow: 'Follow Trend', lanjut: 'Lanjutan', jenuh: 'Ekstensi Jenuh', none: 'Belum ada zona' };
 const EP_COL = { retest: '#f0b429', follow: '#0f8f55', lanjut: '#4be0a8', jenuh: '#ef6b7b', none: '#6b7280' };
 const EP_DIMS = ['Tahun', 'Bulan', 'Minggu', 'Hari', 'Sesi'];
-const EP_DIM_SUB = { Tahun: 'Tiap tahun yang ada trade', Bulan: 'Tiap bulan yang ada trade', Minggu: 'Minggu ke-1 sampai ke-5 dalam bulan', Hari: 'Senin sampai Jumat (+ akhir pekan)', Sesi: 'Asia · London · New York' };
+const EP_DIM_SUB = { Tahun: 'Tiap tahun yang ada eksekusi', Bulan: 'Tiap bulan yang ada eksekusi', Minggu: 'Minggu ke-1 sampai ke-5 dalam bulan', Hari: 'Senin sampai Jumat (+ akhir pekan)', Sesi: 'Asia · London · New York' };
 const EP_SAMPLE_MIN = 30, EP_SAMPLE_SOP = 100;
 const EP_OUT = ['win', 'loss', 'be'], EP_OUT_STACK = ['win', 'be', 'loss'];
-const EP_OUT_NAME = { win: 'Win', loss: 'Loss', be: 'BE' };
+const EP_OUT_NAME = { win: 'Tercapai', loss: 'Risiko', be: 'BE' };
 const EP_OUT_COL = { win: '#22b573', loss: '#ef6b7b', be: '#6b7280' };
 const epOutOf = r => r.pnl > 0 ? 'win' : r.pnl < 0 ? 'loss' : 'be';
 
@@ -108,7 +108,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const pos = mode === 'posisi';
     if (!recs.length) return h('div', { className: (flat ? 'pg' : 'pe-card') + ' ep' },
         hubHead({ sub: `${rangeLbl}` }),
-        h('p', { className: 'pe-empty' }, rangeOn ? 'Belum ada trade closed pada rentang tanggal ini.' : 'Belum ada trade closed. Tutup posisi dan pilih zona entry Metode untuk melihat cara entry mana yang paling menguntungkan.'),
+        h('p', { className: 'pe-empty' }, rangeOn ? 'Belum ada eksekusi closed pada rentang tanggal ini.' : 'Belum ada eksekusi closed. Tutup posisi dan pilih zona entry Metode untuk melihat cara entry mana yang paling menguntungkan.'),
         rangeOn && onRange && h('div', { className: 'ep-ea' }, h('button', { type: 'button', onClick: onRange }, 'Ubah tanggal'), onAll && h('button', { type: 'button', onClick: onAll }, 'Semua waktu')));
 
     const byZone = id => recs.filter(r => (id === 'none' ? !r.z : r.z === id));
@@ -188,16 +188,16 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
         const cr = data.filter(r => r.z === x.id && epKeyOf(dim, r) === c.key), n0 = cr.length, noCode = cr.filter(r => !r.en).length;
         return h('div', { key: x.id + '|' + x.key },
             h('div', { className: 'rv-lgh', style: { marginTop: 4 } }, h('i', { style: { background: EP_COL[x.id] } }), `${c.label} \u00B7 ${EP_SHORT[x.id]}`, h('small', null, `${n0} dari ${tots[cols.indexOf(c)].n} posisi`)),
-            window.ENC.ofZone(x.id).map(e => codeRow(e, cr.filter(r => r.en === e.code).length, n0)),
-            noCode > 0 && h('div', { className: 'rv-lg rv-dim' }, h('i', { style: { background: EP_COL.none } }), h('div', null, h('b', null, 'Belum ada kode'), h('small', null, 'trade lama, hanya tercatat zonanya')), h('em', null, noCode, h('small', null, ` \u00B7 ${Math.round(noCode / n0 * 100)}%`))));
+            window.ENC.ofZone(x.id).map(e => ({ e, n: cr.filter(r => r.en === e.code).length })).filter(o => o.n > 0).map(o => codeRow(o.e, o.n, n0)),
+            noCode > 0 && h('div', { className: 'rv-lg rv-dim' }, h('i', { style: { background: EP_COL.none } }), h('div', null, h('b', null, 'Belum ada kode'), h('small', null, 'eksekusi lama, hanya tercatat zonanya')), h('em', null, noCode, h('small', null, ` \u00B7 ${Math.round(noCode / n0 * 100)}%`))));
     });
     const timeTab = !data.length
-        ? h('p', { className: 'pe-empty' }, 'Belum ada trade yang punya zona entry. Pilih zona di Tambah trade, atau lewat Edit untuk trade lama.')
+        ? h('p', { className: 'pe-empty' }, 'Belum ada eksekusi yang punya zona entry. Pilih zona di Tambah eksekusi, atau lewat Edit untuk eksekusi lama.')
         : h(React.Fragment, null,
-            h('div', { className: 'ep-sl' }, pos ? `Hasil × ${dimLow} (posisi · persen · ${eppV ? 'pips' : 'P&L'})` : `Zona × ${dimLow} (posisi · win rate · ${eppV ? 'pips' : 'P&L'})`),
+            h('div', { className: 'ep-sl' }, pos ? `Hasil × ${dimLow} (posisi · persen · ${eppV ? 'pips' : 'P&L'})` : `Zona × ${dimLow} (posisi · rasio target · ${eppV ? 'pips' : 'P&L'})`),
             matrix, sbar,
-            h('div', { className: 'ep-legend' }, h('span', null, h('i', { style: { background: 'rgba(34,181,115,.55)' } }), 'Untung'), h('span', null, h('i', { style: { background: 'rgba(239,107,123,.55)' } }), 'Rugi'), h('span', null, 'Makin pekat = makin besar')),
-            h('div', { className: 'ep-sl', style: { marginTop: 16 } }, pos ? `Perbandingan win dan loss per ${dimLow}` : `Cara yang paling sering dipakai per ${dimLow}`),
+            h('div', { className: 'ep-legend' }, h('span', null, h('i', { style: { background: 'rgba(34,181,115,.55)' } }), 'Surplus'), h('span', null, h('i', { style: { background: 'rgba(239,107,123,.55)' } }), 'Defisit'), h('span', null, 'Makin pekat = makin besar')),
+            h('div', { className: 'ep-sl', style: { marginTop: 16 } }, pos ? `Perbandingan tercapai dan risiko per ${dimLow}` : `Cara yang paling sering dipakai per ${dimLow}`),
             !pos && hintEl,
             mix,
             h('div', { className: 'ep-legend' }, stackIds.map(id => h('span', { key: id }, h('i', { style: { background: rowCol(id) } }), rowName(id)))),
@@ -215,8 +215,8 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const share = top && total.net > 0 ? Math.round(top.st.net / total.net * 100) : null;
     const badTxt = z => h(React.Fragment, { key: z.id }, h('b', null, zInfo(z.id).name), ' ', h('b', { className: 'neg' }, sg(z.st.net)), z.id === 'jenuh' ? ` (${z.st.n} entry di zona dilarang)` : '');
     const insights = h('div', { className: 'ep-ins' },
-        top && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Penyumbang profit: ', h('b', null, zInfo(top.id).name), ' ', h('b', { className: 'pos' }, sg(top.st.net)), share != null && share <= 100 ? ` · ${share}% dari total P&L` : '')),
-        bad.length > 0 && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Penggerus: ', bad.slice(0, 2).map((z, i) => h(React.Fragment, { key: z.id }, i ? ' dan ' : '', badTxt(z))))),
+        top && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Sumber Surplus: ', h('b', null, zInfo(top.id).name), ' ', h('b', { className: 'pos' }, sg(top.st.net)), share != null && share <= 100 ? ` · ${share}% dari total P&L` : '')),
+        bad.length > 0 && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Beban Utama: ', bad.slice(0, 2).map((z, i) => h(React.Fragment, { key: z.id }, i ? ' dan ' : '', badTxt(z))))),
         topP && h('div', { className: 'ep-in i' }, h('i'), h('div', null, 'Pips terbanyak: ', h('b', null, zInfo(topP.id).name), ' ', h('b', { className: 'pos' }, pp(topP.st.pips)), ` · total semua ${pp(total.pips)}`)));
     const maxContrib = Math.max(1, ...rows.map(r => Math.abs(isP ? r.st.pips : r.st.net)));
     const contrib = h('div', { className: 'ep-dv' }, rows.map(r => {
@@ -232,19 +232,19 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const sesRows = id => SESSIONS.map(s => s.name).map(n => ({ n, st: epStat(byZone(id).filter(r => r.ses === n)) })).filter(x => x.st.n > 0);
     const detail = (id, s) => h('div', { className: 'ep-det' },
         h('div', { className: 'ep-g' },
-            h('div', null, h('span', null, 'Win / Loss / BE'), h('b', null, `${s.w} / ${s.l} / ${s.be}`)),
-            h('div', null, h('span', null, 'Win rate (rentang 95%)'), h('b', null, `${Math.round(s.wr)}%`, h('em', null, ` ${Math.round(s.lo)}–${Math.round(s.hi)}%`))),
-            h('div', null, h('span', null, 'Profit factor'), h('b', null, pfTxt(s))),
-            h('div', null, h('span', null, 'Ekspektasi / trade'), h('b', { className: tn(s.exp) }, sg(s.exp))),
-            h('div', null, h('span', null, 'Rata-rata win'), h('b', { className: 'pos' }, s.w ? sg(s.avgW) : '–')),
-            h('div', null, h('span', null, 'Rata-rata loss'), h('b', { className: 'neg' }, s.l ? sg(s.avgL) : '–')),
+            h('div', null, h('span', null, 'Target / Risiko / BE'), h('b', null, `${s.w} / ${s.l} / ${s.be}`)),
+            h('div', null, h('span', null, 'Rasio Target (rentang 95%)'), h('b', null, `${Math.round(s.wr)}%`, h('em', null, ` ${Math.round(s.lo)}–${Math.round(s.hi)}%`))),
+            h('div', null, h('span', null, 'Surplus factor'), h('b', null, pfTxt(s))),
+            h('div', null, h('span', null, 'Ekspektasi / eksekusi'), h('b', { className: tn(s.exp) }, sg(s.exp))),
+            h('div', null, h('span', null, 'Rata-rata tercapai'), h('b', { className: 'pos' }, s.w ? sg(s.avgW) : '–')),
+            h('div', null, h('span', null, 'Rata-rata risiko'), h('b', { className: 'neg' }, s.l ? sg(s.avgL) : '–')),
             h('div', null, h('span', null, 'Total pips'), h('b', { className: tn(s.pips) }, pp(s.pips))),
-            h('div', null, h('span', null, 'Pips rata-rata / trade'), h('b', { className: tn(s.avgP) }, pp(s.avgP))),
-            h('div', null, h('span', null, 'Pips rata-rata win'), h('b', { className: 'pos' }, s.w ? pp(s.avgWP) : '–')),
-            h('div', null, h('span', null, 'Pips rata-rata loss'), h('b', { className: 'neg' }, s.l ? pp(s.avgLP) : '–'))),
+            h('div', null, h('span', null, 'Pips rata-rata / eksekusi'), h('b', { className: tn(s.avgP) }, pp(s.avgP))),
+            h('div', null, h('span', null, 'Pips rata-rata tercapai'), h('b', { className: 'pos' }, s.w ? pp(s.avgWP) : '–')),
+            h('div', null, h('span', null, 'Pips rata-rata risiko'), h('b', { className: 'neg' }, s.l ? pp(s.avgLP) : '–'))),
         id !== 'none' && h('div', { className: 'ep-smp' }, h('div', { className: 'lb' }, h('span', null, `Sampel menuju ${EP_SAMPLE_SOP} posisi (SOP)`), h('b', null, `${s.n}/${EP_SAMPLE_SOP}`)), h('div', { className: 'pb' }, h('i', { style: { width: Math.min(100, s.n / EP_SAMPLE_SOP * 100) + '%' } }))),
         sesRows(id).length > 0 && h('div', { className: 'ep-ses' }, h('div', { className: 'ep-sl' }, 'Per sesi'),
-            sesRows(id).map(x => h('div', { key: x.n, className: 'r' }, h('b', null, x.n), h('span', null, `${x.st.n} posisi · ${Math.round(x.st.wr)}% WR`), h('em', { className: tn(x.st.net) }, sg(x.st.net))))));
+            sesRows(id).map(x => h('div', { key: x.n, className: 'r' }, h('b', null, x.n), h('span', null, `${x.st.n} posisi · ${Math.round(x.st.wr)}% Rasio Target`), h('em', { className: tn(x.st.net) }, sg(x.st.net))))));
     const zoneCards = rows.map(r => {
         const s = r.st, info = r.id === 'none' ? null : zInfo(r.id), open = openZ === r.id, name = r.id === 'none' ? 'Belum ada zona' : info.name;
         const dead = !s.n;
@@ -257,9 +257,9 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             h('div', { className: 'ep-meta' },
                 h('span', null, h('b', null, s.n), ' posisi'),
                 s.n > 0 && s.n < EP_SAMPLE_MIN && h('span', { className: 'ep-tag' }, 'Sampel kecil'),
-                !dead && h('span', null, h('b', null, `${Math.round(s.wr)}%`), ' WR'),
+                !dead && h('span', null, h('b', null, `${Math.round(s.wr)}%`), ' Rasio Target'),
                 !dead && h('span', null, 'PF ', h('b', null, pfTxt(s))),
-                !dead && h('span', null, h('b', { className: tn(s.exp) }, sg(s.exp)), '/trade'),
+                !dead && h('span', null, h('b', { className: tn(s.exp) }, sg(s.exp)), '/eksekusi'),
                 !dead && h('span', null, h('b', { className: tn(s.pips) }, pp(s.pips)))),
             h('div', { className: 'ep-nb' }, h('i', { style: { width: (s.n / maxN * 100) + '%', background: EP_COL[r.id] } })),
             open && !dead && detail(r.id, s));
@@ -269,18 +269,18 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
         h('div', { className: 'ep-sh' }, h('div', { className: 'ep-sl' }, 'Kontribusi per cara entry'), mtog), contrib,
         h('div', { className: 'ep-sl', style: { marginTop: 4 } }, 'Detail per zona · ketuk untuk membuka'),
         h('div', { className: 'ep-zl' }, zoneCards),
-        h('p', { className: 'pe-note' }, 'Win rate = posisi untung ÷ semua posisi closed (sama dengan kartu Performa per bulan). PF = total profit ÷ total loss. Ekspektasi = rata-rata P&L per trade. Rentang 95% memakai interval Wilson: makin sedikit sampel, makin lebar rentangnya, jadi win rate di bawah 30 posisi belum bisa dijadikan patokan. Posisi open tidak dihitung.'));
+        h('p', { className: 'pe-note' }, 'Rasio Target = posisi surplus ÷ semua posisi closed (sama dengan kartu Performa per bulan). PF = total surplus ÷ total risiko. Ekspektasi = rata-rata P&L per eksekusi. Rentang 95% memakai interval Wilson: makin sedikit sampel, makin lebar rentangnya, jadi rasio target di bawah 30 posisi belum bisa dijadikan patokan. Posisi open tidak dihitung.'));
 
     /* ======= tab Ringkasan (mode per posisi) ======= */
     const wins = recs.filter(r => r.pnl > 0), losses = recs.filter(r => r.pnl < 0), bes = recs.filter(r => r.pnl === 0);
     const ST = epStat(recs), ratio = ST.avgL < 0 ? ST.avgW / -ST.avgL : 0;
     const zoneCount = rs => EP_ZIDS.map(id => ({ id, n: rs.filter(r => r.z === id).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
-    const topZone = rs => { const z = zoneCount(rs)[0]; return z ? h(React.Fragment, null, h('b', null, zInfo(z.id).name), ` (${z.n} dari ${rs.length} ${rs === wins ? 'win' : 'loss'})`) : null; };
+    const topZone = rs => { const z = zoneCount(rs)[0]; return z ? h(React.Fragment, null, h('b', null, zInfo(z.id).name), ` (${z.n} dari ${rs.length} ${rs === wins ? 'tercapai' : 'risiko'})`) : null; };
     const pIns = h('div', { className: 'ep-ins' },
-        ST.w > 0 && ST.l > 0 && h('div', { className: 'ep-in ' + (ratio >= 1 ? 'p' : 'n') }, h('i'), h('div', null, 'Rata-rata win ', h('b', null, sg(ST.avgW)), ' vs rata-rata loss ', h('b', null, sg(ST.avgL)), ' · rasio ', h('b', null, `${ratio.toFixed(2)} : 1`))),
-        topZone(wins) && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Win terbanyak datang dari ', topZone(wins))),
-        topZone(losses) && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Loss terbanyak datang dari ', topZone(losses))),
-        recs.length > 0 && h('div', { className: 'ep-in i' }, h('i'), h('div', null, 'Rata-rata win ', h('b', { className: 'pos' }, pp(ST.avgWP)), ' vs loss ', h('b', { className: 'neg' }, pp(ST.avgLP)), ` · total ${pp(ST.pips)}`)));
+        ST.w > 0 && ST.l > 0 && h('div', { className: 'ep-in ' + (ratio >= 1 ? 'p' : 'n') }, h('i'), h('div', null, 'Rata-rata tercapai ', h('b', null, sg(ST.avgW)), ' vs rata-rata risiko ', h('b', null, sg(ST.avgL)), ' · rasio ', h('b', null, `${ratio.toFixed(2)} : 1`))),
+        topZone(wins) && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Tercapai terbanyak datang dari ', topZone(wins))),
+        topZone(losses) && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Risiko terbanyak datang dari ', topZone(losses))),
+        recs.length > 0 && h('div', { className: 'ep-in i' }, h('i'), h('div', null, 'Rata-rata tercapai ', h('b', { className: 'pos' }, pp(ST.avgWP)), ' vs risiko ', h('b', { className: 'neg' }, pp(ST.avgLP)), ` · total ${pp(ST.pips)}`)));
     const pMax = Math.max(1, isP ? Math.abs(ST.pips) : 0, isP ? Math.abs(wins.reduce((a, r) => a + r.pips, 0)) : ST.gp, isP ? Math.abs(losses.reduce((a, r) => a + r.pips, 0)) : ST.gl);
     const pBar = (nm, val, color, mu) => {
         const w = Math.abs(val) / pMax * 48, ps = val >= 0;
@@ -291,7 +291,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             h('span', { className: 'val ' + tn(val) }, isP ? pp(val) : sg(val)));
     };
     const sumP = rs => rs.reduce((a, r) => a + r.pips, 0);
-    const pContrib = h('div', { className: 'ep-dv' }, pBar('Total win', isP ? sumP(wins) : ST.gp, '#22b573'), pBar('Total loss', isP ? sumP(losses) : -ST.gl, '#ef6b7b'), pBar('Bersih', isP ? ST.pips : ST.net, '#6b7280', true));
+    const pContrib = h('div', { className: 'ep-dv' }, pBar('Surplus', isP ? sumP(wins) : ST.gp, '#22b573'), pBar('Defisit', isP ? sumP(losses) : -ST.gl, '#ef6b7b'), pBar('Bersih', isP ? ST.pips : ST.net, '#6b7280', true));
     const dayTop = rs => { const c = {}; rs.forEach(r => { c[EP_DAYS[r.di]] = (c[EP_DAYS[r.di]] || 0) + 1; }); const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return e ? e[0] : '–'; };
     const pDetail = (k, rs, s) => {
         const win = k === 'win', zc = zoneCount(rs), nz = rs.filter(r => !r.z).length;
@@ -301,11 +301,11 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             h('div', { className: 'ep-g' },
                 h('div', null, h('span', null, 'Jumlah posisi'), h('b', null, rs.length)),
                 h('div', null, h('span', null, 'Porsi dari semua'), h('b', null, `${Math.round(rs.length / total.n * 100)}%`)),
-                h('div', null, h('span', null, win ? 'Total profit' : 'Total loss'), h('b', { className: cl }, sg(s.net))),
+                h('div', null, h('span', null, win ? 'Surplus' : 'Defisit'), h('b', { className: cl }, sg(s.net))),
                 h('div', null, h('span', null, 'Rata-rata'), h('b', { className: cl }, sg(win ? s.avgW : s.avgL))),
-                h('div', null, h('span', null, win ? 'Win terbesar' : 'Loss terbesar'), h('b', { className: cl }, sg(big))),
+                h('div', null, h('span', null, win ? 'Tercapai terbesar' : 'Risiko terbesar'), h('b', { className: cl }, sg(big))),
                 h('div', null, h('span', null, 'Hari tersering'), h('b', null, dayTop(rs))),
-                h('div', null, h('span', null, win ? 'Total pips win' : 'Total pips loss'), h('b', { className: cl }, pp(s.pips))),
+                h('div', null, h('span', null, win ? 'Total pips tercapai' : 'Total pips risiko'), h('b', { className: cl }, pp(s.pips))),
                 h('div', null, h('span', null, 'Pips rata-rata'), h('b', { className: cl }, pp(s.avgP)))),
             (zc.length > 0 || nz > 0) && h('div', { className: 'ep-ses' }, h('div', { className: 'ep-sl' }, 'Berasal dari zona'),
                 zc.map(x => h('div', { key: x.id, className: 'r' }, h('b', null, EP_SHORT[x.id]), h('span', null, `${x.n} posisi · ${Math.round(x.n / rs.length * 100)}%`), h('em', { style: { color: EP_COL[x.id] } }, '●'))),
@@ -328,7 +328,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
                 clk && h('span', { className: 'chev' + (open ? ' up' : '') }, h(Icon, { name: 'ChevronDown', size: 16 }))),
             h('div', { className: 'ep-meta' },
                 h('span', null, h('b', null, rs.length), ' posisi'),
-                be ? (!empty && h('span', null, 'impas, tidak untung dan tidak rugi')) : !empty && h(React.Fragment, null,
+                be ? (!empty && h('span', null, 'impas, tidak surplus dan tidak defisit')) : !empty && h(React.Fragment, null,
                     h('span', null, 'rata-rata ', h('b', { className: tn(s.net) }, sg(win ? s.avgW : s.avgL))),
                     h('span', null, 'terbesar ', h('b', { className: tn(s.net) }, sg(big))),
                     h('span', null, h('b', { className: tn(s.pips) }, pp(s.pips))))),
@@ -337,8 +337,8 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     };
     const pSumTab = h(React.Fragment, null,
         pIns,
-        h('div', { className: 'ep-sh' }, h('div', { className: 'ep-sl' }, 'Total win vs total loss'), mtog), pContrib,
-        h('div', { className: 'ep-sl', style: { marginTop: 4 } }, 'Detail · ketuk Win atau Loss untuk membuka'),
+        h('div', { className: 'ep-sh' }, h('div', { className: 'ep-sl' }, 'Surplus vs total risiko'), mtog), pContrib,
+        h('div', { className: 'ep-sl', style: { marginTop: 4 } }, 'Detail · ketuk Tercapai atau Risiko untuk membuka'),
         h('div', { className: 'ep-zl' }, pCard('win', wins), pCard('loss', losses), pCard('be', bes)),
         h('p', { className: 'pe-note' }, 'BE = posisi impas (hasil tepat 0). Persen dihitung dari semua posisi closed. Posisi open tidak dihitung.'));
 
@@ -359,23 +359,23 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
                     v === 'Ringkasan' ? h('small', null, 'Kontribusi · pips') : (v !== 'Sesi' ? h('small', null, colCount(v) + ' kolom') : null))))));
 
     return h('div', { className: (flat ? 'pg' : 'pe-card') + ' ep' },
-        hubHead({ sub: `${pos ? 'Hasil posisi' : 'Zona entry'} · ${total.n} trade · ${rangeLbl}` }),
+        hubHead({ sub: `${pos ? 'Hasil posisi' : 'Zona entry'} · ${total.n} eksekusi · ${rangeLbl}` }),
         tabs,
         tab === 'time' ? timeTab : (pos ? pSumTab : sumTab),
-        !pos && noZone > 0 && h('p', { className: 'pe-note' }, `${noZone} posisi lama tanpa zona ${tab === 'time' ? 'tidak masuk matriks, tapi tetap dihitung di total P&L.' : 'dihitung di baris "Belum ada zona". Zonanya bisa diisi lewat Edit trade.'}`));
+        !pos && noZone > 0 && h('p', { className: 'pe-note' }, `${noZone} posisi lama tanpa zona ${tab === 'time' ? 'tidak masuk matriks, tapi tetap dihitung di total P&L.' : 'dihitung di baris "Belum ada zona". Zonanya bisa diisi lewat Edit eksekusi.'}`));
 }
 
 
 /* ===== Kartu gabungan (v5.12.0): judul = pilihan mode (menu turun) ===== */
 const HUB_OPT = [
     ['entri', 'Performa Entri', 'Menurut zona & kode entry', 'Target', 'Menurut hasil & waktu'],
-    ['posisi', 'Performa Posisi', 'Menurut hasil: Win, Loss, BE', 'Trophy'],
+    ['posisi', 'Performa Posisi', 'Menurut hasil: Tercapai, Risiko, BE', 'Trophy'],
     ['close', 'Performa Close', 'Kode TP, SL & pelanggaran SOP', 'ClipboardCheck'],
     ['bulan', 'Performa Bulanan', 'Bulan, minggu, hari, sesi', 'CalendarDays'],
-    ['mg', 'Monthly gain', 'Gain, profit & target per bulan', 'TrendingUp'],
+    ['mg', 'Return', 'Return, surplus & target per bulan', 'TrendingUp'],
     ['all', 'Performa Keseluruhan', 'Grafik P&L, Growth, Balance', 'ChartUp', 'Ringkasan akun'],
-    ['adv', 'Advanced Statistics', 'Profitability, pips, drawdown', 'BarChart3'],
-    ['pair', 'Performa Pair', 'P&L & porsi trade tiap pair', 'Coins'],
+    ['adv', 'Advanced Statistics', 'Efisiensi, pips, drawdown', 'BarChart3'],
+    ['pair', 'Performa Pair', 'P&L & porsi eksekusi tiap pair', 'Coins'],
     ['kal', 'Kalender', 'P&L harian tiap tanggal', 'Calendar']
 ];
 function PerfHubHead({ mode, onMode, sub, lockBtn, onBack }) {

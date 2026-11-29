@@ -32,8 +32,8 @@ const tplOfHeader = v => v >= 11 && v <= 16 ? v - 10 : 0;
 const tplOfNav = v => v >= 5 && v <= 10 ? v - 4 : 0;
 /* isi menu bawah tiap template: label & ikon persis gambar; posisi tetap (1 Performance, 2 My Journal, 3 Tambah trade, 4 Tools, 5 Profil) */
 const TPL_NAV = {
-    1: { labels: ['Dashboard', 'Journal', 'Trades', 'Analytics', 'Profile'], icons: ['BarsFill', 'FileText', 'CandlePlus', 'ChartPie', 'UserRound'] },
+    1: { labels: ['Dashboard', 'Journal', 'Eksekusi', 'Analytics', 'Profile'], icons: ['BarsFill', 'FileText', 'CandlePlus', 'ChartPie', 'UserRound'] },
     2: { labels: ['Beranda', 'Jurnal', 'Trading', 'Statistik', 'Profil'], icons: ['HomeFill', 'BookOpen', 'CandlePlus', 'BarsThin', 'UserRound'] },
     5: { labels: ['Jurnal', 'Edukasi', 'Trading', 'Tools', 'Akun'], icons: ['BarsFill', 'BookOpen', 'CandlePlus', 'SlidersHorizontal', 'UserRound'] },
-    6: { labels: ['Journal', 'Insights', 'Trade', 'Tools', 'Profile'], icons: ['BarsThin', 'BookOpen', 'CandlePlus', 'SlidersHorizontal', 'UserRound'] }
+    6: { labels: ['Journal', 'Insights', 'Eksekusi', 'Tools', 'Profile'], icons: ['BarsThin', 'BookOpen', 'CandlePlus', 'SlidersHorizontal', 'UserRound'] }
 };

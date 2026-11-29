@@ -6,17 +6,17 @@ function AddMenu({ onManual, onScreenshot, onClose }) {
         React.createElement("div", { className: "add-menu", role: "menu" },
             React.createElement("button", { type: "button", className: "add-menu-item", role: "menuitem", onClick: onManual },
                 React.createElement("span", { className: "add-menu-ico" }, React.createElement(Plus, { size: 17 })),
-                React.createElement("span", null, "Manual Trade Entry")),
+                React.createElement("span", null, "Manual Eksekusi Entry")),
             React.createElement("button", { type: "button", className: "add-menu-item", role: "menuitem", onClick: onScreenshot },
                 React.createElement("span", { className: "add-menu-ico" }, React.createElement(Camera, { size: 17 })),
-                React.createElement("span", null, "Screenshot Trade Entry ", React.createElement("em", { className: "beta-tag" }, "Pro"), React.createElement("small", { className: "add-menu-sub" }, "Riwayat MT5 atau chart posisi open")))));
+                React.createElement("span", null, "Screenshot Eksekusi Entry ", React.createElement("em", { className: "beta-tag" }, "Pro"), React.createElement("small", { className: "add-menu-sub" }, "Riwayat MT5 atau chart posisi open")))));
 }
 function ScanOverlay({ progress, text }) {
     const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));
     return React.createElement("div", { className: "scan-overlay", role: "status" },
         React.createElement("div", { className: "scan-card" },
             React.createElement("div", { className: "scan-spinner" }),
-            React.createElement("strong", null, "Membaca data trade dari screenshot…"),
+            React.createElement("strong", null, "Membaca data eksekusi dari screenshot…"),
             React.createElement("span", null, text || 'Mohon tunggu'),
             React.createElement("div", { className: "scan-bar" }, React.createElement("i", { style: { width: pct + '%' } }))));
 }

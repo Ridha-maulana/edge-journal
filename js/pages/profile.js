@@ -49,7 +49,7 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
     const sy = syncShort(st), ss = acctStats(activeAccount), cur = activeAccount.currency;
     const email = st && st.user && st.user.email ? String(st.user.email) : '';
     const clean = email ? email.split('@')[0].replace(/[^A-Za-z]/g, '') : '';
-    const name = clean ? clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() : 'Trader';
+    const name = clean ? clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() : 'Operator';
     const initials = clean ? clean.slice(0, 2).toUpperCase() : String(activeAccount.name || 'T').trim().charAt(0).toUpperCase();
     const signed = !!(st && st.user);
     if (page) {
@@ -83,8 +83,8 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
         React.createElement("div", { className: "pf-hero" },
             React.createElement("div", { className: "r1" }, React.createElement("span", null, activeAccount.name), React.createElement("span", { className: "pf-chip " + sy.tone }, sy.text + (sy.time ? ' ' + sy.time : ''))),
             React.createElement("div", { className: "big" }, money(acctNowBal(activeAccount), cur), React.createElement("small", null, "saldo")),
-            ss.closed > 0 && React.createElement("div", { className: "bar", role: "img", "aria-label": "Win rate " + ss.win + " persen" }, React.createElement("i", { style: { width: ss.win + '%' } })),
-            React.createElement("div", { className: "ft" }, ss.total ? (ss.closed ? 'Win rate ' + ss.win + '% \u00B7 ' : '') + ss.total + ' posisi \u00B7 ' + (ss.pnl >= 0 ? '+' : '\u2212') + money(Math.abs(ss.pnl), cur) + ' tahun ini' : 'Belum ada posisi')),
+            ss.closed > 0 && React.createElement("div", { className: "bar", role: "img", "aria-label": "Rasio Target " + ss.win + " persen" }, React.createElement("i", { style: { width: ss.win + '%' } })),
+            React.createElement("div", { className: "ft" }, ss.total ? (ss.closed ? 'Rasio Target ' + ss.win + '% \u00B7 ' : '') + ss.total + ' posisi \u00B7 ' + (ss.pnl >= 0 ? '+' : '\u2212') + money(Math.abs(ss.pnl), cur) + ' tahun ini' : 'Belum ada posisi')),
         React.createElement("div", { className: "pf-tiles" },
             React.createElement(PfTile, { icon: React.createElement(Cloud, { size: 20 }), title: "Sinkron", sub: sy.time || sy.text, onOpen: () => go('sync') }),
             React.createElement(PfTile, { icon: React.createElement(FileJson, { size: 20 }), title: "Backup", sub: "File JSON", onOpen: () => go('backup') }),

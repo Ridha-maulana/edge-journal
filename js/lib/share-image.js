@@ -118,7 +118,7 @@ function drawShareImage(d) {
         t(endTxt, Math.min(ex, Rr - 10), Math.max(ey - 34, T - 14), 30, col, 800, 'right');
     }
     else {
-        t('Belum ada trade pada periode ini', 540, (T + B) / 2, 30, '#7d8bab', 500, 'center');
+        t('Belum ada eksekusi pada periode ini', 540, (T + B) / 2, 30, '#7d8bab', 500, 'center');
     }
     t(d.labels[0], L, B + 52, 26, '#7d8bab', 500);
     if (n > 1)

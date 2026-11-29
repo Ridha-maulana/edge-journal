@@ -14,9 +14,9 @@ function tpNice(lo, hi, n) { if (!(hi > lo)) { hi = lo + 1; } const raw = (hi - 
     t.push(v); return { lo: a, hi: b, ticks: t }; }
 /* enam metrik standar */
 function tpMetrics(d) { const c = d.cur; return [
-    ['Win rate', d.winRate + '%', d.nTrades ? (d.winRate >= 50 ? 'pos' : 'neg') : ''],
-    ['Profit Factor', d.pf === Infinity ? '∞' : d.pf.toFixed(2), d.nTrades ? (d.pf >= 1 ? 'pos' : 'neg') : ''],
-    ['Total Trades', String(d.nTrades), ''],
+    ['Rasio Target', d.winRate + '%', d.nTrades ? (d.winRate >= 50 ? 'pos' : 'neg') : ''],
+    ['Surplus Factor', d.pf === Infinity ? '∞' : d.pf.toFixed(2), d.nTrades ? (d.pf >= 1 ? 'pos' : 'neg') : ''],
+    ['Total Eksekusi', String(d.nTrades), ''],
     ['Avg. R:R', d.avgRR ? d.avgRR.toFixed(1) : '—', ''],
     ['Perolehan Pips', tpS(d.pips).replace('-', '') + d.pips.toFixed(1), tpC(d.pips)],
     ['Best Day', d.bestDay > 0 ? '+' + money(d.bestDay, c) : '—', d.bestDay > 0 ? 'pos' : '']
@@ -96,7 +96,7 @@ function TplKind({ ctl }) { const line = ctl.kind !== 'candle'; return tpE("butt
 /* ===== T1: dasbor biru ===== */
 function T1Equity({ pts, cur, fit }) {
     const W = 620, H = fit && fit.w ? Math.max(150, Math.round(W * fit.h / fit.w)) : 372, L = 100, R = 14, T = 30, B = 40;
-    if (!pts.length) return tpE("svg", { viewBox: `0 0 ${W} ${H}`, className: "t1-eq" }, tpE("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "20", fill: "currentColor", opacity: ".6" }, "Belum ada trade pada periode ini"));
+    if (!pts.length) return tpE("svg", { viewBox: `0 0 ${W} ${H}`, className: "t1-eq" }, tpE("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "20", fill: "currentColor", opacity: ".6" }, "Belum ada eksekusi pada periode ini"));
     const t0 = pts[0].t, t1 = pts[pts.length - 1].t, span = Math.max(t1 - t0, 36e5);
     const lo0 = Math.min(...pts.map(p => p.eq)), hi0 = Math.max(...pts.map(p => p.eq));
     const nz = tpNice(lo0 - (hi0 - lo0) * .15 - 1, hi0 + (hi0 - lo0) * .15 + 1, 4);
@@ -139,7 +139,7 @@ function HomeT1({ d }) {
     const recent = d.cs.slice().sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 7);
     const days = Object.entries(d.dayMap).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5), dmax = Math.max(1, ...days.map(x => Math.abs(x[1])));
     const kpi4 = [['Database', 'Starting Balance', money(d.startBal, c), ''], ['Wallet', 'Current Balance', money(d.aNow, c), tpC(d.total)], ['BarsFill', 'Growth', tpS(d.aGrowth) + Math.abs(d.aGrowth).toFixed(2) + '%', tpC(d.growthPct)], ['Calendar', 'Active Days', String(d.activeDays), '']];
-    const k6 = tpMetrics(d), ik = ['Trophy', 'LineChart', 'FileText', 'Scale', 'Target', 'Star'], nm = ['Win Rate', 'Profit Factor', 'Total Trades', 'Avg. R:R', 'Total Pips', 'Best Day'];
+    const k6 = tpMetrics(d), ik = ['Trophy', 'LineChart', 'FileText', 'Scale', 'Target', 'Star'], nm = ['Rasio Target', 'Surplus Factor', 'Total Eksekusi', 'Avg. R:R', 'Total Pips', 'Best Day'];
     return tpE("div", { className: "tp tp1", ref: fit.root },
         tpE("section", { className: "tp-card t1-hero" },
             tpE("div", { className: "t1-hl" }, tpE("span", { className: "t1-cap" }, "TOTAL P&L"), tpE("div", { className: "t1-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)), tpE("span", { className: "t1-tr " + tpC(d.total) }, tpIc(d.total >= 0 ? 'ArrowUpRight' : 'ArrowDownRight', 20, 2.2), tpE("b", null, d.trendTxt), " in selected period")),
@@ -155,25 +155,25 @@ function HomeT1({ d }) {
             tpE("div", { className: "t1-side" },
                 tpE("section", { className: "tp-card t1-pb" }, tpE("span", { className: "t1-ti" }, tpIc('Activity', 20), "P&L BREAKDOWN"),
                     tpE("div", { className: "t1-pbb" },
-                        tpE("div", { className: "t1-donut" }, tpE("svg", { viewBox: "0 0 160 160", "aria-hidden": "true" }, tpE("g", { transform: "rotate(-90 80 80)", fill: "none", strokeWidth: "32" }, tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-bg" }), wins > 0 && tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-w", style: seg(wins, 0) }), losses > 0 && tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-l", style: seg(losses, wins) }), be > 0 && tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-b", style: seg(be, wins + losses) }))), tpE("div", { className: "t1-dc" }, tpE("b", null, d.nTrades), tpE("small", null, "TRADES"))),
-                        tpE("ul", { className: "t1-lg" }, [['dn-w', 'Wins', wins], ['dn-l', 'Losses', losses], ['dn-b', 'BE', be]].map(([k, l, n]) => tpE("li", { key: l }, tpE("i", { className: k }), tpE("span", null, l, tpE("b", null, n + ' (' + Math.round(n / tot * (d.nTrades ? 100 : 0)) + '%)'))))))),
+                        tpE("div", { className: "t1-donut" }, tpE("svg", { viewBox: "0 0 160 160", "aria-hidden": "true" }, tpE("g", { transform: "rotate(-90 80 80)", fill: "none", strokeWidth: "32" }, tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-bg" }), wins > 0 && tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-w", style: seg(wins, 0) }), losses > 0 && tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-l", style: seg(losses, wins) }), be > 0 && tpE("circle", { cx: 80, cy: 80, r: R, className: "dn-b", style: seg(be, wins + losses) }))), tpE("div", { className: "t1-dc" }, tpE("b", null, d.nTrades), tpE("small", null, "EKSEKUSI"))),
+                        tpE("ul", { className: "t1-lg" }, [['dn-w', 'Tercapai', wins], ['dn-l', 'Risiko', losses], ['dn-b', 'BE', be]].map(([k, l, n]) => tpE("li", { key: l }, tpE("i", { className: k }), tpE("span", null, l, tpE("b", null, n + ' (' + Math.round(n / tot * (d.nTrades ? 100 : 0)) + '%)'))))))),
                 tpE("section", { className: "tp-card t1-in" }, tpE("span", { className: "t1-ti" }, tpIc('BarsFill', 20), "INSTRUMENTS"), sym.length ? sym.map(s => tpE("div", { key: s.symbol, className: "t1-ir" }, tpE("b", null, s.symbol), tpE("em", null, s.count), tpE("div", { className: "t1-bar" }, tpE("i", { style: { width: Math.max(6, s.count / tot * 100) + '%' } })), tpE("span", null, Math.round(s.count / tot * 100) + '%'))) : tpE("small", { className: "t1-none" }, "Belum ada data")))),
         tpE("section", { className: "tp-card t1-rt" },
-            tpE("div", { className: "t1-eh" }, tpE("span", { className: "t1-ti" }, tpIc('FileText', 22), "RECENT TRADES"), tpE("button", { type: "button", className: "t1-va", onClick: () => tpGo('journal') }, "View All", tpIc('ChevronRight', 16, 2.4))),
+            tpE("div", { className: "t1-eh" }, tpE("span", { className: "t1-ti" }, tpIc('FileText', 22), "RECENT EKSEKUSI"), tpE("button", { type: "button", className: "t1-va", onClick: () => tpGo('journal') }, "View All", tpIc('ChevronRight', 16, 2.4))),
             tpE("div", { className: "t1-tb", role: "table" },
                 tpE("div", { className: "t1-tr0", role: "row" }, ['DATE', 'PAIR', 'TYPE', 'LOTS', 'ENTRY', 'EXIT', 'PIPS', 'P&L'].map(x => tpE("span", { key: x }, x))),
                 recent.map(t => { const pp = pipsOf(t), pl = Number(t.pnl) || 0; return tpE("div", { key: t.id, className: "t1-trr", role: "row" }, tpE("span", null, tpDayY(t.date)), tpE("span", null, t.symbol), tpE("span", null, tpE("i", { className: t.side === 'Long' ? 'buy' : 'sell' }, t.side === 'Long' ? 'BUY' : 'SELL')), tpE("span", null, Number(t.lots).toFixed(2)), tpE("span", null, Number(t.entry).toFixed(2)), tpE("span", null, Number(t.exit).toFixed(2)), tpE("span", { className: tpC(pp) }, tpS(pp) + Math.abs(pp).toFixed(2)), tpE("span", { className: tpC(pl) }, tpM2(pl, c))); }),
-                !recent.length && tpE("div", { className: "t1-none" }, "Belum ada trade pada periode ini"))),
+                !recent.length && tpE("div", { className: "t1-none" }, "Belum ada eksekusi pada periode ini"))),
         tpE("div", { className: "t1-two" },
             tpE("section", { className: "tp-card t1-dp" }, tpE("span", { className: "t1-ti" }, tpIc('BarsFill', 22), "DAILY P&L"), days.map(([k, v]) => tpE("div", { key: k, className: "t1-dr" }, tpE("span", null, tpDayY(k)), tpE("b", { className: tpC(v) }, tpM2(v, c)), tpE("div", { className: "t1-bar" }, tpE("i", { className: v < 0 ? 'neg' : '', style: { width: Math.max(4, Math.abs(v) / dmax * 100) + '%' } })))), !days.length && tpE("small", { className: "t1-none" }, "Belum ada data")),
             tpE("section", { className: "tp-card t1-rk" }, tpE("span", { className: "t1-ti" }, tpIc('Shield', 22), "RISK METRICS"),
-                tpE("div", { className: "t1-rkg" }, [['Max Drawdown', d.ddTxt, /^[-−]/.test(d.ddTxt) ? 'neg' : ''], ['Expectancy (R)', d.expR == null ? '—' : tpS(d.expR) + Math.abs(d.expR).toFixed(2), d.expR == null ? '' : tpC(d.expR)], ['Sharpe Ratio', d.sharpe == null ? '-' : d.sharpe.toFixed(2), ''], ['Avg. Trade (Pips)', d.nTrades ? tpS(d.pips / d.nTrades) + Math.abs(d.pips / d.nTrades).toFixed(1) : '—', d.nTrades ? tpC(d.pips) : '']].map(([l, v, t]) => tpE("div", { key: l }, tpE("small", null, l), tpE("b", { className: t }, v)))))),
+                tpE("div", { className: "t1-rkg" }, [['Max Drawdown', d.ddTxt, /^[-−]/.test(d.ddTxt) ? 'neg' : ''], ['Expectancy (R)', d.expR == null ? '—' : tpS(d.expR) + Math.abs(d.expR).toFixed(2), d.expR == null ? '' : tpC(d.expR)], ['Sharpe Ratio', d.sharpe == null ? '-' : d.sharpe.toFixed(2), ''], ['Avg. Eksekusi (Pips)', d.nTrades ? tpS(d.pips / d.nTrades) + Math.abs(d.pips / d.nTrades).toFixed(1) : '—', d.nTrades ? tpC(d.pips) : '']].map(([l, v, t]) => tpE("div", { key: l }, tpE("small", null, l), tpE("b", { className: t }, v)))))),
         tpE("div", { className: "tp-card t1-ac" }, tpActions(d)));
 }
 /* ===== T2: organik hijau ===== */
 function T2Area({ pts, fit }) {
     const W = 640, H = fit && fit.w ? Math.max(150, Math.round(W * fit.h / fit.w)) : 300, L = 70, R = 14, T = 36, B = 36;
-    if (!pts.length) return tpE("svg", { viewBox: `0 0 ${W} ${H}`, className: "t2-ch" }, tpE("text", { x: W / 2, y: H / 2, textAnchor: "middle", className: "g-t" }, "Belum ada trade pada periode ini"));
+    if (!pts.length) return tpE("svg", { viewBox: `0 0 ${W} ${H}`, className: "t2-ch" }, tpE("text", { x: W / 2, y: H / 2, textAnchor: "middle", className: "g-t" }, "Belum ada eksekusi pada periode ini"));
     const vals = pts.map(p => p.v), lo0 = Math.min(0, ...vals), hi0 = Math.max(0, ...vals), nz = tpNice(lo0, hi0 + (hi0 - lo0) * .1, 4);
     const n = pts.length, x = i => L + (n > 1 ? i / (n - 1) : 1) * (W - L - R - 8), y = v => T + (nz.hi - v) / (nz.hi - nz.lo) * (H - T - B);
     const P = pts.map((p, i) => [x(i), y(p.v)]), ln = smoothPath(P), last = P[P.length - 1], first = P[0];
@@ -206,7 +206,7 @@ function HomeT2({ d }) {
         return [{ v: 0, lb: '' }].concat(cd.map(x => ({ v: x.c, lb: x.short })));
     }, [d.cs, ctl.tf]);
     const k = [['Saldo Awal', money(d.startBal, c), '', 'Coins', 'k1'], ['Saldo Sekarang', money(d.aNow, c), tpC(d.total), 'BarsThin', 'k2'], ['Pertumbuhan', tpS(d.aGrowth) + Math.abs(d.aGrowth).toFixed(2) + '%', tpC(d.growthPct), 'TrendingUp', 'k3'], ['Hari Aktif', String(d.activeDays), '', 'Calendar', 'k4']];
-    const st = [['Win Rate', d.winRate + '%', 'Trophy'], ['Profit Factor', d.pf === Infinity ? '∞' : d.pf.toFixed(2), 'LineChart'], ['Total Trade', String(d.nTrades), 'BarsFill'], ['Rata-rata R:R', d.avgRR ? d.avgRR.toFixed(1) : '—', 'TrendingUp'], ['Perolehan Pips', tpS(d.pips).replace('-', '') + d.pips.toFixed(1), 'Target'], ['Hari Terbaik', d.bestDay > 0 ? '+' + money(d.bestDay, c) : '—', 'Star']];
+    const st = [['Rasio Target', d.winRate + '%', 'Trophy'], ['Surplus Factor', d.pf === Infinity ? '∞' : d.pf.toFixed(2), 'LineChart'], ['Total Eksekusi', String(d.nTrades), 'BarsFill'], ['Rata-rata R:R', d.avgRR ? d.avgRR.toFixed(1) : '—', 'TrendingUp'], ['Perolehan Pips', tpS(d.pips).replace('-', '') + d.pips.toFixed(1), 'Target'], ['Hari Terbaik', d.bestDay > 0 ? '+' + money(d.bestDay, c) : '—', 'Star']];
     const good = d.total >= 0;
     return tpE("div", { className: "tp tp2", ref: fit.root },
         tpE("i", { className: "t2-blob b1", "aria-hidden": "true" }), tpE("i", { className: "t2-blob b2", "aria-hidden": "true" }),
@@ -220,10 +220,10 @@ function HomeT2({ d }) {
         tpE("div", { className: "t2-k4" }, k.map(([l, v, t, ic, cl]) => tpE("div", { key: l, className: "tp-card t2-k" }, tpE("span", { className: "t2-ki " + cl }, tpIc(ic, 20)), tpE("small", null, l), tpE("b", { className: t }, v)))),
         tpE("div", { className: "t2-two" },
             tpE("section", { className: "tp-card t2-in" }, tpE("div", { className: "t2-ih" }, tpE("span", { className: "t2-ti" }, tpE("i", { className: "t2-ii" }, tpIc('BarsFill', 14, 2.2)), "Insight Minggu Ini"), tpE("span", { className: "t2-bd " + (good ? '' : 'warn') }, tpIc(good ? 'Star' : 'Info', 14, 2.2), good ? "Performa Solid" : "Perlu Evaluasi")),
-                tpE("p", null, d.nTrades ? tpE(React.Fragment, null, "Kamu ", good ? "naik" : "turun", " ", tpE("b", { className: good ? "pos" : "neg" }, d.trendTxt), " dengan ", d.nTrades, " trade. ", good ? "Pertahankan manajemen risiko yang konsisten!" : "Evaluasi lagi rencana dan risikonya.") : "Belum ada trade. Catat trade pertamamu untuk melihat insight.")),
+                tpE("p", null, d.nTrades ? tpE(React.Fragment, null, "Kamu ", good ? "naik" : "turun", " ", tpE("b", { className: good ? "pos" : "neg" }, d.trendTxt), " dengan ", d.nTrades, " eksekusi. ", good ? "Pertahankan manajemen risiko yang konsisten!" : "Evaluasi lagi rencana dan risikonya.") : "Belum ada eksekusi. Catat eksekusi pertamamu untuk melihat insight.")),
             tpE("section", { className: "tp-card t2-nt" }, tpE("i", { className: "t2-ii n", style: { '--ico': ICON_COLORS.Leaf } }, tpIc('Leaf', 14, 2.2)), tpE("b", { className: "t2-nti" }, "Catatan Jurnal"), tpE("p", null, "Apa yang kamu pelajari hari ini?"), tpE("button", { type: "button", className: "t2-nb", onClick: () => tpGo('journal') }, tpE("span", null, tpIc('Pencil', 14, 2.2), "Tulis Catatan"), tpIc('ChevronRight', 14, 2.4)))),
         tpE("section", { className: "tp-card t2-st" }, tpE("div", { className: "t2-sh" }, tpE("span", { className: "t2-ti" }, "Statistik Trading"), tpE("button", { type: "button", className: "t2-va", onClick: d.onStats }, "Lihat Semua", tpIc('ChevronRight', 14, 2.4))),
-            tpE("div", { className: "t2-sg" }, st.map(([l, v, ic], i) => tpE("div", { key: l }, tpE("span", { className: "t2-si" }, tpIc(ic, 16)), tpE("small", { title: l }, tpE("span", { className: "lf" }, ['Win Rate', 'Profit Factor', 'Trades', 'Avg R:R', 'Pips', 'Hari Terbaik'][i]), tpE("span", { className: "ls" }, ['Win Rate', 'PF', 'Trade', 'R:R', 'Pips', 'Terbaik'][i])), tpE("b", { className: i < 2 ? (i === 0 ? (d.winRate >= 50 ? 'pos' : 'neg') : (d.pf >= 1 ? 'pos' : 'neg')) : (i === 4 ? tpC(d.pips) : i === 5 ? (d.bestDay > 0 ? 'pos' : '') : '') }, v)))),
+            tpE("div", { className: "t2-sg" }, st.map(([l, v, ic], i) => tpE("div", { key: l }, tpE("span", { className: "t2-si" }, tpIc(ic, 16)), tpE("small", { title: l }, tpE("span", { className: "lf" }, ['Rasio Target', 'Surplus Factor', 'Eksekusi', 'Avg R:R', 'Pips', 'Hari Terbaik'][i]), tpE("span", { className: "ls" }, ['Rasio Target', 'PF', 'Eksekusi', 'R:R', 'Pips', 'Terbaik'][i])), tpE("b", { className: i < 2 ? (i === 0 ? (d.winRate >= 50 ? 'pos' : 'neg') : (d.pf >= 1 ? 'pos' : 'neg')) : (i === 4 ? tpC(d.pips) : i === 5 ? (d.bestDay > 0 ? 'pos' : '') : '') }, v)))),
             tpActions(d)));
 }
 /* ===== bagian bersama T5/T6 ===== */
@@ -233,7 +233,7 @@ function tpBest(d) { return tpE("div", { className: "tp-bd" }, tpE("span", null,
 function T5Bars({ vals, si, onPick, fit }) {
     const W = 1000, H = fit && fit.w ? Math.max(260, Math.round(W * fit.h / fit.w)) : 430, T = 78, B = 64, AX = 150, PW = W - AX - 6;
     const n = vals.length;
-    if (!n) return tpE("svg", { viewBox: `0 0 ${W} ${H}`, className: "t5-ch" }, tpE("text", { x: W / 2, y: H / 2, textAnchor: "middle", className: "g-t" }, "Belum ada trade pada periode ini"));
+    if (!n) return tpE("svg", { viewBox: `0 0 ${W} ${H}`, className: "t5-ch" }, tpE("text", { x: W / 2, y: H / 2, textAnchor: "middle", className: "g-t" }, "Belum ada eksekusi pada periode ini"));
     const lo0 = Math.min(0, ...vals.map(v => v.v)), hi0 = Math.max(0, ...vals.map(v => v.v)), pad = (hi0 - lo0) * .06 || 1, lo = lo0 < 0 ? lo0 - pad : 0, hi = hi0 + pad;
     const y = v => T + (hi - v) / (hi - lo) * (H - T - B), slot = PW / n, bw = Math.min(slot * .72, 120);
     const ticks = [0, 1, 2, 3].map(i => hi - (hi - lo) * i / 3);
@@ -276,7 +276,7 @@ function HomeT5({ d }) {
             tpE("div", { className: "t5-fb", ref: fit.box }, ctl.kind === 'candle' ? tplCandle(d, ctl, fit, false, .92) : tpE(T5Bars, { vals: vals, si: si, onPick: setPick, fit: fit.m })),
             tpE("div", { className: "t5-rw" }, tpE("div", { className: "tp-fx", role: "group", "aria-label": "Skala grafik" }, CANDLE_TFS.map(([k, l]) => tpE("button", { key: k, type: "button", className: ctl.tf === k ? 'on' : '', onClick: () => ctl.setTf(k) }, l))), tpE(TplKind, { ctl })),
             tpE("div", { className: "t5-st", ref: stR }, rows.map(([l, v, t], i) => tpE("div", { key: l }, tpE("small", { style: { '--n': Math.max(...rows.map(r => String(r[0]).length)) } }, tpIc(['Coins', 'BarsFill', 'TrendingUp', 'Calendar'][i], 14, 2), l), tpE("b", { className: t, style: { '--n': Math.max(...rows.map(r => String(r[1]).length)) } }, v))))),
-        act && ctl.kind !== 'candle' && tpE("section", { className: "tp-card t5-act" }, tpE("div", { className: "t5-ah" }, tpE("b", null, act.label.replace(' · ', ' • ')), tpE("span", null, act.n, " trade")),
+        act && ctl.kind !== 'candle' && tpE("section", { className: "tp-card t5-act" }, tpE("div", { className: "t5-ah" }, tpE("b", null, act.label.replace(' · ', ' • ')), tpE("span", null, act.n, " eksekusi")),
             tpE("div", { className: "t5-av " + tpC(dv) }, tpE("b", null, tpS(dv) + Math.abs(dv).toFixed(2)), tpE("span", null, tpS(dpc) + Math.abs(dpc).toFixed(2) + '%')),
             tpE("div", { className: "t5-oh" }, tpE("b", { className: tpC(dp) }, tpS(dp) + Math.abs(dp).toFixed(1) + ' pips'), tpE("i", null, "|"), [['O', act.o], ['H', act.h], ['L', act.l], ['C', act.c]].map(([k, v]) => tpE("span", { key: k }, k, " ", tpE("b", { className: tpC(v) }, tpS(v) + Math.abs(v).toFixed(v >= 100 ? 0 : 2))))),
             tpE("button", { type: "button", className: "t5-dt", onClick: () => d.onOpen && d.onOpen(act, ctl.tf) }, "Lihat detail", tpIc('ChevronRight', 15, 2.4))),
@@ -309,10 +309,10 @@ function HomeT7({ d }) {
         tpE("div", { className: "tp-card t6-m3" }, [[3, 'Scale'], [4, 'Target'], [5, 'Star']].map(([k, n]) => tpE("div", { key: m[k][0] }, tpE("small", null, tpE("span", { className: "t7-mi", style: { color: ICON_COLORS[n] } }, tpIc(n, 17)), k === 4 ? 'Pips' : m[k][0]), tpE("b", { className: m[k][2] }, m[k][1])))),
         tpE("div", { className: "t6-m2" },
             tpE("section", { className: "tp-card t7-bd" },
-                tpE("span", { className: "t7-ti" }, tpIc('Activity', 14), "P&L BREAKDOWN", tpE("em", { className: "t7-bn" }, d.nTrades + " trade")),
-                tpE("div", { className: "t7-wr", role: "img", "aria-label": "Win rate " + d.winRate + " persen. Wins " + wins + ", Losses " + losses + ", BE " + be }, tpE("b", null, d.winRate + "%"), tpE("span", null, "win rate")),
+                tpE("span", { className: "t7-ti" }, tpIc('Activity', 14), "P&L BREAKDOWN", tpE("em", { className: "t7-bn" }, d.nTrades + " eksekusi")),
+                tpE("div", { className: "t7-wr", role: "img", "aria-label": "Rasio Target " + d.winRate + " persen. Tercapai " + wins + ", Risiko " + losses + ", BE " + be }, tpE("b", null, d.winRate + "%"), tpE("span", null, "rasio target")),
                 tpE("div", { className: "t7-sb", "aria-hidden": "true" }, d.nTrades ? [['dn-w', wins], ['dn-l', losses], ['dn-b', be]].filter(x => x[1] > 0).map(x => tpE("i", { key: x[0], className: x[0], style: { flex: x[1] } })) : tpE("i", { className: "dn-e", style: { flex: 1 } })),
-                tpE("ul", { className: "t7-lg" }, [['dn-w', 'Wins', wins], ['dn-l', 'Losses', losses], ['dn-b', 'BE', be]].map(([k, l, n]) => tpE("li", { key: l }, tpE("i", { className: k }), l, " ", tpE("b", null, n))))),
+                tpE("ul", { className: "t7-lg" }, [['dn-w', 'Tercapai', wins], ['dn-l', 'Risiko', losses], ['dn-b', 'BE', be]].map(([k, l, n]) => tpE("li", { key: l }, tpE("i", { className: k }), l, " ", tpE("b", null, n))))),
             tpE("div", { className: "t6-m2r" }, [[1, 'LineChart'], [2, 'FileText']].map(([k, n]) => tpE("div", { key: m[k][0], className: "tp-card" }, tpE("span", { className: "t6-mi", style: { '--ico': ICON_COLORS[n] } }, tpIc(n, 17)), tpE("small", null, m[k][0]), tpE("b", { className: m[k][2] }, m[k][1]))))),
         tpActions(d));
 }

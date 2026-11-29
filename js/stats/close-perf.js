@@ -1,6 +1,6 @@
 /* Performa Close (v5.13.3): hasil posisi menurut kode review saat posisi ditutup (TP / SL / ERR, katalog RVC).
    Tampilannya mengikuti Performa Posisi: matriks jenis x (Sesi | Hari | Minggu | Bulan | Tahun), batang perbandingan per kolom,
-   dan "Keterangan kode". Ketuk angka di matriks -> rincian kode kolom itu muncul di Keterangan kode (batang tidak berubah). */
+   dan "Keterangan kode". Ketuk kotak di matriks (boleh banyak) -> rincian kode kotak itu muncul di Keterangan kode; kalau tidak ada yang diketuk, Keterangan kode tidak tampil. Hanya kode yang ada isinya yang ditampilkan (v5.13.6). */
 "use strict";
 const CP_RGB = { tp: '34,181,115', sl: '239,107,123', er: '240,180,41' };
 function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn, onAll }) {
@@ -9,7 +9,7 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const recs = useMemo(() => epBuild(trades), [trades]);
     const [dim, setDim] = useState('Sesi');
     const [menu, setMenu] = useState(false);
-    const [sel, setSel] = useState(null);
+    const [sels, setSels] = useState([]); /* kotak yang diketuk (boleh banyak): [{ t: jenis, key: kolom }] */
     useBackLayer(menu, () => setMenu(false));
     const [sc, setSc] = useState({ i: 0 });
     const scrRef = useRef(null), menuRef = useRef(null), legRef = useRef(null);
@@ -20,16 +20,17 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
         document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
         return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
     }, [menu]);
-    useEffect(() => { if (scrRef.current) scrRef.current.scrollLeft = 0; setSc({ i: 0 }); setSel(null); }, [dim]);
-    useEffect(() => { if (sel && legRef.current) { try { legRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } } }, [sel]);
+    const prevN = useRef(0);
+    useEffect(() => { if (scrRef.current) scrRef.current.scrollLeft = 0; setSc({ i: 0 }); setSels([]); }, [dim]);
+    useEffect(() => { if (sels.length > prevN.current && legRef.current) { try { legRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { } } prevN.current = sels.length; }, [sels]);
     const rangeLbl = !rangeText || rangeText === 'All time' ? 'Semua periode' : rangeText;
     const coded = useMemo(() => recs.filter(r => R.get(r.rv)), [recs]);
     const noRv = recs.length - coded.length;
     if (!coded.length) return h('div', { className: (flat ? 'pg' : 'pe-card') + ' ep' },
         hubHead({ sub: `Kode review · ${rangeLbl}` }),
         h('p', { className: 'pe-empty' }, recs.length
-            ? 'Belum ada trade yang punya kode review. Pilih kode TP, SL atau ERR saat menutup posisi, atau lewat Edit trade untuk trade lama.'
-            : (rangeOn ? 'Belum ada trade closed pada rentang tanggal ini.' : 'Belum ada trade closed. Tutup posisi dan pilih kode review untuk melihat alasan TP, SL dan pelanggaran SOP.')),
+            ? 'Belum ada eksekusi yang punya kode review. Pilih kode TP, SL atau ERR saat menutup posisi, atau lewat Edit eksekusi untuk eksekusi lama.'
+            : (rangeOn ? 'Belum ada eksekusi closed pada rentang tanggal ini.' : 'Belum ada eksekusi closed. Tutup posisi dan pilih kode review untuk melihat alasan TP, SL dan pelanggaran SOP.')),
         rangeOn && onRange && h('div', { className: 'ep-ea' }, h('button', { type: 'button', onClick: onRange }, 'Ubah tanggal'), onAll && h('button', { type: 'button', onClick: onAll }, 'Semua waktu')));
 
     const IDS = R.ORDER, T = R.TYPES;
@@ -45,19 +46,19 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const grid = IDS.map(t => cols.map(c => epStat(coded.filter(r => R.typeOf(r.rv) === t && inCol(r, c)))));
     const tots = cols.map(c => epStat(coded.filter(r => inCol(r, c))));
     const maxAbs = Math.max(1, ...grid.flat().map(s => Math.abs(mv(s))));
-    const selCi = sel ? cols.findIndex(c => c.key === sel.key) : -1;
-    const sl = selCi >= 0 ? sel : null;
+    const isSel = (t, key) => sels.some(x => x.t === t && x.key === key);
+    const selList = sels.map(x => ({ x, ci: cols.findIndex(c => c.key === x.key) })).filter(o => o.ci >= 0);
     const onScroll = () => {
         const el = scrRef.current; if (!el || nCol <= vis) return;
         const step = el.scrollWidth / nCol;
         const i = Math.max(0, Math.min(nCol - vis, Math.round(el.scrollLeft / step)));
         setSc(p => p.i === i ? p : { i });
     };
-    const pick = (t, c) => setSel(p => p && p.t === t && p.key === c.key ? null : { t, key: c.key });
+    const pick = (t, c) => setSels(p => p.some(x => x.t === t && x.key === c.key) ? p.filter(x => !(x.t === t && x.key === c.key)) : [...p, { t, key: c.key }]);
     const cell = (t, ti, ci) => {
         const s = grid[ti][ci], c = cols[ci];
         if (!s.n) return h('div', { key: t, className: 'ep-cx em' }, '–');
-        const a = .14 + Math.min(1, Math.abs(mv(s)) / maxAbs) * .5, on = sl && sl.t === t && sl.key === c.key;
+        const a = .14 + Math.min(1, Math.abs(mv(s)) / maxAbs) * .5, on = isSel(t, c.key);
         return h('div', { key: t, className: 'ep-cx rv-cx' + (on ? ' rv-pick' : ''), role: 'button', tabIndex: 0, 'aria-pressed': !!on, 'aria-label': `${T[t].tag} ${c.label}: lihat rincian kode`, style: { background: `rgba(${CP_RGB[t]},${a.toFixed(3)})` }, onClick: () => pick(t, c), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(t, c); } } },
             h('b', null, `${s.n} · ${Math.round(s.n / tots[ci].n * 100)}%`), h('small', null, sgx(mv(s))));
     };
@@ -83,11 +84,11 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
         const t = tots[ci].n; if (!t) return null;
         return h('div', { key: c.key, className: 'ep-mx' },
             h('div', { className: 'lab' }, h('span', null, c.label), h('small', null, `${t} posisi`)),
-            h('div', { className: 'stk' }, IDS.map((k, ti) => { const g = grid[ti][ci]; return g.n ? h('i', { key: k, className: sl && sl.t === k && sl.key === c.key ? 'rv-ring' : '', style: { flex: g.n, background: T[k].col } }, Math.round(g.n / t * 100) + '%') : null; })));
+            h('div', { className: 'stk' }, IDS.map((k, ti) => { const g = grid[ti][ci]; return g.n ? h('i', { key: k, className: isSel(k, c.key) ? 'rv-ring' : '', style: { flex: g.n, background: T[k].col } }, Math.round(g.n / t * 100) + '%') : null; })));
     });
     const dots = h('div', { className: 'ep-legend' }, IDS.map(k => h('span', { key: k }, h('i', { style: { background: T[k].col } }), T[k].tag)));
-    const hint = sl
-        ? h('button', { type: 'button', className: 'rv-chip', onClick: () => setSel(null), 'aria-label': 'Tutup rincian kode' }, h('i', { style: { background: T[sl.t].col } }), `${cols[selCi].label} · ${T[sl.t].tag} · rincian di Keterangan kode`, h('em', null, '↓'))
+    const hint = selList.length
+        ? h('button', { type: 'button', className: 'rv-chip', onClick: () => setSels([]), 'aria-label': 'Tutup semua rincian kode' }, h('i', { style: { background: '#22b573' } }), `${selList.length} kotak dipilih \u00B7 rincian di Keterangan kode`, h('em', null, '\u2193'))
         : h('p', { className: 'rv-hint' }, 'Ketuk persen di tabel untuk melihat rincian kode');
 
     /* ======= Keterangan kode ======= */
@@ -99,18 +100,13 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
             h('div', null, h('b', null, cd.code), h('small', null, cd.name), of ? h('span', { className: 'bar' }, h('u', { style: { width: pc + '%', background: cd.col } })) : null),
             h('em', null, n, of ? h('small', null, ` · ${pc}%`) : null));
     };
-    const legendAll = IDS.map(k => {
-        const tot = grid[IDS.indexOf(k)].reduce((a, s) => a + s.n, 0);
-        return h('div', { key: k }, h('div', { className: 'rv-lgh' }, h('i', { style: { background: T[k].col } }), `${T[k].tag} · ${T[k].name}`, h('small', null, `${tot} posisi`)),
-            R.list(k).map(cd => codeRow(cd, cnt(cd.code), 0)));
+    /* hanya kode yang ada isinya yang ditampilkan; satu kelompok per kotak yang diketuk, urut ketukan */
+    const legendSel = () => selList.map(({ x, ci }) => {
+        const c = cols[ci], k = x.t, n0 = grid[IDS.indexOf(k)][ci].n;
+        return h('div', { key: k + '|' + x.key },
+            h('div', { className: 'rv-lgh', style: { marginTop: 4 } }, h('i', { style: { background: T[k].col } }), `${c.label} \u00B7 ${T[k].tag} \u00B7 ${T[k].name}`, h('small', null, `${n0} dari ${tots[ci].n} posisi`)),
+            R.list(k).map(cd => ({ cd, n: cnt(cd.code, c) })).filter(o => o.n > 0).map(o => codeRow(o.cd, o.n, n0)));
     });
-    const legendSel = () => {
-        const c = cols[selCi], k = sl.t, n0 = grid[IDS.indexOf(k)][selCi].n;
-        return h(React.Fragment, null,
-            h('div', { className: 'rv-lgh', style: { marginTop: 4 } }, h('i', { style: { background: T[k].col } }), `${c.label} · ${T[k].tag} · ${T[k].name}`, h('small', null, `${n0} dari ${tots[selCi].n} posisi`)),
-            R.list(k).map(cd => codeRow(cd, cnt(cd.code, c), n0)),
-            IDS.filter(x => x !== k).map(x => h('div', { key: x, className: 'rv-lgh rv-dim', style: { margin: '14px 0 0' } }, h('i', { style: { background: T[x].col } }), `${T[x].tag} · ${T[x].name}`, h('small', null, `${grid[IDS.indexOf(x)][selCi].n} posisi · ${c.label}`))));
-    };
 
     /* ======= tab bar: pilihan waktu ======= */
     const colCount = d => epCols(d, coded).length;
@@ -126,14 +122,14 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
                 : h('button', { type: 'button', role: 'option', 'aria-selected': v === dim, className: 'o' + (v === dim ? ' on' : ''), onClick: () => pickView(v) }, v, v !== 'Sesi' ? h('small', null, colCount(v) + ' kolom') : null)))));
 
     return h('div', { className: (flat ? 'pg' : 'pe-card') + ' ep' },
-        hubHead({ sub: `Kode review · ${coded.length} trade · ${rangeLbl}` }),
+        hubHead({ sub: `Kode review · ${coded.length} eksekusi · ${rangeLbl}` }),
         tabs,
         h('div', { className: 'ep-sl' }, `Review × ${dimLow} (posisi · persen · ${eppV ? 'pips' : 'P&L'})`),
         matrix, sbar,
         h('div', { className: 'ep-legend' }, IDS.map(k => h('span', { key: k }, h('i', { style: { background: T[k].col } }), T[k].tag)), h('span', null, 'Makin pekat = makin besar')),
         h('div', { className: 'ep-sl', style: { marginTop: 16 } }, `Perbandingan TP, SL dan ERR per ${dimLow}`),
         hint, mix, dots,
-        h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
-        sl ? legendSel() : legendAll,
-        h('p', { className: 'pe-note' }, 'Setiap posisi closed punya satu kode review: TP, SL atau ERR (pelanggaran SOP). Persen dihitung dari semua posisi pada kolom itu.' + (noRv > 0 ? ` ${noRv} posisi lama tanpa kode tidak masuk tabel, tapi tetap dihitung di total P&L. Kodenya bisa diisi lewat Edit trade.` : '')));
+        selList.length > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
+        selList.length > 0 && legendSel(),
+        h('p', { className: 'pe-note' }, 'Setiap posisi closed punya satu kode review: TP, SL atau ERR (pelanggaran SOP). Persen dihitung dari semua posisi pada kolom itu.' + (noRv > 0 ? ` ${noRv} posisi lama tanpa kode tidak masuk tabel, tapi tetap dihitung di total P&L. Kodenya bisa diisi lewat Edit eksekusi.` : '')));
 }

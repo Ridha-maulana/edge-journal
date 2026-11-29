@@ -49,14 +49,14 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     const avgRR = rrs.length ? rrs.reduce((a, b) => a + b, 0) / rrs.length : null;
     const fp = v => `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
     const pcs = (v, b) => `${v > 0 ? '+' : ''}${(v / (b || 1) * 100).toFixed(2)}%`;
-    const tiles = [['Gain', fp(pctChain(account, filtered)), tone(total)], ['Abs. gain', pcs(total, start + depSum), tone(total)], ['Daily (rata-rata)', fp(dayKeys.length ? pctChain(account, sorted) / dayKeys.length : 0), tone(total)], ['Monthly (bulan ini)', fp(pctChain(account, sorted.filter(t => wib(t.date).month === nowW.month))), tone(monthProfit)], ['Drawdown', `${maxDd ? '-' : ''}${ddChain(account, filtered).toFixed(2)}%`, maxDd ? 'neg' : ''], ['Win rate', `${sorted.length ? (wins.length / sorted.length * 100).toFixed(0) : 0}%`, sorted.length ? (wins.length / sorted.length >= .5 ? 'pos' : 'neg') : ''], ['Profit factor', pf === Infinity ? '∞' : pf.toFixed(2), pf >= 1 ? 'pos' : pf > 0 ? 'neg' : ''], ['Avg R:R', avgRR ? avgRR.toFixed(1) : '—', ''], ['Trades', String(sorted.length), ''], ['Profit', sg(total), tone(total)], ['Balance', fm(account.balance), ''], ['Equity', fm(account.balance + total), tone(total)], ['Deposits', fm(depSum), 'pos'], ['Withdrawals', fm(wdSum), wdSum ? 'neg' : '']];
+    const tiles = [['Return', fp(pctChain(account, filtered)), tone(total)], ['Abs. return', pcs(total, start + depSum), tone(total)], ['Daily (rata-rata)', fp(dayKeys.length ? pctChain(account, sorted) / dayKeys.length : 0), tone(total)], ['Monthly (bulan ini)', fp(pctChain(account, sorted.filter(t => wib(t.date).month === nowW.month))), tone(monthProfit)], ['Drawdown', `${maxDd ? '-' : ''}${ddChain(account, filtered).toFixed(2)}%`, maxDd ? 'neg' : ''], ['Rasio Target', `${sorted.length ? (wins.length / sorted.length * 100).toFixed(0) : 0}%`, sorted.length ? (wins.length / sorted.length >= .5 ? 'pos' : 'neg') : ''], ['Surplus factor', pf === Infinity ? '∞' : pf.toFixed(2), pf >= 1 ? 'pos' : pf > 0 ? 'neg' : ''], ['Avg R:R', avgRR ? avgRR.toFixed(1) : '—', ''], ['Eksekusi', String(sorted.length), ''], ['Surplus', sg(total), tone(total)], ['Balance', fm(account.balance), ''], ['Equity', fm(account.balance + total), tone(total)], ['Deposits', fm(depSum), 'pos'], ['Withdrawals', fm(wdSum), wdSum ? 'neg' : '']];
     let cum = 0, peak = 0;
     const cumS = [], ddS = [];
     dayKeys.forEach(k => { cum += dayMap[k]; peak = Math.max(peak, cum); cumS.push(cum); ddS.push(cum - peak); });
     const dayPct = {}; sorted.forEach(t => { const k = wib(t.date).day; dayPct[k] = chainAdd(dayPct[k] || 0, tradePct(account, t)); });
     let cumP = 0; const cumPS = dayKeys.map(k => (cumP = chainAdd(cumP, dayPct[k])));
     const lab = dayKeys.map(k => `${k.slice(8)}/${k.slice(5, 7)}`);
-    const CT = { growth: { v: cumPS, k: 'line', f: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`, t: 'Growth (% dari modal sekarang)' }, balance: { v: cumS.map(c => account.balance + c), k: 'line', f: v => `$${Math.round(v)}`, t: 'Balance / equity' }, profit: { v: cumS, k: 'line', f: v => `$${Math.round(v)}`, t: 'Profit kumulatif' }, daily: { v: dayKeys.map(k => dayMap[k]), k: 'bar', f: v => `$${Math.round(v)}`, t: 'P&L harian (WIB)' }, dd: { v: ddS, k: 'line', f: v => `$${Math.round(v)}`, t: 'Drawdown dari puncak' } }[ct];
+    const CT = { growth: { v: cumPS, k: 'line', f: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}%`, t: 'Growth (% dari modal sekarang)' }, balance: { v: cumS.map(c => account.balance + c), k: 'line', f: v => `$${Math.round(v)}`, t: 'Balance / equity' }, profit: { v: cumS, k: 'line', f: v => `$${Math.round(v)}`, t: 'Surplus kumulatif' }, daily: { v: dayKeys.map(k => dayMap[k]), k: 'bar', f: v => `$${Math.round(v)}`, t: 'P&L harian (WIB)' }, dd: { v: ddS, k: 'line', f: v => `$${Math.round(v)}`, t: 'Drawdown dari puncak' } }[ct];
     const allClosed = trades.filter(t => t.status === 'closed');
     const mon = Array.from({ length: 12 }, (_, i) => { const xs = allClosed.filter(t => { const w = wib(t.date); return Number(w.year) === year && w.mi === i; }); return { i, n: xs.length, pnl: sumOf(xs, t => t.pnl), pips: xs.reduce((a, t) => a + (pipsOf(t) || 0), 0), pc: xs.reduce((a, t) => chainAdd(a, tradePct(account, t)), 0), wins: xs.filter(t => t.pnl > 0).length }; });
     const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -84,9 +84,9 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             React.createElement("div", { className: "tl-b" }, React.createElement("strong", null, title), React.createElement("p", null, desc), chart));
         const items = [];
         items.push(It(lab[pkI === nD - 1 ? nD - 1 : pkI], gcol, pkI === nD - 1 && nD > 1 ? 'Balance tertinggi baru' : `Balance tertinggi ${fm(eq[pkI])}`, pkI === nD - 1 ? (gs >= 2 ? `${gs} hari hijau berturut-turut, balance di ${fm(cur)}` : `Balance sekarang ${fm(cur)}`) : `Sekarang ${fm(cur)}, ${fm(cur - eq[pkI])} dari puncak`));
-        if (dv[bi] > 0) items.push(It(lab[bi], gcol, `Hari terbaik: ${sg(dv[bi])}`, `${nT(dayKeys[bi])} trade pada hari itu`, nD > 2 ? React.createElement(TlBars, { vals: dv.slice(Math.max(0, bi - 4), bi + 5), h: 56 }) : null));
+        if (dv[bi] > 0) items.push(It(lab[bi], gcol, `Hari terbaik: ${sg(dv[bi])}`, `${nT(dayKeys[bi])} eksekusi pada hari itu`, nD > 2 ? React.createElement(TlBars, { vals: dv.slice(Math.max(0, bi - 4), bi + 5), h: 56 }) : null));
         if (ddS[di] < 0) items.push(It(lab[di], rcol, `Drawdown terdalam ${fm(ddS[di])}`, rec >= 0 ? `Pulih penuh dalam ${rec} hari trading` : 'Belum pulih penuh dari puncak', nD > 2 ? React.createElement(TlLine, { vals: ddS, h: 56, col: rcol, zero: true }) : null));
-        if (dv[wi] < 0) items.push(It(lab[wi], rcol, `Hari terburuk ${fm(dv[wi])}`, `${nT(dayKeys[wi])} trade, rugi harian terbesar`));
+        if (dv[wi] < 0) items.push(It(lab[wi], rcol, `Hari terburuk ${fm(dv[wi])}`, `${nT(dayKeys[wi])} eksekusi, defisit harian terbesar`));
         items.push(It(lab[0], 'currentColor', `Mulai dengan modal ${fm(account.balance || 0)}`, `Hari pertama ${sg(dv[0])}`, null, true));
         return React.createElement(React.Fragment, null,
             React.createElement("div", { className: "tl-top" },
@@ -134,11 +134,11 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     const band = v => v >= 75 ? 0 : v >= 50 ? 1 : 2;
     const BL = [['Kuat', 'pos'], ['Cukup', 'mid'], ['Perlu perbaikan', 'neg']];
     const dims = [
-        { name: 'Konsistensi', short: 'Konsistensi', score: sKons, meta: `${mWin}/${mKeys.length} bulan profit · ${dayKeys.length ? Math.round(dWin / dayKeys.length * 100) : 0}% hari profit`, desc: 'Seberapa teratur profit datang — dihitung dari persentase bulan dan hari yang berakhir profit.', tip: ['Konsistensi bagus — profit datang secara teratur. Pertahankan target harian yang realistis dan jangan memaksa trade di hari yang sudah profit.', 'Kejar keteraturan, bukan jackpot. Tetapkan target harian yang realistis dan berhenti setelah tercapai; satu hari rugi besar bisa menghapus akumulasi berhari-hari.', 'Hasil masih naik-turun. Kejar keteraturan, bukan jackpot; fokus pada setup berkualitas dan batasi jumlah trade per hari.'][band(sKons)] },
-        { name: 'Profitabilitas', short: 'Profit', score: sProf, meta: `Profit Factor ${pf === Infinity ? '∞' : pf.toFixed(2)} · ekspektasi ${expR > 0 ? '+' : ''}${expR.toFixed(2)}R/trade`, desc: 'Kualitas cuan — dari Profit Factor (total profit ÷ total rugi) dan ekspektasi rata-rata per trade.', tip: ['Profit Factor sehat. Jaga disiplin rasio risk:reward dan jangan menahan posisi rugi melewati batas.', 'Profit Factor cukup. Tingkatkan rasio risk:reward (minimal 1:1.5) dan potong posisi rugi lebih cepat.', 'Profit Factor rendah — rugi lebih besar dari untung. Perbaiki rasio risk:reward dan evaluasi setup yang paling sering gagal.'][band(sProf)] },
-        { name: 'Manajemen Risiko', short: 'Risiko', score: sRisk, meta: `Max drawdown ${dnaDD.toFixed(1)}% · recovery ${rf.toFixed(1)}×`, desc: 'Ketahanan modal — dari max drawdown (penurunan terdalam) dan recovery factor (profit ÷ drawdown).', tip: ['Drawdown terkendali. Pertahankan risiko kecil per trade agar kurva ekuitas tetap halus.', 'Drawdown mulai terasa. Turunkan risiko per trade ke 1–2% modal agar modal tak cepat tergerus.', `Drawdown ${dnaDD.toFixed(1)}% tergolong dalam. Kecilkan risiko per trade ke 1–2% modal saja agar kurva ekuitas lebih halus dan modal tak cepat tergerus saat rentetan rugi.`][band(sRisk)] },
-        { name: 'Disiplin', short: 'Disiplin', score: sDisc, meta: `Lot ${cvL < .25 ? 'Stabil' : 'Agresif'} · SL dipakai di ${slPct.toFixed(0)}% trade${martFlag ? ' · terdeteksi martingale' : ''}`, desc: 'Kepatuhan pada aturan — dari kestabilan ukuran lot dan pemakaian Stop Loss.', tip: [slPct < 80 ? `Hanya ${slPct.toFixed(0)}% trade memakai Stop Loss — ini titik lemah terbesar. Pasang SL di SETIAP posisi supaya satu trade tak pernah bisa menghabiskan akun.` : '', martFlag ? 'Hentikan pula kebiasaan menaikkan lot setelah rugi (martingale); tetapkan lot yang tetap.' : (cvL >= .25 ? 'Ukuran lot masih berubah-ubah; tetapkan lot yang tetap.' : '')].filter(Boolean).join(' ') || 'Disiplin sudah baik — pertahankan lot yang stabil dan SL di setiap posisi.' },
-        { name: 'Ketahanan', short: 'Ketahanan', score: sRes, meta: `Rugi beruntun maks ${maxStreak}× · recovery ${rf.toFixed(1)}×`, desc: 'Kemampuan bangkit dari tekanan — dari rentetan rugi beruntun terpanjang dan recovery factor.', tip: ['Sangat tahan banting. Rentetan rugi pendek dan cepat pulih — pertahankan dengan SL dan risiko per trade yang kecil.', 'Cukup tahan banting. Rentetan rugi terkendali — jaga agar tetap begitu dengan SL dan risiko per trade yang kecil.', `Rentetan rugi sampai ${maxStreak}× terlalu panjang. Berhenti sejenak setelah 3 rugi beruntun dan kecilkan lot sampai performa pulih.`][band(sRes)] }
+        { name: 'Konsistensi', short: 'Konsistensi', score: sKons, meta: `${mWin}/${mKeys.length} bulan surplus · ${dayKeys.length ? Math.round(dWin / dayKeys.length * 100) : 0}% hari surplus`, desc: 'Seberapa teratur surplus datang — dihitung dari persentase bulan dan hari yang berakhir surplus.', tip: ['Konsistensi bagus — surplus datang secara teratur. Pertahankan target harian yang realistis dan jangan memaksa eksekusi di hari yang sudah surplus.', 'Kejar keteraturan, bukan jackpot. Tetapkan target harian yang realistis dan berhenti setelah tercapai; satu hari defisit besar bisa menghapus akumulasi berhari-hari.', 'Hasil masih naik-turun. Kejar keteraturan, bukan jackpot; fokus pada setup berkualitas dan batasi jumlah eksekusi per hari.'][band(sKons)] },
+        { name: 'Efisiensi', short: 'Surplus', score: sProf, meta: `Surplus Factor ${pf === Infinity ? '∞' : pf.toFixed(2)} · ekspektasi ${expR > 0 ? '+' : ''}${expR.toFixed(2)}R/eksekusi`, desc: 'Kualitas cuan — dari Surplus Factor (total surplus ÷ total defisit) dan ekspektasi rata-rata per eksekusi.', tip: ['Surplus Factor sehat. Jaga disiplin rasio risk:reward dan jangan menahan posisi defisit melewati batas.', 'Surplus Factor cukup. Tingkatkan rasio risk:reward (minimal 1:1.5) dan potong posisi defisit lebih cepat.', 'Surplus Factor rendah — defisit lebih besar dari surplus. Perbaiki rasio risk:reward dan evaluasi setup yang paling sering gagal.'][band(sProf)] },
+        { name: 'Manajemen Risiko', short: 'Risiko', score: sRisk, meta: `Max drawdown ${dnaDD.toFixed(1)}% · recovery ${rf.toFixed(1)}×`, desc: 'Ketahanan modal — dari max drawdown (penurunan terdalam) dan recovery factor (surplus ÷ drawdown).', tip: ['Drawdown terkendali. Pertahankan risiko kecil per eksekusi agar kurva ekuitas tetap halus.', 'Drawdown mulai terasa. Turunkan risiko per eksekusi ke 1–2% modal agar modal tak cepat tergerus.', `Drawdown ${dnaDD.toFixed(1)}% tergolong dalam. Kecilkan risiko per eksekusi ke 1–2% modal saja agar kurva ekuitas lebih halus dan modal tak cepat tergerus saat rentetan defisit.`][band(sRisk)] },
+        { name: 'Disiplin', short: 'Disiplin', score: sDisc, meta: `Lot ${cvL < .25 ? 'Stabil' : 'Agresif'} · SL dipakai di ${slPct.toFixed(0)}% eksekusi${martFlag ? ' · terdeteksi martingale' : ''}`, desc: 'Kepatuhan pada aturan — dari kestabilan ukuran lot dan pemakaian Stop Loss.', tip: [slPct < 80 ? `Hanya ${slPct.toFixed(0)}% eksekusi memakai Stop Loss — ini titik lemah terbesar. Pasang SL di SETIAP posisi supaya satu eksekusi tak pernah bisa menghabiskan akun.` : '', martFlag ? 'Hentikan pula kebiasaan menaikkan lot setelah defisit (martingale); tetapkan lot yang tetap.' : (cvL >= .25 ? 'Ukuran lot masih berubah-ubah; tetapkan lot yang tetap.' : '')].filter(Boolean).join(' ') || 'Disiplin sudah baik — pertahankan lot yang stabil dan SL di setiap posisi.' },
+        { name: 'Ketahanan', short: 'Ketahanan', score: sRes, meta: `Defisit beruntun maks ${maxStreak}× · recovery ${rf.toFixed(1)}×`, desc: 'Kemampuan bangkit dari tekanan — dari rentetan defisit beruntun terpanjang dan recovery factor.', tip: ['Sangat tahan banting. Rentetan defisit pendek dan cepat pulih — pertahankan dengan SL dan risiko per eksekusi yang kecil.', 'Cukup tahan banting. Rentetan defisit terkendali — jaga agar tetap begitu dengan SL dan risiko per eksekusi yang kecil.', `Rentetan defisit sampai ${maxStreak}× terlalu panjang. Berhenti sejenak setelah 3 defisit beruntun dan kecilkan lot sampai performa pulih.`][band(sRes)] }
     ];
     const overall = Math.round(dims.reduce((a, d) => a + d.score, 0) / 5);
     const grade = overall >= 85 ? 'A' : overall >= 70 ? 'B' : overall >= 55 ? 'C' : overall >= 40 ? 'D' : 'E';
@@ -191,10 +191,10 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                 React.createElement("button", { type: "button", "aria-label": "Tahun berikutnya", onClick: () => onPickMonth(year + 1, mSel) }, React.createElement(ChevronRight, { size: 16 }))) }),
             React.createElement("div", { className: "mg-body" },
                 React.createElement("div", { className: "mg-stats" }, [
-                    ['Gain ' + MN[ms.i], fp(ms.pc), tone(ms.pnl), 'ChartUp'],
-                    eppM ? ['Pips', pgx(ms.pips), tone(ms.pips), 'Coins'] : ['Profit', sg(ms.pnl), tone(ms.pnl), 'Coins'],
-                    ['Trades', ms.n, '', 'BarChart3'],
-                    ['Win rate', (ms.n ? Math.round(ms.wins / ms.n * 100) : 0) + '%', '', 'Shield']
+                    ['Return ' + MN[ms.i], fp(ms.pc), tone(ms.pnl), 'ChartUp'],
+                    eppM ? ['Pips', pgx(ms.pips), tone(ms.pips), 'Coins'] : ['Surplus', sg(ms.pnl), tone(ms.pnl), 'Coins'],
+                    ['Eksekusi', ms.n, '', 'BarChart3'],
+                    ['Rasio Target', (ms.n ? Math.round(ms.wins / ms.n * 100) : 0) + '%', '', 'Shield']
                 ].map(([l, v, tn, ic]) => React.createElement("div", { className: "mg-stat", key: l },
                     React.createElement("i", { className: "mg-ic" }, React.createElement(Icon, { name: ic, size: 18 })),
                     React.createElement("div", null, React.createElement("span", null, l), React.createElement("b", { className: tn }, v))))),
@@ -206,41 +206,41 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     const arc = f => { const [x0, y0] = pt(A0), [x1, y1] = pt(A0 - Math.PI * f); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
                     const col = gp >= 0 ? EJC("#34d399") : EJC("#ff6b81");
                     return React.createElement("div", { className: "mg-gauge" },
-                        React.createElement("svg", { viewBox: "0 0 220 124", role: "img", "aria-label": `Gain ${MN[ms.i]} ${fp(ms.pc)}` },
+                        React.createElement("svg", { viewBox: "0 0 220 124", role: "img", "aria-label": `Return ${MN[ms.i]} ${fp(ms.pc)}` },
                             React.createElement("path", { d: arc(1), className: "mg-track" }),
                             frac > 0 && React.createElement("path", { d: arc(frac), className: "mg-val", style: { stroke: col } }),
                             React.createElement("text", { x: 30, y: 118, className: "mg-tick", textAnchor: "middle" }, "0%"),
                             React.createElement("text", { x: 190, y: 118, className: "mg-tick", textAnchor: "middle" }, `${gp < 0 ? '-' : '+'}${top}%`)),
                         React.createElement("div", { className: "mg-gv" },
-                            React.createElement("small", null, "Monthly gain"),
+                            React.createElement("small", null, "Return"),
                             React.createElement("b", { className: tone(ms.pnl) }, fp(ms.pc)),
-                            React.createElement("small", null, "Gain di " + MN[ms.i] + " " + year)));
+                            React.createElement("small", null, "Return di " + MN[ms.i] + " " + year)));
                 })()),
             React.createElement("div", { className: "mg-lbl" }, "Bulan"),
             React.createElement("div", { className: "mg-row" }, mon.map(m => React.createElement("button", { key: m.i, type: "button", className: mSel === m.i ? 'sel' : '', onClick: () => onPickMonth(year, m.i), ref: mSel === m.i ? (el => { if (el && el.parentNode && el.parentNode.scrollWidth > el.parentNode.clientWidth) el.parentNode.scrollLeft = el.offsetLeft - (el.parentNode.clientWidth - el.offsetWidth) / 2; }) : undefined },
                 React.createElement("span", null, MN[m.i]),
                 React.createElement("em", { className: m.n ? (eppM ? (m.pips > 0 ? 'pos' : m.pips < 0 ? 'neg' : '') : (m.pnl > 0 ? 'pos' : m.pnl < 0 ? 'neg' : '')) : 'nil' }, m.n ? (eppM ? pgx(m.pips) : sg(m.pnl)) : '–')))),
             React.createElement("div", { className: `mg-note ${ms.n ? (ms.pnl > 0 ? 'pos' : ms.pnl < 0 ? 'neg' : '') : ''}` },
-                React.createElement("b", null, !ms.n ? `Belum ada trade di ${MN[ms.i]}` : ms.pnl > 0 ? `Progres bagus di ${MN[ms.i]}` : ms.pnl < 0 ? `${MN[ms.i]} perlu evaluasi` : `${MN[ms.i]} impas`),
-                React.createElement("span", null, `Trades ${ms.n}  |  Win rate ${ms.n ? Math.round(ms.wins / ms.n * 100) : 0}%  |  ${eppM ? 'Pips ' + pgx(ms.pips) : 'Profit ' + sg(ms.pnl)}`))));
-            if (hub === 'adv') return React.createElement("div", { className: (flat ? "pg" : "pe-card") + " hub-adv" }, hh({ sub: `Statistik lengkap akun \u00B7 ${sorted.length} trade` }), advancedStats);
+                React.createElement("b", null, !ms.n ? `Belum ada eksekusi di ${MN[ms.i]}` : ms.pnl > 0 ? `Progres bagus di ${MN[ms.i]}` : ms.pnl < 0 ? `${MN[ms.i]} perlu evaluasi` : `${MN[ms.i]} impas`),
+                React.createElement("span", null, `Eksekusi ${ms.n}  |  Rasio Target ${ms.n ? Math.round(ms.wins / ms.n * 100) : 0}%  |  ${eppM ? 'Pips ' + pgx(ms.pips) : 'Surplus ' + sg(ms.pnl)}`))));
+            if (hub === 'adv') return React.createElement("div", { className: (flat ? "pg" : "pe-card") + " hub-adv" }, hh({ sub: `Statistik lengkap akun \u00B7 ${sorted.length} eksekusi` }), advancedStats);
             if (hub === 'pair') {
                 const N = sorted.length, byP = syms.slice().sort((x, y) => y.pnl - x.pnl);
                 const best = byP[0], pop = syms[0];
                 const COL = ['#6b8dff', '#34d399', '#f5b942', '#ff6b81', '#a78bfa', '#22d3ee', '#fb923c', '#94a3b8'];
                 const R = 44, C = 2 * Math.PI * R; let off = 0;
                 return React.createElement("div", { className: (flat ? "pg" : "pe-card") + " pm" },
-                    hh({ sub: `${syms.length} pair \u00B7 ${N} trade \u00B7 ${!rangeText || rangeText === 'All time' ? 'Semua periode' : rangeText}` }),
+                    hh({ sub: `${syms.length} pair \u00B7 ${N} eksekusi \u00B7 ${!rangeText || rangeText === 'All time' ? 'Semua periode' : rangeText}` }),
                     !syms.length ? React.createElement("p", { className: "pe-empty" }, "Belum ada data.") : React.createElement(React.Fragment, null,
                         React.createElement("div", { className: "pm-dn" },
-                            React.createElement("svg", { viewBox: "0 0 120 120", width: 124, height: 124, role: "img", "aria-label": `Porsi trade per pair, ${N} trade` },
+                            React.createElement("svg", { viewBox: "0 0 120 120", width: 124, height: 124, role: "img", "aria-label": `Porsi eksekusi per pair, ${N} eksekusi` },
                                 React.createElement("circle", { cx: 60, cy: 60, r: R, fill: "none", stroke: "currentColor", strokeOpacity: .12, strokeWidth: 16 }),
                                 syms.map((x, i) => { const len = x.n / N * C; const el = React.createElement("circle", { key: x.s, cx: 60, cy: 60, r: R, fill: "none", stroke: COL[i % COL.length], strokeWidth: 16, strokeDasharray: `${Math.max(0, len - (syms.length > 1 ? 1.5 : 0))} ${C}`, strokeDashoffset: -off, transform: "rotate(-90 60 60)" }); off += len; return el; }),
                                 React.createElement("text", { x: 60, y: 57, textAnchor: "middle", className: "pm-dt1" }, N),
                                 React.createElement("text", { x: 60, y: 74, textAnchor: "middle", className: "pm-dt2" }, "trade")),
                             React.createElement("div", { className: "pm-dl" },
                                 React.createElement("span", null, "Terbaik", React.createElement("b", { className: tone(best.pnl) }, `${best.s} ${sg(best.pnl)}`)),
-                                React.createElement("span", null, "Terpopuler", React.createElement("b", null, `${pop.s} \u00B7 ${pop.n} trade`)))),
+                                React.createElement("span", null, "Terpopuler", React.createElement("b", null, `${pop.s} \u00B7 ${pop.n} eksekusi`)))),
                         syms.map((x, i) => React.createElement("div", { className: "pm-lr", key: x.s },
                             React.createElement("i", { style: { background: COL[i % COL.length] } }),
                             React.createElement("b", null, x.s),
@@ -284,7 +284,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     grade,
                     " \u00B7 ",
                     overall)),
-            !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Butuh minimal 3 trade closed pada periode ini untuk membaca karakter trading.") : React.createElement(React.Fragment, null,
+            !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Butuh minimal 3 eksekusi closed pada periode ini untuk membaca karakter trading.") : React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "dna-top" },
                     React.createElement("svg", { viewBox: "-40 0 340 260", className: "dna-radar" },
                         [25, 50, 75, 100].map(l => React.createElement("polygon", { key: l, points: dims.map((_, i) => rp(i, l).join(',')).join(' '), fill: "none", stroke: EJC("#233252"), strokeWidth: "1" })),
@@ -324,5 +324,5 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                         React.createElement("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"),
                         " ",
                         d.tip)); }),
-                React.createElement("p", { className: "pe-note" }, "Skor edukatif berbasis data (profit factor, drawdown, konsistensi, lot & SL). Bukan rekomendasi investasi."))));
+                React.createElement("p", { className: "pe-note" }, "Skor edukatif berbasis data (surplus factor, drawdown, konsistensi, lot & SL). Bukan rekomendasi investasi."))));
 }

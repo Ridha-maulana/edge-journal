@@ -11,7 +11,7 @@ const DD_WKND = 'Akhir pekan (Sab–Min)';
 const DD_SCOL = { 'Asia': EJC("#34d399"), 'London': EJC("#6b8dff"), 'New York': EJC("#f5b84b"), 'Sepi': EJC("#8a94a6") };
 const DD_LCOL = [EJC("#e2e8f0"), EJC("#6b8dff"), EJC("#9b82ff"), EJC("#f5b84b")];   // dot level: bulan (biru), minggu (ungu), hari (kuning) = warna kotak info
 const DD_LV = ['Tahun', 'Bulan', 'Minggu', 'Hari', 'Sesi', 'Win/Loss'];
-const DD_LOCK_MSG = ['Menampilkan semua tahun pada periode terpilih', 'Menampilkan semua bulan dari semua tahun', 'Data per nomor minggu dari semua bulan', 'Data per hari dari semua minggu', '3 sesi dengan data agregat dari semua hari', 'Distribusi win/loss agregat dari semua hari'];
+const DD_LOCK_MSG = ['Menampilkan semua tahun pada periode terpilih', 'Menampilkan semua bulan dari semua tahun', 'Data per nomor minggu dari semua bulan', 'Data per hari dari semua minggu', '3 sesi dengan data agregat dari semua hari', 'Distribusi target/risiko agregat dari semua hari'];
 const DD_BEST = ['Tahun terbaik', 'Bulan terbaik', 'Minggu terbaik', 'Hari terbaik', 'Sesi terbaik'];
 const dd2 = n => String(n).padStart(2, '0');
 function ddBuild(trades) {
@@ -55,7 +55,7 @@ function DdDonut({ st }) {
     const r = 70, c = 2 * Math.PI * r, tot = st.n;
     const wA = tot ? c * st.wins / tot : 0, lA = tot ? c * st.losses / tot : 0;
     const col = !tot ? EJC("#8590a8") : st.wr >= 50 ? EJC("#34d399") : EJC("#ff6b81");
-    return h('svg', { viewBox: '0 0 180 180', className: 'dd-donut', role: 'img', 'aria-label': `Win rate ${st.wr.toFixed(1)}%` },
+    return h('svg', { viewBox: '0 0 180 180', className: 'dd-donut', role: 'img', 'aria-label': `Rasio Target ${st.wr.toFixed(1)}%` },
         h('circle', { cx: 90, cy: 90, r, fill: 'none', stroke: EJC("#233252"), strokeWidth: 24 }),
         lA > 0 && h('circle', { cx: 90, cy: 90, r, fill: 'none', stroke: EJC("#ff6b81"), strokeWidth: 24, strokeDasharray: `${lA} ${c}`, strokeDashoffset: -wA, transform: 'rotate(-90 90 90)' }),
         wA > 0 && h('circle', { cx: 90, cy: 90, r, fill: 'none', stroke: EJC("#34d399"), strokeWidth: 24, strokeDasharray: `${wA} ${c}`, transform: 'rotate(-90 90 90)' }),
@@ -106,7 +106,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
 
     if (!recs.length) return h('div', { className: (flat ? 'pg' : 'pe-card') + ' dd', ref: cardRef },
         hubHead ? hubHead({ sub: 'Tahun, bulan, minggu, hari, sesi' }) : h('h3', null, 'Performa per bulan / minggu / hari / sesi'),
-        h('p', { className: 'pe-empty' }, rangeText && rangeText !== 'All time' ? `Belum ada trade closed pada periode ${rangeText}. Ubah rentang tanggal lewat Custom date range di Performa Entri.` : 'Belum ada trade closed. Tutup posisi pertama Anda untuk melihat performa per bulan, minggu, hari, dan sesi.'));
+        h('p', { className: 'pe-empty' }, rangeText && rangeText !== 'All time' ? `Belum ada eksekusi closed pada periode ${rangeText}. Ubah rentang tanggal lewat Custom date range di Performa Entri.` : 'Belum ada eksekusi closed. Tutup posisi pertama Anda untuk melihat performa per bulan, minggu, hari, dan sesi.'));
 
     // ----- susun daftar kartu untuk level aktif -----
     const mkItem = (key, o, rs) => ({ key, st: ddStat(rs), tags: [], ...o });
@@ -132,7 +132,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
         if (locked) {
             small = 'Agregasi Semua Bulan';
             const maxW = Math.max(...mks.map(weeksIn));
-            items = Array.from({ length: maxW }, (_, i) => { const rs = recs.filter(r => r.wk === i + 1); return mkItem(i + 1, { dot: DD_LCOL[2], title: `Minggu ke-${i + 1}`, note: 'Semua Bulan', sub: rs.length ? '' : 'Tidak ada trade', tags: tg(rs, ['month', 'day', 'ses']) }, rs); });
+            items = Array.from({ length: maxW }, (_, i) => { const rs = recs.filter(r => r.wk === i + 1); return mkItem(i + 1, { dot: DD_LCOL[2], title: `Minggu ke-${i + 1}`, note: 'Semua Bulan', sub: rs.length ? '' : 'Tidak ada eksekusi', tags: tg(rs, ['month', 'day', 'ses']) }, rs); });
         } else {
             small = mkName(curM);
             items = Array.from({ length: weeksIn(curM) }, (_, i) => { const rs = recs.filter(r => r.mk === curM && r.wk === i + 1); return mkItem(i + 1, { dot: DD_LCOL[2], title: `Minggu ke-${i + 1}`, sub: wkRange(curM, i + 1), tags: tg(rs, ['month', 'day', 'ses']) }, rs); });
@@ -142,11 +142,11 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
         title = 'Performa per hari';
         if (locked) {
             small = 'Agregasi Semua Minggu';
-            items = dayNames(recs).map(d => { const rs = recs.filter(r => r.day === d); return mkItem(d, { dot: DD_LCOL[3], title: d, note: 'Semua Minggu', sub: rs.length ? '' : 'Tidak ada trade', tags: tg(rs, ['month', 'week', 'ses']) }, rs); });
+            items = dayNames(recs).map(d => { const rs = recs.filter(r => r.day === d); return mkItem(d, { dot: DD_LCOL[3], title: d, note: 'Semua Minggu', sub: rs.length ? '' : 'Tidak ada eksekusi', tags: tg(rs, ['month', 'week', 'ses']) }, rs); });
         } else {
             small = `Minggu ke-${curW} · ${mkShort(curM)}`;
             const scope = recs.filter(r => r.mk === curM && r.wk === curW);
-            items = dayNames(scope).map(d => { const rs = scope.filter(r => r.day === d); return mkItem(d, { dot: DD_LCOL[3], title: d, sub: rs.length ? '' : 'Belum ada trade', tags: tg(rs, ['month', 'week', 'ses']) }, rs); });
+            items = dayNames(scope).map(d => { const rs = scope.filter(r => r.day === d); return mkItem(d, { dot: DD_LCOL[3], title: d, sub: rs.length ? '' : 'Belum ada eksekusi', tags: tg(rs, ['month', 'week', 'ses']) }, rs); });
         }
     } else if (lv === 4) {
         title = 'Performa per sesi';
@@ -159,7 +159,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
             items = sesNames.map(n => { const rs = scope.filter(r => r.ses === n); return mkItem(n, { dot: DD_SCOL[n], title: n, sub: sesHrs(n), tags: tg(rs, ['day', 'week', 'month']) }, rs); }).filter(i => i.st.n > 0);
         }
     } else {   /* level 5: Win/Loss */
-        title = 'Distribusi win / loss';
+        title = 'Distribusi target / risiko';
         if (locked) {
             small = 'Agregasi Semua Hari';
             items = sesNames.map(n => { const rs = recs.filter(r => r.ses === n); return mkItem(n, { dot: DD_SCOL[n], title: n, sub: sesHrs(n), tags: tg(rs, ['day', 'week', 'month']) }, rs); });
@@ -200,9 +200,9 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
     const tagEls = tags => tags && tags.length > 0 ? h('div', { className: 'dd-tags' }, tags.map((t, k) => h('span', { key: k, className: 'dd-tag ' + t.cls }, t.dot ? h('i', { style: { background: t.dot } }) : null, t.text))) : null;
     // data Win/Loss: Win / Loss, Win Rate, Avg. Win / Loss, Perolehan Pips
     const rowsOf = st => [
-        ['Win / Loss', `${st.wins} / ${st.losses}`, ''],
-        ['Win Rate', `${st.wr.toFixed(1)}%`, st.n ? (st.wr >= 50 ? 'pos' : 'neg') : 'zero'],
-        ['Avg. Win / Loss', h(React.Fragment, null, h('span', { className: tn(st.avgWin) }, sg(st.avgWin)), ' / ', h('span', { className: tn(st.avgLoss) }, sg(st.avgLoss))), ''],
+        ['Target / Risiko', `${st.wins} / ${st.losses}`, ''],
+        ['Rasio Target', `${st.wr.toFixed(1)}%`, st.n ? (st.wr >= 50 ? 'pos' : 'neg') : 'zero'],
+        ['Avg. Target / Risiko', h(React.Fragment, null, h('span', { className: tn(st.avgWin) }, sg(st.avgWin)), ' / ', h('span', { className: tn(st.avgLoss) }, sg(st.avgLoss))), ''],
         ['Perolehan Pips', pipTxt(st.pips), tn(st.pips)]
     ];
     const table = rows => h('div', { className: 'dd-tbl' }, rows.map(([l, v, t]) => h('div', { key: l }, h('span', null, l), h('b', { className: t }, v))));
@@ -212,7 +212,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
     if (locked) hl = h('div', { className: 'dd-info' }, `🔒 Mode Kunci: ${DD_LOCK_MSG[lv]}`);
     else if (lv < 5) {
         const c = items.filter(i => i.st.n > 0);
-        if (c.length) { const b = c.reduce((a, x) => mvOf(x.st) > mvOf(a.st) ? x : a); hl = h('div', { className: 'dd-best' }, `🏆 ${DD_BEST[lv]}: `, h('b', null, b.title), ` · ${mtxt(b.st)} · WR ${Math.round(b.st.wr)}% · ${b.st.n} posisi`); }
+        if (c.length) { const b = c.reduce((a, x) => mvOf(x.st) > mvOf(a.st) ? x : a); hl = h('div', { className: 'dd-best' }, `🏆 ${DD_BEST[lv]}: `, h('b', null, b.title), ` · ${mtxt(b.st)} · Rasio Target ${Math.round(b.st.wr)}% · ${b.st.n} posisi`); }
     }
 
     let body;
@@ -224,7 +224,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
                 i.sub ? h('div', { className: 'dd-sub' }, i.sub) : null,
                 tagEls(i.tags),
                 h('div', { className: 'dd-row' },
-                    h('span', { className: 'dd-meta' }, h('span', null, `${i.st.n} posisi`), h('span', null, `${Math.round(i.st.wr)}% WR`), h('span', { className: tn(mvOf(i.st)) }, pct(i.st.profitPct))),
+                    h('span', { className: 'dd-meta' }, h('span', null, `${i.st.n} posisi`), h('span', null, `${Math.round(i.st.wr)}% Rasio Target`), h('span', { className: tn(mvOf(i.st)) }, pct(i.st.profitPct))),
                     h('b', { className: 'dd-pr ' + tn(mvOf(i.st)) }, mtxt(i.st))),
                 h('div', { className: 'dd-bar' }, h('i', { style: { width: `${i.st.n ? Math.max(3, i.st.n / maxN * 100) : 0}%`, background: mvOf(i.st) < 0 ? EJC("#ff6b81") : EJC("#34d399") } })));
         });
@@ -233,7 +233,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
         body = [...items.map(i => h('div', { key: i.key, className: 'dd-item' }, head(i), tagEls(i.tags), table(rowsOf(i.st)))),
         h('div', { key: 'total', className: 'dd-item dd-total' },
             h('div', { className: 'dd-ihead' }, h('i', { className: 'dd-dot', style: { background: EJC("#eef2ff") } }), h('strong', null, 'Ringkasan Total'), h('span', { className: 'dd-small' }, 'semua sesi')),
-            table([['Total posisi', String(total.n), ''], ...rowsOf(total), [epp ? 'Pips' : 'Profit', `${mtxt(total)} · ${pct(total.profitPct)}`, tn(mvOf(total))]]))];
+            table([['Total posisi', String(total.n), ''], ...rowsOf(total), [epp ? 'Pips' : 'Surplus', `${mtxt(total)} · ${pct(total.profitPct)}`, tn(mvOf(total))]]))];
     } else {
         const i = items[0];
         body = [h('div', { key: 'donut', className: 'dd-donutwrap' }, h(DdDonut, { st: i.st })),
@@ -248,5 +248,5 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
         hubHead ? hubHead({ sub: `${title.replace(/^Performa p/, 'P')} · ${small}`, lockBtn }) : h('div', { className: 'dd-top' }, h('h3', { className: 'dd-title' }, title, ' ', h('small', null, `(${small})`)), lockBtn),
         h('div', { className: 'dd-crumbs' }, crumbs),
         hl, body,
-        h('p', { className: 'pe-note' }, 'Minggu mengikuti baris pada Kalender (Senin–Minggu); hari dihitung dari tanggal entry; sesi dihitung dari jam asli Sydney/Tokyo, London, dan New York (otomatis ikut musim panas/dingin); jam entry tetap WIB. Saat ini: Asia ' + sesRangeWib('Asia') + ', London ' + sesRangeWib('London') + ', New York ' + sesRangeWib('New York') + ' WIB. Persen (%) dihitung dari modal awal, sama seperti Gain dan Monthly gain. Halaman ini dibuka di tampilan Tahun dan menampilkan semua data akun (atau rentang yang dipilih lewat Custom date range di Performa Entri/Posisi). Ketuk kartu untuk masuk ke bulan, minggu, hari, sesi, lalu Win/Loss. Tombol Kunci menampilkan data gabungan dari semua tahun/bulan/minggu/hari pada periode itu.'));
+        h('p', { className: 'pe-note' }, 'Minggu mengikuti baris pada Kalender (Senin–Minggu); hari dihitung dari tanggal entry; sesi dihitung dari jam asli Sydney/Tokyo, London, dan New York (otomatis ikut musim panas/dingin); jam entry tetap WIB. Saat ini: Asia ' + sesRangeWib('Asia') + ', London ' + sesRangeWib('London') + ', New York ' + sesRangeWib('New York') + ' WIB. Persen (%) dihitung dari modal awal, sama seperti Return. Halaman ini dibuka di tampilan Tahun dan menampilkan semua data akun (atau rentang yang dipilih lewat Custom date range di Performa Entri/Posisi). Ketuk kartu untuk masuk ke bulan, minggu, hari, sesi, lalu Win/Loss. Tombol Kunci menampilkan data gabungan dari semua tahun/bulan/minggu/hari pada periode itu.'));
 }

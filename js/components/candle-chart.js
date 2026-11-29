@@ -228,7 +228,7 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
         pinch.current = null; drag.current = null; };
     if (!n)
         return React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, style: hh ? { aspectRatio: `500/${hh}` } : undefined, className: "combo-chart candle-chart" },
-            React.createElement("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "12", fill: EJC("#7d8bab") }, "Belum ada trade pada periode ini"));
+            React.createElement("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "12", fill: EJC("#7d8bab") }, "Belum ada eksekusi pada periode ini"));
     const grid = [0, 1, 2, 3].map(i => lo + (hi - lo) * (i + .5) / 4);
     // label sumbu X: maksimal 5, jarak antar label sama rata (kandel sedikit: tiap kandel berlabel di bawahnya)
     const xl = (() => {
@@ -285,7 +285,7 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
             act.label,
             React.createElement("tspan", { fill: EJC("#7d8bab"), fontWeight: "500", dx: "6" },
                 act.n,
-                " trade")),
+                " eksekusi")),
         (() => { // bentuk E: angka perubahan besar + % di sampingnya, lalu pips | O H L C
             const dv = act.c - act.o, dpips = (act.pc || 0) - (act.po || 0), base = startBal || 1;
             const cc = dv > 0 ? UP : dv < 0 ? EJC("#ff6b81") : EJC("#9aa7c5");

@@ -43,7 +43,7 @@ function ComboChart({ vals, labels, col, fmt }) {
         n > 1 && React.createElement("text", { x: Math.min(Math.max(x(ix), 78), W - 78), y: "12", textAnchor: "middle", fontSize: "12", fontWeight: "700", fill: hv != null ? EJC("#eef2ff") : col },
             hv != null ? `${labels[ix]} · ` : '',
             fmt(vals[ix])),
-        n < 2 && React.createElement("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "12", fill: EJC("#7d8bab") }, "Belum ada trade pada periode ini"),
+        n < 2 && React.createElement("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "12", fill: EJC("#7d8bab") }, "Belum ada eksekusi pada periode ini"),
         React.createElement("text", { x: L, y: H - 9, fontSize: "11", fill: EJC("#7d8bab") }, labels[0]),
         n > 1 && React.createElement("text", { x: W - R, y: H - 9, textAnchor: "end", fontSize: "11", fill: EJC("#7d8bab") }, labels[n - 1]));
 }

@@ -41,7 +41,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     const bal = money(acctNowBal(account), account.currency);
     const all = [
         { id: 'risk', tc: '#22c55e', icon: React.createElement(Calculator, { size: 28 }), cat: 'KALKULATOR', title: 'Risk Calculator', desc: 'Perhitungan otomatis Stop Loss, Take Profit & ukuran lot trading.', key: 'risk calculator kalkulator stop loss take profit lot sl tp', open: () => go('risk'),
-            sum: { name: 'Risk Calculator', value: 'Saldo ' + bal, desc: 'Hitung SL, TP, dan lot dari saldo akun dan risiko per trade.' } },
+            sum: { name: 'Risk Calculator', value: 'Saldo ' + bal, desc: 'Hitung SL, TP, dan lot dari saldo akun dan risiko per eksekusi.' } },
         { id: 'alarm', tc: '#f97316', icon: React.createElement(Icon, { name: "AlAlarm", size: 28 }), cat: 'PENGINGAT', title: 'Alarm', desc: 'Notifikasi sesi Asia, London & New York, lengkap dengan nada dan durasi.', key: 'alarm pengingat notifikasi sesi asia london new york nada', open: () => setAlarmOpen(true),
             sum: { name: 'Alarm', value: al.on + ' aktif', color: '#f97316', desc: (al.next ? 'Berikutnya ' + al.next.label + ' dalam ' + al.next.dur + '. ' : 'Belum ada alarm aktif. ') + 'Nada dan durasi bisa diatur.' } },
         { id: 'look', tc: '#ec4899', icon: React.createElement(Icon, { name: "Paintbrush", size: 28 }), cat: 'PERSONALISASI', title: 'Tampilan', desc: 'Tema, efek kartu, latar, header, dan navigasi aplikasi.', key: 'tampilan tema efek kartu latar header navigasi personalisasi warna', open: () => go('appearance'),
@@ -57,7 +57,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         const E = [];
         all.forEach(t => E.push({ tool: t.id, title: t.title, sub: t.cat.charAt(0) + t.cat.slice(1).toLowerCase() + ' \u203A buka tool', key: t.key, act: t.open, top: 1 }));
         const rk = (title, key) => E.push({ tool: 'risk', title, sub: 'Risk Calculator', key: key || '', act: () => go('risk') });
-        rk('Risk %', 'persentase risiko per trade'); rk('Saldo akun', 'balance modal'); rk('Entry', 'harga masuk open'); rk('Stop loss', 'sl batas rugi'); rk('Take profit', 'tp target untung');
+        rk('Risk %', 'persentase risiko per trade'); rk('Saldo akun', 'balance modal'); rk('Entry', 'harga masuk open'); rk('Stop loss', 'sl batas rugi defisit'); rk('Take profit', 'tp target untung surplus');
         rk('Lot disarankan', 'ukuran posisi volume lots'); rk('Reward', 'rasio risk reward rr'); rk('Mata uang', 'currency usd idr'); rk('Symbol', 'pair instrumen xauusd'); rk('Arah', 'long short buy sell');
         rk('Buat posisi', 'pakai lot ini jurnal catat'); rk('Tukar lot dan risk persen', 'ganti isian');
         const ar = (title, key) => E.push({ tool: 'alarm', title, sub: 'Alarm', key: key || '', act: () => setAlarmOpen(true) });

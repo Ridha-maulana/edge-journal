@@ -63,7 +63,7 @@ function setupHaptics() {
         const label = (el.textContent || '').trim().toLowerCase();
         if (el.matches('.delete-btn,.account-delete') || /hapus|delete|remove/.test(label)) return [40, 40, 40];
         if (el.matches('.ok') || /simpan|deposit modal|tambah akun|cloud backup|backup berhasil/.test(label)) return [15, 30, 20];
-        if (el.matches('.fab,.primary-btn,.nav-add') || /add trade|tambah trade/.test(label)) return 18;
+        if (el.matches('.fab,.primary-btn,.nav-add') || /add trade|tambah trade|add eksekusi|tambah eksekusi/.test(label)) return 18;
         if (el.matches(NAV_SEL + ',' + LIGHT_SEL)) return 10;
         return 8;
     }
