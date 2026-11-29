@@ -37,17 +37,17 @@ function ZoneSelect({ value, onChange, error }) {
                     React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "zs-dot " + z.tone }), React.createElement("span", { className: "zs-nm" }, z.name + (z.note ? ' \u00B7 ' + z.note : '')), React.createElement("em", { className: "zs-chip " + z.tone }, z.range)),
                     React.createElement("i", null))))), document.body));
 }
-/* Kode entry SOP (v5.13.4): 6 kode ENTRY-FT/RET/LANJ-H1/H2 + ENTRY-LUAR dari katalog ENC. Dipakai di form Tambah trade */
+/* Kode entry SOP (v5.13.5): 8 kode ENTRY-FT/RET/LANJ/TER-H1/H2 dari katalog ENC. Dipakai di form Tambah trade */
 function EntrySelect({ value, onChange, error }) {
     const [open, setOpen] = useState(false);
     useBackLayer(open, () => setOpen(false));
     const E = window.ENC, cur = E.get(value);
     const opt = c => React.createElement("button", { type: "button", key: c.code, role: "option", "aria-selected": c.code === value, className: c.code === value ? 'on' : '', onClick: () => { setOpen(false); onChange(c.code); } },
-        React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "rv-dot", style: { background: c.col } }), React.createElement("span", { className: "rv-two" }, React.createElement("b", null, c.code), React.createElement("small", null, c.banned ? 'Zona terlarang > 161.8% \u00B7 Melanggar SOP' : c.alarm))),
+        React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "rv-dot", style: { background: c.col } }), React.createElement("span", { className: "rv-two" }, React.createElement("b", null, c.code), React.createElement("small", null, c.alarm))),
         React.createElement("i", null));
     return React.createElement(React.Fragment, null,
         React.createElement("button", { type: "button", className: "tsel zs-btn" + (error && !cur ? " zs-err" : ""), onClick: () => setOpen(true), "aria-haspopup": "listbox" },
-            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "\u2013 " + cur.zname + (cur.banned ? '' : ' \u00B7 ' + cur.hour)))
+            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "\u2013 " + cur.zname + ' \u00B7 ' + cur.hour))
                 : React.createElement("span", { className: "zs-ph" }, "Pilih kode entry\u2026"),
             React.createElement(ChevronDown, { size: 15 })),
         open && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
@@ -55,7 +55,7 @@ function EntrySelect({ value, onChange, error }) {
             React.createElement("div", { className: "tsel-sheet", role: "listbox" },
                 React.createElement("div", { className: "tsel-title" }, "Kode entry \u00B7 Metode Satu Warna"),
                 E.GROUPS.map(g => React.createElement(React.Fragment, { key: g.id },
-                    React.createElement("div", { className: "rv-gl" }, g.id === 'jenuh' ? 'Di luar SOP' : g.name + ' \u00B7 ' + g.range.replace(/ – /g, ' \u2013 ')),
+                    React.createElement("div", { className: "rv-gl" }, g.name + ' \u00B7 ' + g.range + (g.id === 'jenuh' ? ' (pasca-reset)' : '')),
                     g.items.map(opt))))), document.body));
 }
 /* Review posisi (v5.13.3): pilih jenis TP / SL / ERR lalu kode dari katalog (RVC). Dipakai di Tambah trade (Sudah ditutup), Edit trade dan Tutup posisi */

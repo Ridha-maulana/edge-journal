@@ -147,7 +147,7 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
             React.createElement("small", null,
                 new Date(trade.date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':'),
                 " \u00B7 ",
-                window.ENC.get(trade.en) ? React.createElement(React.Fragment, null, window.ENC.cardText(trade), window.ENC.get(trade.en).banned && React.createElement("em", { className: "zs-vio" }, "Melanggar SOP")) : trade.zone && window.METODE && window.METODE.zoneOf(trade.zone) ? React.createElement(React.Fragment, null, window.METODE.zoneText(trade.zone), window.METODE.zoneOf(trade.zone).banned && React.createElement("em", { className: "zs-vio" }, "Melanggar SOP")) : trade.setup || 'Tanpa setup')),
+                window.ENC.get(trade.en) ? window.ENC.cardText(trade) : trade.zone && window.METODE && window.METODE.zoneOf(trade.zone) ? React.createElement(React.Fragment, null, window.METODE.zoneText(trade.zone), window.METODE.zoneOf(trade.zone).banned && React.createElement("em", { className: "zs-vio" }, "Melanggar SOP")) : trade.setup || 'Tanpa setup')),
         React.createElement("div", { className: "trade-result" },
             trade.status === 'open' ? React.createElement(React.Fragment, null,
                 React.createElement("strong", { className: "open-text" }, "OPEN"),
