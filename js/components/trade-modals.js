@@ -8,10 +8,10 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const cf = prefill && prefill.calc ? prefill : null;
     const str = v => v == null ? '' : String(v);
     const [tzMode, setTzMode] = useState(mt5GetTz());
-    const [form, setForm] = useState(pf ? { symbol: pf.symbol, side: pf.side, date: pf.date, closeDate: pf.closeDate || '', entry: str(pf.entry), exit: str(pf.exit), lots: String(pf.lots), sl: str(pf.sl), tp: str(pf.tp), fees: String(pf.fees || 0), exitMethod: pf.exitMethod || '', setup: '', zone: '', review: '', rv: '', rvT: rvTypeInit('', pf.exitMethod), brokerPnl: pf.net != null ? String(pf.net) : '', screenshots: pf.shot ? [pf.shot] : [] }
-        : cf ? { symbol: cf.symbol, side: cf.side, date: isoNow(), closeDate: '', entry: str(cf.entry), exit: '', lots: String(cf.lots), sl: str(cf.sl), tp: str(cf.tp), fees: '0', exitMethod: '', setup: '', zone: '', review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] }
-            : initial ? { ...initial, entry: str(initial.entry), exit: str(initial.exit), lots: str(initial.lots), sl: str(initial.sl), tp: str(initial.tp), fees: str(initial.fees || 0), closeDate: initial.closeDate || '', exitMethod: initial.exitMethod || '', setup: initial.setup || '', zone: initial.zone || '', review: initial.review || '', rv: window.RVC.get(initial.rv) ? initial.rv : '', rvT: rvTypeInit(initial.rv, initial.exitMethod), brokerPnl: '', screenshots: initial.screenshots || [] }
-                : { symbol: 'XAUUSD', side: 'Long', date: isoNow(), closeDate: '', entry: '', exit: '', lots: '0.01', sl: '', tp: '', fees: '0', exitMethod: '', setup: '', zone: '', review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] });
+    const [form, setForm] = useState(pf ? { symbol: pf.symbol, side: pf.side, date: pf.date, closeDate: pf.closeDate || '', entry: str(pf.entry), exit: str(pf.exit), lots: String(pf.lots), sl: str(pf.sl), tp: str(pf.tp), fees: String(pf.fees || 0), exitMethod: pf.exitMethod || '', setup: '', zone: '', en: '', review: '', rv: '', rvT: rvTypeInit('', pf.exitMethod), brokerPnl: pf.net != null ? String(pf.net) : '', screenshots: pf.shot ? [pf.shot] : [] }
+        : cf ? { symbol: cf.symbol, side: cf.side, date: isoNow(), closeDate: '', entry: str(cf.entry), exit: '', lots: String(cf.lots), sl: str(cf.sl), tp: str(cf.tp), fees: '0', exitMethod: '', setup: '', zone: '', en: '', review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] }
+            : initial ? { ...initial, entry: str(initial.entry), exit: str(initial.exit), lots: str(initial.lots), sl: str(initial.sl), tp: str(initial.tp), fees: str(initial.fees || 0), closeDate: initial.closeDate || '', exitMethod: initial.exitMethod || '', setup: initial.setup || '', zone: initial.zone || '', en: window.ENC.get(initial.en) ? initial.en : '', review: initial.review || '', rv: window.RVC.get(initial.rv) ? initial.rv : '', rvT: rvTypeInit(initial.rv, initial.exitMethod), brokerPnl: '', screenshots: initial.screenshots || [] }
+                : { symbol: 'XAUUSD', side: 'Long', date: isoNow(), closeDate: '', entry: '', exit: '', lots: '0.01', sl: '', tp: '', fees: '0', exitMethod: '', setup: '', zone: '', en: '', review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] });
     const [closed, setClosed] = useState(!!(pf ? (!pf.chart && pf.exit != null) : initial ? initial.status === 'closed' : false));
     const symOpts = React.useMemo(() => symbolOptions(pf && pf.symbol), []);
     const [adjOpen, setAdjOpen] = useState(false);
@@ -34,9 +34,9 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     function pickRvType(t) { setForm(f => ({ ...f, rvT: t, rv: window.RVC.typeOf(f.rv) === t ? f.rv : '' })); }
     const rvMissing = closed && !initial && !window.RVC.get(form.rv); /* tutup posisi baru wajib pilih kode review; trade lama boleh diedit tanpa dipaksa */
     const preview = closed && form.exit !== '' && Number(form.entry) ? (form.brokerPnl !== '' && !isNaN(Number(form.brokerPnl)) ? Number(form.brokerPnl) : pnlFor({ ...form, entry: Number(form.entry), lots: Number(form.lots) || 0, fees: Number(form.fees) || 0 }, form.exit)) : null;
-    const zoneMissing = !initial && !form.zone; /* trade baru wajib memilih zona; trade lama (tanpa zona) boleh diedit tanpa dipaksa */
+    const zoneMissing = !initial && !window.ENC.get(form.en); /* trade baru wajib memilih kode entry; trade lama (tanpa kode) boleh diedit tanpa dipaksa */
     const blocked = zoneMissing || rvMissing;
-    const zInfo = form.zone && window.METODE ? window.METODE.zoneOf(form.zone) : null;
+    const eInfo = window.ENC.get(form.en), zOld = !eInfo && form.zone && window.METODE ? window.METODE.zoneOf(form.zone) : null;
     function submit(e) {
         e.preventDefault();
         if (blocked) return;
@@ -45,6 +45,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         const data = { ...form, ...extra, exit: closed ? form.exit : '', closeDate: closed ? (form.closeDate || isoNow()) : '', exitMethod: closed ? (form.exitMethod || 'Manual') : '', review: form.review || '', rv: closed ? (form.rv || '') : '', mt5Net: hasBroker ? Number(form.brokerPnl) : null };
         delete data.brokerPnl; delete data.rvT;
         if (!data.rv) delete data.rv;
+        if (window.ENC.get(data.en)) data.zone = window.ENC.zoneOf(data.en); else delete data.en;
         if (!data.zone) delete data.zone;
         data.pnl = closed && data.exit !== '' ? (hasBroker ? Number(form.brokerPnl) : pnlFor(data, data.exit)) : 0;
         onSave(data);
@@ -83,9 +84,11 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         h("div", { className: "form-grid at-one" },
             h("label", null, "Symbol", h(TSelect, { title: "Symbol", value: form.symbol, options: symOpts, onChange: v => set('symbol', v) })),
             h("label", null, "Tanggal & waktu", h(DateField, { withTime: true, value: form.date, onChange: v => set('date', v) }))),
-        h("label", { className: "zs-lab" }, h("span", null, "Alasan entry \u00B7 zona Metode", !initial && h("em", { className: "zs-req" }, "WAJIB")), h(ZoneSelect, { value: form.zone, error: zoneMissing, onChange: v => set('zone', v) })),
-        zoneMissing && h("div", { className: "zs-em", role: "alert" }, "Pilih salah satu zona sebelum menyimpan trade"),
-        zInfo && zInfo.banned && h("div", { className: "zs-warn", role: "alert" }, h("b", null, "Melanggar SOP."), " Zona di atas 161.8% dilarang entry. Trade tetap bisa disimpan dan ditandai \"Melanggar SOP\" di jurnal."),
+        h("label", { className: "zs-lab" }, h("span", null, "Alasan entry \u00B7 kode SOP", !initial && h("em", { className: "zs-req" }, "WAJIB")), h(EntrySelect, { value: form.en, error: zoneMissing, onChange: v => set('en', v) })),
+        zoneMissing && h("div", { className: "zs-em", role: "alert" }, "Pilih kode entry sebelum menyimpan trade"),
+        eInfo && h("div", { className: "en-req" }, h("div", { className: "h" }, h("i", { style: { background: eInfo.col } }), eInfo.banned ? "Di luar SOP" : "Syarat konfirmasi wajib"), h("p", null, eInfo.req), eInfo.alarm && h("div", { className: "tm" }, eInfo.alarm)),
+        eInfo && eInfo.banned && h("div", { className: "zs-warn", role: "alert" }, h("b", null, "Melanggar SOP."), " Zona di atas 161.8% dilarang entry. Trade tetap bisa disimpan dan ditandai \"Melanggar SOP\" di jurnal."),
+        initial && !eInfo && zOld && h("div", { className: "zs-old" }, h("small", null, "Zona entry lama"), h("p", null, window.METODE.zoneText(form.zone))),
         initial && form.setup && h("div", { className: "zs-old" }, h("small", null, "Catatan setup lama"), h("p", null, form.setup)),
         h("div", { className: "direction" },
             h("button", { type: "button", className: form.side === 'Long' ? 'selected long' : '', "aria-pressed": form.side === 'Long', onClick: () => set('side', 'Long') }, "Long / Buy"),
@@ -118,7 +121,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         h("div", { className: "fs-actions" },
             h("button", { type: "button", className: "secondary-btn", "aria-expanded": adjOpen, onClick: () => setAdjOpen(o => !o) }, h(Target, { size: 15 }), " Hitung lot"),
             h("button", { className: "primary-btn" + (blocked ? " zs-off" : ""), type: "submit", disabled: blocked }, h(Plus, { size: 17 }), saveLabel ? " " + saveLabel : closed ? " Simpan trade" : " Simpan posisi")),
-        blocked && h("div", { className: "zs-hint" }, zoneMissing && rvMissing ? "Tombol aktif setelah zona dan kode review dipilih" : rvMissing ? "Tombol aktif setelah jenis dan kode review dipilih" : "Tombol aktif setelah zona dipilih"));
+        blocked && h("div", { className: "zs-hint" }, zoneMissing && rvMissing ? "Tombol aktif setelah kode entry dan kode review dipilih" : rvMissing ? "Tombol aktif setelah jenis dan kode review dipilih" : "Tombol aktif setelah kode entry dipilih"));
     return h("div", { className: "modal-backdrop fs" },
         h("div", { className: "modal wide-modal fs" },
             h("div", { className: "modal-head" },

@@ -451,3 +451,24 @@ html[data-mode="light"] .ep-mx .stk i.rv-ring{box-shadow:inset 0 0 0 2px #111}
 .rv-lg>em{font-style:normal;font-size:13px;font-weight:800;min-width:28px;text-align:right;white-space:nowrap}.rv-lg>em small{font-weight:600;opacity:.6;font-size:12px}
 .rv-lg.z>em,.rv-lg.z>div,.rv-lg.z>i{opacity:.4}
 .rv-dim{opacity:.4}
+
+/* Kode entry SOP (v5.13.4) */
+.rv-gl{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.55;padding:10px 4px 2px}
+.en-req{margin:2px 0 4px;border-radius:14px;padding:12px 14px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 5%,transparent);display:flex;flex-direction:column;gap:6px}
+.en-req .h{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.75}
+.en-req .h i{width:9px;height:9px;border-radius:50%}
+.en-req p{margin:0;font-size:13px;line-height:1.45}
+.en-req .tm{font-size:12px;opacity:.6}
+.en-sd{border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:16px;padding:14px;margin:4px 0 10px;background:color-mix(in srgb,currentColor 5%,transparent)}
+.en-sd .t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.en-sd .t i{width:12px;height:12px;border-radius:4px}
+.en-sd p{margin:6px 0 0;font-size:12.5px;line-height:1.45;opacity:.82}
+.en-sd .g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.en-sd .g div{border-radius:12px;background:color-mix(in srgb,currentColor 6%,transparent);padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}.en-sd .g small{font-size:11px;opacity:.6}.en-sd .g b{font-size:14px;white-space:nowrap}
+.en-sd .wl{display:flex;height:22px;border-radius:7px;overflow:hidden;margin-top:12px;font-size:11px;font-weight:800;color:#07130c}.en-sd .wl i{display:flex;align-items:center;justify-content:center;font-style:normal}
+.rv-legl .rv-lg small{display:block}
+/* katalog kode di Tools > Metode Satu Warna */
+.mt-cd{display:flex;gap:10px;padding:10px 0;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent)}.mt-cd:first-child{border-top:0}
+.mt-cd>i{width:12px;height:12px;border-radius:4px;flex:none;margin-top:4px}
+.mt-cd>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.mt-cd b{font-size:13.5px;font-weight:800}.mt-cd small{font-size:12px;opacity:.62}.mt-cd p{margin:2px 0 0;font-size:12.5px;line-height:1.45;opacity:.88}
+.mt-lg{border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:12px;padding:10px 12px;margin-top:10px;background:color-mix(in srgb,currentColor 5%,transparent);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace}

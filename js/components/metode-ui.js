@@ -1,7 +1,7 @@
 /* Halaman baca Metode Satu Warna: bagian lipat, tab zona, visual Fibonacci, jadwal alarm, PDF asli, dan ubah teks (v5.11.5) */
 "use strict";
 /* ===== visual bagian 2 (v5.11.5): chart GOLD H1 bergambar, tangga zona, strip jam alarm ===== */
-const MV_PDF = { file: 'assets/sop-metode-satu-warna.pdf', pages: ['assets/sop-metode-1.jpg', 'assets/sop-metode-2.jpg', 'assets/sop-metode-3.jpg'], name: 'SOP-Metode-Satu-Warna.pdf' };
+const MV_PDF = { file: 'assets/sop-master-satu-warna.pdf', pages: ['assets/sop-master-1.jpg', 'assets/sop-master-2.jpg', 'assets/sop-master-3.jpg', 'assets/sop-master-4.jpg'], name: 'SOP-Master-Metode-Satu-Warna.pdf' };
 const MV_CSS = `
 .mv{--mg:#6fe0a6;--ma:#f5c85a;--mr:#ff8d9b;--mc:#22b573;--mk:#f0b429;--mx:#ef6b7b}
 html[data-mode="light"] .mv{--mg:#15803d;--ma:#a16207;--mr:#b91c4a}
@@ -115,7 +115,7 @@ async function mvDownloadPdf() {
     try {
         const r = await fetch(MV_PDF.file); if (!r.ok) throw new Error('PDF tidak ditemukan');
         const blob = new Blob([await r.blob()], { type: 'application/pdf' });
-        if (typeof capNative === 'function' && capNative()) { await nativeShareBlob(blob, MV_PDF.name, 'SOP Metode Satu Warna'); return; }
+        if (typeof capNative === 'function' && capNative()) { await nativeShareBlob(blob, MV_PDF.name, 'SOP Master Metode Satu Warna'); return; }
         const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = MV_PDF.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500);
     }
     catch (e) { if (!/cancel/i.test(String((e && e.message) || e)) && typeof notify === 'function') notify('Gagal mengunduh PDF: ' + ((e && e.message) || e)); }
@@ -126,22 +126,21 @@ function MetodePdfView({ onBack }) {
     return React.createElement("section", { className: "mt mv" },
         React.createElement("div", { className: "sp-head" },
             React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Kembali ke penjelasan", onClick: onBack }, React.createElement(ChevronLeft, { size: 24 })),
-            React.createElement("h1", { style: { margin: 0 } }, "SOP Metode Satu Warna"),
+            React.createElement("h1", { style: { margin: 0 } }, "SOP Master Lengkap"),
             React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Unduh PDF", onClick: mvDownloadPdf }, mvDlIcon(20))),
         React.createElement("div", { className: "mv-zm" },
-            React.createElement("span", null, "PDF asli · 3 halaman · geser untuk melihat sisi lain"),
+            React.createElement("span", null, "PDF asli · 4 halaman · geser untuk melihat sisi lain"),
             React.createElement("button", { type: "button", "aria-label": "Perkecil", disabled: z === 0, onClick: () => setZ(Math.max(0, z - 1)) }, "−"),
             React.createElement("button", { type: "button", "aria-label": "Perbesar", disabled: z === Z.length - 1, onClick: () => setZ(Math.min(Z.length - 1, z + 1)) }, "+")),
-        MV_PDF.pages.map((src, i) => React.createElement("div", { key: i, className: "mv-sc" }, React.createElement("img", { src, alt: "SOP Metode Satu Warna, halaman " + (i + 1) + " dari 3", style: { width: Z[z] + '%' }, loading: "lazy", draggable: false }))),
+        MV_PDF.pages.map((src, i) => React.createElement("div", { key: i, className: "mv-sc" }, React.createElement("img", { src, alt: "SOP Master Metode Satu Warna, halaman " + (i + 1) + " dari 4", style: { width: Z[z] + '%' }, loading: "lazy", draggable: false }))),
         React.createElement("div", { className: "mv-bt" },
             React.createElement("button", { type: "button", onClick: onBack }, "Kembali ke penjelasan"),
             React.createElement("button", { type: "button", className: "p", onClick: mvDownloadPdf }, "Unduh PDF")));
 }
 function MetodePage({ onBack, sec, tab }) {
     const M = window.METODE, d = M.useMetode();
-    const [open, setOpen] = useState(() => { const o = {}; if (sec) o[sec] = true; else { o[1] = true; o[3] = true; } return o; });
-    const [side, setSide] = useState(tab === 'follow' ? 'follow' : 'retest');
-    const [pdf, setPdf] = useState(false);
+    const [open, setOpen] = useState(() => { const o = {}; if (sec) o[sec] = true; else { o[1] = true; o[4] = true; } return o; });
+        const [pdf, setPdf] = useState(false);
     useEffect(() => { mvStyle(); }, []);
     const [edit, setEdit] = useState(false);
     const [draft, setDraft] = useState({});
@@ -190,37 +189,41 @@ function MetodePage({ onBack, sec, tab }) {
                         React.createElement("button", { type: "button", className: "mt-sec", onClick: () => setAsk(false) }, "Tidak"),
                         React.createElement("button", { type: "button", className: "mt-pri mt-del", onClick: doReset }, "Ya, kembalikan")))
                 : React.createElement("button", { type: "button", className: "mt-reset", onClick: () => setAsk(true) }, "Kembalikan ke teks bawaan"));
+    const codeCards = arr => React.createElement("div", { className: "mv-zl" }, arr.map((p, i) => {
+        const k = p[0].indexOf(' \u00B7 '), code = k < 0 ? p[0] : p[0].slice(0, k), rest = k < 0 ? '' : p[0].slice(k + 3);
+        const c = (window.ENC && window.ENC.get(code)) || (window.RVC && window.RVC.get(code));
+        return React.createElement("div", { key: i, className: "mt-cd" }, React.createElement("i", { style: { background: c ? c.col : '#6b7280' } }),
+            React.createElement("div", null, React.createElement("b", null, code), rest && React.createElement("small", null, rest), p[1] && React.createElement("p", null, p[1])));
+    }));
     const body = n => {
         if (n === 1) return React.createElement(React.Fragment, null,
             d.info.map((p, i) => React.createElement("div", { key: i, className: "mt-kv" }, React.createElement("small", null, p[0]), React.createElement("b", null, p[1]))));
         if (n === 2) return React.createElement(React.Fragment, null,
+            d.alarmNote && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.alarmNote),
+            React.createElement("div", { className: "mt-sl" }, "Jam alarm dalam sehari (WIB)"),
+            React.createElement(MvAlarmStrip, { rows: d.alarms }));
+        if (n === 3) return React.createElement(React.Fragment, null,
             React.createElement("div", { className: "mt-sl" }, "Peta harga nyata (contoh GOLD H1)"), React.createElement("div", { dangerouslySetInnerHTML: { __html: mvChartSvg() } }),
             React.createElement("div", { className: "mt-sl" }, "Zona Fibonacci"), React.createElement(MvLadder, { zones: d.zones }),
             React.createElement("div", { className: "mt-sl" }, "Aturan baku: berakhirnya zona terlarang (> 161.8%)"),
             d.unlockIntro && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.unlockIntro),
             steps(d.unlock),
-            d.unlockEnd && React.createElement("p", { className: "mt-pp", style: { marginTop: 8 } }, d.unlockEnd),
-            React.createElement("div", { className: "mt-sl" }, "Jam alarm dalam sehari (WIB)"),
-            d.alarmNote && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.alarmNote),
-            React.createElement(MvAlarmStrip, { rows: d.alarms }));
-        if (n === 3) { const b = side === 'retest';
-            return React.createElement(React.Fragment, null,
-                React.createElement("div", { className: "mt-seg", role: "tablist" },
-                    React.createElement("button", { type: "button", role: "tab", "aria-selected": b, className: b ? "on a" : "", onClick: () => setSide('retest') }, "Zona Retest"),
-                    React.createElement("button", { type: "button", role: "tab", "aria-selected": !b, className: !b ? "on g" : "", onClick: () => setSide('follow') }, "Follow Trend & Lanjutan")),
-                React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, b ? "Rentang 38.2 sampai 100%" : "Rentang 0.0 sampai 161.8%"),
-                steps(b ? d.retest : d.follow),
-                (b ? d.retestDec : d.followDec) && React.createElement("div", { className: "mt-dec " + (b ? "a" : "g") }, b ? d.retestDec : d.followDec)); }
+            d.unlockEnd && React.createElement("p", { className: "mt-pp", style: { marginTop: 8 } }, d.unlockEnd));
         if (n === 4) return React.createElement(React.Fragment, null,
+            d.entryNote && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.entryNote), codeCards(d.entryCodes));
+        if (n === 5) return React.createElement(React.Fragment, null,
             React.createElement("div", { className: "mt-sl" }, "Aturan Opsi +1 Jam"),
             d.skipIntro && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.skipIntro),
             React.createElement("div", { className: "mt-sl" }, "Kondisi wajib Skip"),
             d.skip.map((p, i) => React.createElement("div", { key: i, className: "mt-sk" }, React.createElement(X, { size: 16 }), React.createElement("div", null, React.createElement("b", null, p[0]), p[1] && React.createElement("p", null, p[1])))));
         if (n === 6) return React.createElement(React.Fragment, null,
-            d.evalIntro && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.evalIntro),
-            React.createElement("div", { className: "mv-zl" }, d.modes.map((p, i) => React.createElement("div", { key: i, className: "mv-zr " + ['g', 'a', 't', 'r'][i % 4] },
-                React.createElement("i", null), React.createElement("div", null, React.createElement("div", { className: "h" }, React.createElement("b", null, p[0])), p[1] && React.createElement("p", null, p[1]))))));
-        return steps(d.flow);
+            d.flowNote && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.flowNote), steps(d.flow));
+        if (n === 7) return codeCards(d.tpCodes);
+        if (n === 8) return codeCards(d.slCodes);
+        if (n === 9) return codeCards(d.errCodes);
+        return React.createElement(React.Fragment, null,
+            d.logIntro && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.logIntro),
+            React.createElement("div", { className: "mt-lg" }, d.logFormat));
     };
     return React.createElement("section", { className: "mt mv" },
         React.createElement("div", { className: "sp-head" },
@@ -234,7 +237,7 @@ function MetodePage({ onBack, sec, tab }) {
             open[s.n] && React.createElement("div", { className: "mt-acb" }, body(s.n))))),
         React.createElement("div", { className: "mv-pdf" },
             React.createElement("h3", null, "Versi PDF"),
-            React.createElement("div", { className: "mv-pf" }, React.createElement("div", { className: "mv-ic", "aria-hidden": "true" }, "PDF"), React.createElement("div", null, React.createElement("b", null, "SOP Metode Satu Warna"), React.createElement("small", null, "Dokumen asli \u00B7 3 halaman"))),
+            React.createElement("div", { className: "mv-pf" }, React.createElement("div", { className: "mv-ic", "aria-hidden": "true" }, "PDF"), React.createElement("div", null, React.createElement("b", null, "SOP Master Lengkap"), React.createElement("small", null, "Metode Satu Warna H1 \u00B7 4 halaman"))),
             React.createElement("p", null, "Lebih suka membaca dokumen aslinya? Buka langsung di aplikasi, atau simpan ke HP."),
             React.createElement("div", { className: "mv-bt" },
                 React.createElement("button", { type: "button", className: "p", onClick: () => { setPdf(true); try { window.scrollTo(0, 0); } catch (e) { } } }, "Buka PDF"),

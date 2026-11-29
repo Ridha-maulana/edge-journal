@@ -1,4 +1,4 @@
-const C='ej3-5.13.3';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.13.4';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -7,7 +7,7 @@ const SHELL=[
   './assets/icon-512.png',
   './assets/icon-maskable-v6-512.png',
   './assets/login-art.webp',
-  './assets/sop-metode-satu-warna.pdf', './assets/sop-metode-1.jpg', './assets/sop-metode-2.jpg', './assets/sop-metode-3.jpg',
+  './assets/sop-master-satu-warna.pdf', './assets/sop-master-1.jpg', './assets/sop-master-2.jpg', './assets/sop-master-3.jpg', './assets/sop-master-4.jpg',
   './css/00-colors.css', './js/lib/color-table.js', './js/lib/appearance.js',
   './css/01-base.css',
   './css/02-splash.css',
@@ -31,7 +31,7 @@ const SHELL=[
   './js/components/app-header.js',
   './js/components/home-parts.js',
   './js/components/home-templates.js',
-  './js/components/nav-variants.js', './js/components/risk-calc.js', './js/components/alarm-ui.js', './js/lib/alarms.js', './js/lib/metode.js', './js/lib/review-codes.js', './js/components/metode-ui.js', './js/components/subpage.js', './js/components/appearance-ui.js',
+  './js/components/nav-variants.js', './js/components/risk-calc.js', './js/components/alarm-ui.js', './js/lib/alarms.js', './js/lib/metode.js', './js/lib/review-codes.js', './js/lib/entry-codes.js', './js/components/metode-ui.js', './js/components/subpage.js', './js/components/appearance-ui.js',
   './js/watchdog.js',
   './js/lib/concentric.js',
   './js/components/account-modal.js',

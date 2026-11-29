@@ -36,7 +36,7 @@ function buildPrefill(row, tzMode) {
 function buildChartPrefill(ch) {
     return { chart: true, notes: ch.notes || [], symbol: ch.symbol || 'XAUUSD', symbolRaw: ch.symbolRaw, symbolKnown: !!ch.symbol, side: ch.side, entry: ch.entry, exit: null, lots: ch.lots || 0.01, sl: ch.sl, tp: ch.tp, fees: 0, exitMethod: undefined, ticket: '', profit: null, net: null, hasOpen: true, rawOpen: '', rawClose: '', date: isoNow(), closeDate: '' };
 }
-/* Layar daftar (v5.11.5): beberapa posisi dari satu screenshot. Ketuk posisi untuk membuka halaman Tambah trade dan memilih zona entry, simpan satu per satu.
+/* Layar daftar (v5.11.5): beberapa posisi dari satu screenshot. Ketuk posisi untuk membuka halaman Tambah trade dan memilih kode entry, simpan satu per satu.
    Tiket yang sudah tercatat ditandai dan harus dicentang dulu kalau tetap mau dicatat ulang. */
 function ImportListModal({ account, rows, onClose, onAdd, onDone }) {
     const [tz, setTz] = useState(mt5GetTz());
@@ -56,7 +56,7 @@ function ImportListModal({ account, rows, onClose, onAdd, onDone }) {
     const fmt = s => s ? new Date(s).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') : '-';
     const h = React.createElement, M = window.METODE;
     const row = (pf, i) => {
-        const dup = isDup(pf), zid = saved[pf.ticket], z = zid && M ? M.zoneOf(zid) : null, canOpen = !dup || again.has(pf.ticket);
+        const dup = isDup(pf), zid = saved[pf.ticket], en = window.ENC.get(zid), z = en || (zid && M ? M.zoneOf(zid) : null), canOpen = !dup || again.has(pf.ticket);
         const idx = usable.findIndex(u => u.ticket === pf.ticket);
         const open = () => { if (canOpen && !z) setOpenPf({ pf, n: idx + 1 }); };
         return h("div", { key: pf.ticket, className: "imp-row" + (z ? " done" : dup && !canOpen ? " dup" : " need") },
@@ -68,9 +68,9 @@ function ImportListModal({ account, rows, onClose, onAdd, onDone }) {
                 h("small", null, pf.entry + " \u2192 " + pf.exit + " \u00B7 " + pf.exitMethod),
                 h("small", null, fmt(pf.date) + " \u2192 " + fmt(pf.closeDate) + " \u00B7 #" + pf.ticket),
                 h("span", { className: "imp-st" },
-                    z ? h(React.Fragment, null, h("em", { className: "zs-chip " + z.tone }, z.name + " " + z.range), h("span", { className: "imp-ok" }, "\u2713 Tersimpan"))
+                    z ? h(React.Fragment, null, h("em", { className: "zs-chip " + z.tone }, en ? en.short + " \u00B7 " + en.zname : z.name + " " + z.range), h("span", { className: "imp-ok" }, "\u2713 Tersimpan"))
                         : dup ? h("span", { className: "imp-warn" }, canOpen ? "Sudah tercatat \u00B7 akan dicatat ulang" : "Tiket sudah tercatat \u00B7 centang untuk catat ulang")
-                            : h("em", { className: "zs-chip need" }, "Pilih zona entry"))),
+                            : h("em", { className: "zs-chip need" }, "Pilih kode entry"))),
             canOpen && !z && h(ChevronRight, { size: 20, className: "imp-go" }));
     };
     return h(React.Fragment, null,
@@ -83,7 +83,7 @@ function ImportListModal({ account, rows, onClose, onAdd, onDone }) {
                     h("button", { className: "icon-btn", type: "button", "aria-label": "Tutup", onClick: onClose }, h(X, { size: 19 }))),
                 h("div", { className: "imp-prog" }, h("span", null, nSaved + " dari " + usable.length + " tersimpan"), h("div", { className: "imp-bar" }, h("i", { style: { width: (usable.length ? nSaved / usable.length * 100 : 0) + '%' } }))),
                 h("div", { className: "scan-result" },
-                    h("small", null, "Ketuk posisi untuk memilih zona entry, lalu simpan satu per satu."),
+                    h("small", null, "Ketuk posisi untuk memilih kode entry, lalu simpan satu per satu."),
                     skipped > 0 && h("small", { className: "warn" }, skipped + " kartu dilewati karena infonya tidak lengkap (belum diketuk/dibuka di MT5)."),
                     h("label", null, "Zona waktu server MT5",
                         h("select", { value: tz, onChange: e => changeTz(e.target.value) }, MT5_TZ_OPTIONS.map(o => h("option", { key: o.v, value: o.v }, o.l)))),
@@ -95,5 +95,5 @@ function ImportListModal({ account, rows, onClose, onAdd, onDone }) {
                 nSaved < usable.length && h("div", { className: "zs-hint" }, (usable.length - nSaved) + " posisi belum disimpan dan tidak akan tercatat"))),
         openPf && h(AddTradeModal, { key: openPf.pf.ticket, account, prefill: openPf.pf, step: "Posisi " + openPf.n + " dari " + usable.length + " \u00B7 #" + openPf.pf.ticket, saveLabel: "Simpan & kembali",
             onClose: () => setOpenPf(null),
-            onSave: data => { onAdd(data); setSaved(sv => ({ ...sv, [openPf.pf.ticket]: data.zone })); setOpenPf(null); } }));
+            onSave: data => { onAdd(data); setSaved(sv => ({ ...sv, [openPf.pf.ticket]: data.en || data.zone })); setOpenPf(null); } }));
 }
