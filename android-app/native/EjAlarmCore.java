@@ -29,7 +29,7 @@ final class EjAlarmCore {
     static final String A_SKIP = "com.ridha.edgejournal.ALARM_SKIP";
     static final String A_STOP = "com.ridha.edgejournal.ALARM_STOP";
     static final String A_SNOOZE = "com.ridha.edgejournal.ALARM_SNOOZE";
-    static final long PRE_MS = 30L * 60L * 1000L;
+    static final long PRE_MS = 20L * 60L * 1000L;
     static final int PRE_BASE = 1000000;
     static final int SNZ_BASE = 900000;
 

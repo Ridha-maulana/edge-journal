@@ -1,4 +1,4 @@
-/* Alarm (v5.14.2): penyimpanan lokal, jadwal, alarm susulan, nada dering, bunyi di dalam aplikasi, dan alarm native di APK.
+/* Alarm (v5.14.3): penyimpanan lokal, jadwal, alarm susulan, nada dering, bunyi di dalam aplikasi, dan alarm native di APK.
    - Data hanya di HP ini (localStorage "ej-alarms-v1"), tidak ikut sinkron online.
    - Aplikasi terbuka (web/PWA): jam dicek tiap detik, layar alarm + nada + getar.
    - APK 1.4.0+ (plugin EjAlarm): jadwal dikirim ke AlarmManager Android, jadi alarm berbunyi walau aplikasi tertutup atau HP terkunci,
@@ -21,7 +21,7 @@
     const TONE_IDS = ['klasik', 'bip', 'lonceng', 'digital', 'pagi'];
     const pad = n => String(n).padStart(2, '0');
     const subs = [], ringSubs = [];
-    let st = load(), ring = [], native = null, nativeReady = false, ej = null, ejReady = false, tickTimer = null, syncChain = Promise.resolve();
+    let st = load(), ring = [], native = null, nativeReady = false, ej = null, ejReady = false, ejPending = false, tickTimer = null, syncChain = Promise.resolve();
     function load() {
         try {
             const s = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -203,7 +203,7 @@
     function dismiss(key) {
         const r = ring.find(x => x.key === key);
         ring = ring.filter(x => x.key !== key);
-        if (r && r.native && ejReady) { try { ej.stop(); } catch (e) { } }
+        if (ejReady && ((r && r.native) || !ring.length)) { try { ej.stop(); } catch (e) { } }
         if (!ring.length) stopNoise();
         emitRing();
     }
@@ -224,6 +224,7 @@
     }
     /* ===== Pengecekan tiap detik ===== */
     function tick() {
+        if (ejPending) return;   /* v5.14.3: tunggu plugin native siap supaya tidak ada bunyi ganda dari aplikasi */
         const now = Date.now();
         let dirty = false;
         st.list.forEach(a => {
@@ -232,7 +233,8 @@
                 if (st.fired[o.key]) return;
                 st.fired[o.key] = now; dirty = true;
                 if (ejReady) {
-                    /* APK baru: alarm native yang berbunyi. Bila ternyata tidak ada yang berbunyi, aplikasi ikut berbunyi sendiri. */
+                    /* APK baru: alarm native yang berbunyi. Kejadian yang sudah lewat lebih dari 6 detik (aplikasi baru dibuka atau dihidupkan lagi) sudah ditangani native, jangan dibunyikan lagi. */
+                    if (now - o.t > 6000) return;
                     setTimeout(() => { try { ej.getRinging().then(r => { if (!(r && r.ringing) && !ring.length) fire(o); }).catch(() => { if (!ring.length) fire(o); }); } catch (e) { fire(o); } }, 1800);
                 }
                 else fire(o);
@@ -258,7 +260,8 @@
         } catch (e) { }
         tickTimer = setInterval(tick, 1000);
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tick(); syncNative(); pullRinging(); } });
-        tick(); nativeInit();
+        ejPending = !!plug('EjAlarm'); setTimeout(() => { ejPending = false; }, 5000);
+        nativeInit().then(() => tick(), () => tick()); if (!ejPending) tick();
     }
     /* ===== Plugin native ===== */
     function plug(name) {
@@ -270,6 +273,9 @@
         return null;
     }
     async function nativeInit() {
+        try { await nativeInit0(); } finally { ejPending = false; }
+    }
+    async function nativeInit0() {
         /* 1) APK 1.4.0+: plugin EjAlarm */
         ej = plug('EjAlarm');
         if (ej) {
@@ -301,6 +307,9 @@
         if (!x) return;
         const r = nativeRingObj(x);
         stopNoise();
+        const nt = x.at || Date.now();
+        const before = ring.length; ring = ring.filter(z => z.native || Math.abs(z.t - nt) > 180000);
+        if (ring.length !== before) emitRing();
         fire(r, true);
     }
     function onNativeStop() {
