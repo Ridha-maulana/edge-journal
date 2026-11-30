@@ -472,3 +472,13 @@ html[data-mode="light"] .ep-mx .stk i.rv-ring{box-shadow:inset 0 0 0 2px #111}
 .mt-cd>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .mt-cd b{font-size:13.5px;font-weight:800}.mt-cd small{font-size:12px;opacity:.62}.mt-cd p{margin:2px 0 0;font-size:12.5px;line-height:1.45;opacity:.88}
 .mt-lg{border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:12px;padding:10px 12px;margin-top:10px;background:color-mix(in srgb,currentColor 5%,transparent);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace}
+
+/* Penyesuaian teks setelah Kamus Istilah Bisnis (v5.13.6): istilah lebih panjang, jadi font dikecilkan supaya tetap satu baris */
+.trade-detail>div:not(.screenshot-strip) b.td-res{font-size:9px;letter-spacing:-.01em;white-space:nowrap}
+.t2-sg small{font-size:9.5px;letter-spacing:-.01em}
+.t2-sg>div{padding-left:6px}
+.t1-k6{grid-template-columns:215fr 250fr 250fr 150fr 175fr 165fr}
+.t1-k6 small{font-size:max(6.5px,calc(var(--r)*23));letter-spacing:-.01em;white-space:nowrap}
+.t1-dc small{font-size:max(4.6px,calc(var(--r)*var(--dk)*17));letter-spacing:-.02em;white-space:nowrap}
+.tp6.tp7 .t7-bn{font-size:max(9.5px,calc(var(--u)*23));padding:calc(var(--u)*7) calc(var(--u)*14);white-space:nowrap}
+.tp6.tp7 .t7-ti{letter-spacing:.06em}
