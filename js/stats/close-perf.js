@@ -9,7 +9,7 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const recs = useMemo(() => epBuild(trades), [trades]);
     const [dim, setDim] = useState('Sesi');
     const [menu, setMenu] = useState(false);
-    const [sels, setSels] = useState([]); /* kotak yang diketuk (boleh banyak): [{ t: jenis, key: kolom }] */
+    const [sels, setSels] = useState([]); /* kotak yang diketuk (boleh banyak): [{ id: jenis, key: kolom }] */
     useBackLayer(menu, () => setMenu(false));
     const [sc, setSc] = useState({ i: 0 });
     const scrRef = useRef(null), menuRef = useRef(null), legRef = useRef(null);
@@ -46,15 +46,16 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const grid = IDS.map(t => cols.map(c => epStat(coded.filter(r => R.typeOf(r.rv) === t && inCol(r, c)))));
     const tots = cols.map(c => epStat(coded.filter(r => inCol(r, c))));
     const maxAbs = Math.max(1, ...grid.flat().map(s => Math.abs(mv(s))));
-    const isSel = (t, key) => sels.some(x => x.t === t && x.key === key);
-    const selList = sels.map(x => ({ x, ci: cols.findIndex(c => c.key === x.key) })).filter(o => o.ci >= 0);
+    const isSel = (t, key) => sels.some(x => x.id === t && x.key === key);
+    const selGroups = epGroup(sels, IDS).map(o => ({ ...o, ci: cols.findIndex(c => c.key === o.key) })).filter(o => o.ci >= 0);
+    const nSel = selGroups.reduce((a, o) => a + o.ids.length, 0);
     const onScroll = () => {
         const el = scrRef.current; if (!el || nCol <= vis) return;
         const step = el.scrollWidth / nCol;
         const i = Math.max(0, Math.min(nCol - vis, Math.round(el.scrollLeft / step)));
         setSc(p => p.i === i ? p : { i });
     };
-    const pick = (t, c) => setSels(p => p.some(x => x.t === t && x.key === c.key) ? p.filter(x => !(x.t === t && x.key === c.key)) : [...p, { t, key: c.key }]);
+    const pick = (t, c) => setSels(p => p.some(x => x.id === t && x.key === c.key) ? p.filter(x => !(x.id === t && x.key === c.key)) : [...p, { id: t, key: c.key }]);
     const cell = (t, ti, ci) => {
         const s = grid[ti][ci], c = cols[ci];
         if (!s.n) return h('div', { key: t, className: 'ep-cx em' }, '–');
@@ -87,8 +88,8 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
             h('div', { className: 'stk' }, IDS.map((k, ti) => { const g = grid[ti][ci]; return g.n ? h('i', { key: k, className: isSel(k, c.key) ? 'rv-ring' : '', style: { flex: g.n, background: T[k].col } }, Math.round(g.n / t * 100) + '%') : null; })));
     });
     const dots = h('div', { className: 'ep-legend' }, IDS.map(k => h('span', { key: k }, h('i', { style: { background: T[k].col } }), T[k].tag)));
-    const hint = selList.length
-        ? h('button', { type: 'button', className: 'rv-chip', onClick: () => setSels([]), 'aria-label': 'Tutup semua rincian kode' }, h('i', { style: { background: '#22b573' } }), `${selList.length} kotak dipilih \u00B7 rincian di Keterangan kode`, h('em', null, '\u2193'))
+    const hint = nSel
+        ? h('button', { type: 'button', className: 'rv-chip', onClick: () => setSels([]), 'aria-label': 'Tutup semua rincian kode' }, h('i', { style: { background: '#22b573' } }), `${nSel} kotak dipilih \u00B7 rincian di Keterangan kode`, h('em', null, '\u2193'))
         : h('p', { className: 'rv-hint' }, 'Ketuk persen di tabel untuk melihat rincian kode');
 
     /* ======= Keterangan kode ======= */
@@ -100,12 +101,12 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
             h('div', null, h('b', null, cd.code), h('small', null, cd.name), of ? h('span', { className: 'bar' }, h('u', { style: { width: pc + '%', background: cd.col } })) : null),
             h('em', null, n, of ? h('small', null, ` · ${pc}%`) : null));
     };
-    /* hanya kode yang ada isinya yang ditampilkan; satu kelompok per kotak yang diketuk, urut ketukan */
-    const legendSel = () => selList.map(({ x, ci }) => {
-        const c = cols[ci], k = x.t, n0 = grid[IDS.indexOf(k)][ci].n;
-        return h('div', { key: k + '|' + x.key },
-            h('div', { className: 'rv-lgh', style: { marginTop: 4 } }, h('i', { style: { background: T[k].col } }), `${c.label} \u00B7 ${T[k].tag} \u00B7 ${T[k].name}`, h('small', null, `${n0} dari ${tots[ci].n} posisi`)),
-            R.list(k).map(cd => ({ cd, n: cnt(cd.code, c) })).filter(o => o.n > 0).map(o => codeRow(o.cd, o.n, n0)));
+    /* hanya kode yang ada isinya yang ditampilkan; satu judul per kolom, isinya semua jenis yang diketuk di kolom itu */
+    const legendSel = () => selGroups.map(({ key, ids, ci }) => {
+        const c = cols[ci], n0 = ids.reduce((a, k) => a + grid[IDS.indexOf(k)][ci].n, 0);
+        return h('div', { key },
+            epHead(h, ids.map(k => T[k].col), `${c.label} \u00B7 ${ids.map(k => T[k].name).join(" - ")}`, `${n0} dari ${tots[ci].n} posisi`),
+            ids.map(k => R.list(k).map(cd => ({ cd, n: cnt(cd.code, c) })).filter(o => o.n > 0).map(o => codeRow(o.cd, o.n, n0))));
     });
 
     /* ======= tab bar: pilihan waktu ======= */
@@ -129,7 +130,7 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
         h('div', { className: 'ep-legend' }, IDS.map(k => h('span', { key: k }, h('i', { style: { background: T[k].col } }), T[k].tag)), h('span', null, 'Makin pekat = makin besar')),
         h('div', { className: 'ep-sl', style: { marginTop: 16 } }, `Perbandingan TP, SL dan ERR per ${dimLow}`),
         hint, mix, dots,
-        selList.length > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
-        selList.length > 0 && legendSel(),
+        nSel > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
+        nSel > 0 && legendSel(),
         h('p', { className: 'pe-note' }, 'Setiap posisi closed punya satu kode review: TP, SL atau ERR (pelanggaran SOP). Persen dihitung dari semua posisi pada kolom itu.' + (noRv > 0 ? ` ${noRv} posisi lama tanpa kode tidak masuk tabel, tapi tetap dihitung di total P&L. Kodenya bisa diisi lewat Edit eksekusi.` : '')));
 }

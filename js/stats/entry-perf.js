@@ -15,6 +15,16 @@ const EP_SAMPLE_MIN = 30, EP_SAMPLE_SOP = 100;
 const EP_OUT = ['win', 'loss', 'be'], EP_OUT_STACK = ['win', 'be', 'loss'];
 const EP_OUT_NAME = { win: 'Tercapai', loss: 'Risiko', be: 'BE' };
 const EP_OUT_COL = { win: '#22b573', loss: '#ef6b7b', be: '#6b7280' };
+/* Keterangan kode (v5.13.8): kotak yang diketuk dikelompokkan per kolom (sesi / hari / ...). Satu kolom = satu judul, isi baris semua kotak di kolom itu. */
+function epGroup(sels, rowIds) {
+    const g = [];
+    sels.forEach(x => { let o = g.find(y => y.key === x.key); if (!o) g.push(o = { key: x.key, ids: [] }); o.ids.push(x.id); });
+    g.forEach(o => o.ids.sort((a, b) => rowIds.indexOf(a) - rowIds.indexOf(b)));
+    return g;
+}
+function epHead(h, cols, title, right) {
+    return h('div', { className: 'rv-lgh' + (cols.length > 2 ? ' long' : '') }, h('span', { className: 'dots' }, cols.map((c, i) => h('i', { key: i, style: { background: c } }))), h('span', { className: 'tt' }, h('span', { className: 'tl' }, title), h('small', null, right)));
+}
 const epOutOf = r => r.pnl > 0 ? 'win' : r.pnl < 0 ? 'loss' : 'be';
 
 /* satu trade closed -> catatan ringkas (waktu WIB, sama dengan kartu Performa per bulan) */
@@ -140,11 +150,13 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const togSel = (id, key) => setSels(p => p.some(x => x.id === id && x.key === key) ? p.filter(x => !(x.id === id && x.key === key)) : [...p, { id, key }]);
     const cell = (s, k, ci, id) => {
         if (!s.n) return h('div', { key: k, className: 'ep-cx em' }, '–');
-        if (pos && id === 'be') return h('div', { key: k, className: 'ep-cx', style: { background: 'rgba(107,114,128,.28)' } }, h('b', null, `${s.n} · ${Math.round(s.n / tots[ci].n * 100)}%`), h('small', null, `impas ${eppV ? '0' : fm(0)}`));
-        const a = .12 + Math.min(1, Math.abs(mv(s)) / maxAbs) * .5, ck = cols[ci].key, on = !pos && isSel(id, ck), pickC = () => togSel(id, ck);
-        return h('div', Object.assign({ key: k, className: 'ep-cx' + (pos ? '' : ' rv-cx') + (on ? ' rv-pick' : ''), style: { background: mv(s) >= 0 ? `rgba(34,181,115,${a})` : `rgba(239,107,123,${a})` } },
-            pos ? {} : { role: 'button', tabIndex: 0, 'aria-pressed': !!on, 'aria-label': `${EP_SHORT[id]} ${cols[ci].label}: lihat rincian kode`, onClick: pickC, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickC(); } } }),
-            h('b', null, `${s.n} · ${Math.round(pos ? s.n / tots[ci].n * 100 : s.wr)}%`), h('small', null, sgx(mv(s))));
+        const ck = cols[ci].key, on = isSel(id, ck), pickC = () => togSel(id, ck);
+        const sel = { role: 'button', tabIndex: 0, 'aria-pressed': !!on, 'aria-label': `${rowName(id)} ${cols[ci].label}: lihat rincian kode`, onClick: pickC, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickC(); } } };
+        const cls = 'ep-cx rv-cx' + (on ? ' rv-pick' : '');
+        if (pos && id === 'be') return h('div', Object.assign({ key: k, className: cls, style: { background: 'rgba(107,114,128,.28)' } }, sel), h('b', null, `${s.n} \u00B7 ${Math.round(s.n / tots[ci].n * 100)}%`), h('small', null, `impas ${eppV ? '0' : fm(0)}`));
+        const a = .12 + Math.min(1, Math.abs(mv(s)) / maxAbs) * .5;
+        return h('div', Object.assign({ key: k, className: cls, style: { background: mv(s) >= 0 ? `rgba(34,181,115,${a})` : `rgba(239,107,123,${a})` } }, sel),
+            h('b', null, `${s.n} \u00B7 ${Math.round(pos ? s.n / tots[ci].n * 100 : s.wr)}%`), h('small', null, sgx(mv(s))));
     };
     const matrix = h('div', { className: 'ep-mxw' + (vis === 5 ? ' w5' : '') },
         h('div', { className: 'ep-mxl' },
@@ -169,27 +181,49 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
         const t = tots[ci].n; if (!t) return null;
         return h('div', { key: c.key, className: 'ep-mx' },
             h('div', { className: 'lab' }, h('span', null, c.label), h('small', null, `${t} posisi`)),
-            h('div', { className: 'stk' }, stackIds.map(id => { const g = grid[rowIds.indexOf(id)][ci]; return g.n ? h('i', { key: id, className: !pos && isSel(id, c.key) ? 'rv-ring' : '', style: { flex: g.n, background: rowCol(id), color: id === 'be' ? '#fff' : undefined } }, Math.round(g.n / t * 100) + '%') : null; })));
+            h('div', { className: 'stk' }, stackIds.map(id => { const g = grid[rowIds.indexOf(id)][ci]; return g.n ? h('i', { key: id, className: isSel(id, c.key) ? 'rv-ring' : '', style: { flex: g.n, background: rowCol(id), color: id === 'be' ? '#fff' : undefined } }, Math.round(g.n / t * 100) + '%') : null; })));
     });
     /* ===== Keterangan kode: hanya muncul kalau ada kotak yang diketuk; satu kelompok per kotak, urut ketukan ===== */
     const sgv = st => eppV ? pp(st.pips) : sg(st.net);
-    const selList = pos ? [] : sels.map(x => ({ x, c: cols.find(c => c.key === x.key) })).filter(o => o.c);
-    const hintEl = selList.length
-        ? h('button', { type: 'button', className: 'rv-chip', onClick: () => setSels([]), 'aria-label': 'Tutup semua rincian kode' }, h('i', { style: { background: '#22b573' } }), `${selList.length} kotak dipilih \u00B7 rincian di Keterangan kode`, h('em', null, '\u2193'))
+    const selGroups = epGroup(sels, rowIds).map(o => ({ ...o, c: cols.find(c => c.key === o.key) })).filter(o => o.c);
+    const nSel = sels.filter(x => cols.some(c => c.key === x.key)).length;
+    const hintEl = nSel
+        ? h('button', { type: 'button', className: 'rv-chip', onClick: () => setSels([]), 'aria-label': 'Tutup semua rincian kode' }, h('i', { style: { background: '#22b573' } }), `${nSel} kotak dipilih \u00B7 rincian di Keterangan kode`, h('em', null, '\u2193'))
         : h('p', { className: 'rv-hint' }, 'Ketuk kotak di tabel untuk melihat rincian kode');
-    const codeRow = (e, n, of) => {
-        const pc = of ? Math.round(n / of * 100) : 0;
-        return h('div', { key: e.code, className: 'rv-lg' + (n === 0 ? ' z' : '') },
-            h('i', { style: { background: e.col } }),
-            h('div', null, h('b', null, e.code), h('small', null, e.zname + ' \u00B7 ' + e.hour), of ? h('span', { className: 'bar' }, h('u', { style: { width: pc + '%', background: e.col } })) : null),
-            h('em', null, n, of ? h('small', null, ` \u00B7 ${pc}%`) : null));
+    const pcOf = (n, of) => of ? Math.round(n / of * 100) : 0;
+    const countEm = (n, of) => h('em', null, n, of ? h('small', null, ` \u00B7 ${pcOf(n, of)}%`) : null);
+    const codeRow = (e, n, of) => h('div', { key: e.code, className: 'rv-lg' },
+        h('i', { style: { background: e.col } }),
+        h('div', null, h('b', null, e.code), h('small', null, e.zname + ' \u00B7 ' + e.hour), h('span', { className: 'bar' }, h('u', { style: { width: pcOf(n, of) + '%', background: e.col } }))),
+        countEm(n, of));
+    const noRow = (key, n, of, note) => h('div', { key, className: 'rv-lg rv-dim' }, h('i', { style: { background: EP_COL.none } }), h('div', null, h('b', null, 'Belum ada kode'), h('small', null, note)), countEm(n, of));
+    /* pasangan kode entry / kode close, satu baris per kombinasi yang ada isinya */
+    const pairRows = (id, cr, of) => {
+        const m = new Map();
+        cr.filter(r => rowOf(r) === id).forEach(r => { const k = (r.en || '') + '|' + (r.rv || ''); m.set(k, (m.get(k) || 0) + 1); });
+        const out = []; let none = 0;
+        [...m.entries()].sort((x, y) => y[1] - x[1]).forEach(([k, n]) => {
+            const [en, rv] = k.split('|'); if (!en && !rv) { none = n; return; }
+            const e = window.ENC.get(en), c = window.RVC && window.RVC.get(rv);
+            out.push(h('div', { key: id + k, className: 'rv-lg' },
+                h('i', { style: { background: rowCol(id) } }),
+                h('div', null, h('b', null, (en || '\u2014') + ' / ' + (rv || '\u2014')),
+                    h('small', { className: 'k' }, h('em', null, 'Entry'), e ? e.zname + ' \u00B7 ' + e.hour : 'belum ada kode'),
+                    h('small', { className: 'k' }, h('em', null, 'Close'), c ? c.name : 'belum ada kode'),
+                    h('span', { className: 'bar' }, h('u', { style: { width: pcOf(n, of) + '%', background: rowCol(id) } }))),
+                countEm(n, of)));
+        });
+        return { rows: out, none };
     };
-    const legendSel = () => selList.map(({ x, c }) => {
-        const cr = data.filter(r => r.z === x.id && epKeyOf(dim, r) === c.key), n0 = cr.length, noCode = cr.filter(r => !r.en).length;
-        return h('div', { key: x.id + '|' + x.key },
-            h('div', { className: 'rv-lgh', style: { marginTop: 4 } }, h('i', { style: { background: EP_COL[x.id] } }), `${c.label} \u00B7 ${EP_SHORT[x.id]}`, h('small', null, `${n0} dari ${tots[cols.indexOf(c)].n} posisi`)),
-            window.ENC.ofZone(x.id).map(e => ({ e, n: cr.filter(r => r.en === e.code).length })).filter(o => o.n > 0).map(o => codeRow(o.e, o.n, n0)),
-            noCode > 0 && h('div', { className: 'rv-lg rv-dim' }, h('i', { style: { background: EP_COL.none } }), h('div', null, h('b', null, 'Belum ada kode'), h('small', null, 'eksekusi lama, hanya tercatat zonanya')), h('em', null, noCode, h('small', null, ` \u00B7 ${Math.round(noCode / n0 * 100)}%`))));
+    const legendSel = () => selGroups.map(o => {
+        const c = o.c, ci = cols.indexOf(c), cr = data.filter(r => epKeyOf(dim, r) === c.key && o.ids.includes(rowOf(r)));
+        const n0 = cr.length, title = `${c.label} \u00B7 ${o.ids.map(rowName).join(' - ')}`;
+        let body, none = 0;
+        if (pos) { const parts = o.ids.map(id => pairRows(id, cr, n0)); body = parts.map(x => x.rows); none = parts.reduce((a, x) => a + x.none, 0); }
+        else { body = o.ids.map(id => window.ENC.ofZone(id).map(e => ({ e, n: cr.filter(r => r.z === id && r.en === e.code).length })).filter(x => x.n > 0).map(x => codeRow(x.e, x.n, n0))); none = cr.filter(r => !r.en).length; }
+        return h('div', { key: o.key },
+            epHead(h, o.ids.map(rowCol), title, `${n0} dari ${tots[ci].n} posisi`),
+            body, none > 0 && noRow('none', none, n0, pos ? 'eksekusi lama, belum ada kode entry dan close' : 'eksekusi lama, hanya tercatat zonanya'));
     });
     const timeTab = !data.length
         ? h('p', { className: 'pe-empty' }, 'Belum ada eksekusi yang punya zona entry. Pilih zona di Tambah eksekusi, atau lewat Edit untuk eksekusi lama.')
@@ -198,12 +232,12 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             matrix, sbar,
             h('div', { className: 'ep-legend' }, h('span', null, h('i', { style: { background: 'rgba(34,181,115,.55)' } }), 'Surplus'), h('span', null, h('i', { style: { background: 'rgba(239,107,123,.55)' } }), 'Defisit'), h('span', null, 'Makin pekat = makin besar')),
             h('div', { className: 'ep-sl', style: { marginTop: 16 } }, pos ? `Perbandingan tercapai dan risiko per ${dimLow}` : `Cara yang paling sering dipakai per ${dimLow}`),
-            !pos && hintEl,
+            hintEl,
             mix,
             h('div', { className: 'ep-legend' }, stackIds.map(id => h('span', { key: id }, h('i', { style: { background: rowCol(id) } }), rowName(id)))),
-            !pos && selList.length > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
-            !pos && selList.length > 0 && legendSel(),
-            !pos && selList.length > 0 && h('div', { className: 'ep-legend' }, h('span', null, 'H1 Jam 1 (alarm utama)'), h('span', null, 'H2 +1 Jam (opsi)')));
+            nSel > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
+            nSel > 0 && legendSel(),
+            !pos && nSel > 0 && h('div', { className: 'ep-legend' }, h('span', null, 'H1 Jam 1 (alarm utama)'), h('span', null, 'H2 +1 Jam (opsi)')));
 
     /* ======= tab Ringkasan ======= */
     const zs = EP_ZIDS.map(id => ({ id, st: epStat(byZone(id)) }));
