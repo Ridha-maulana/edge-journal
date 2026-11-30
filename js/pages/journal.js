@@ -143,7 +143,7 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
             React.createElement("div", null,
                 React.createElement("strong", null, trade.symbol),
                 React.createElement("span", { className: trade.side === 'Long' ? 'side long' : 'side short' }, trade.side),
-                React.createElement("span", { className: trade.status === 'open' ? 'side open' : 'side closed' }, trade.status === 'open' ? 'OPEN' : trade.exitMethod || 'CLOSED')),
+                React.createElement("span", { className: trade.status === 'open' ? 'side open' : 'side closed' }, trade.status === 'open' ? 'OPEN' : exitMethodOf(trade) || 'CLOSED')),
             React.createElement("small", null,
                 new Date(trade.date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':'),
                 " \u00B7 ",

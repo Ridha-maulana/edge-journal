@@ -237,7 +237,10 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             h('div', { className: 'ep-legend' }, stackIds.map(id => h('span', { key: id }, h('i', { style: { background: rowCol(id) } }), rowName(id)))),
             nSel > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
             nSel > 0 && legendSel(),
-            !pos && nSel > 0 && h('div', { className: 'ep-legend' }, h('span', null, 'H1 Jam 1 (alarm utama)'), h('span', null, 'H2 +1 Jam (opsi)')));
+            !pos && nSel > 0 && h('div', { className: 'ep-legend' }, h('span', null, 'H1 Jam 1 (alarm utama)'), h('span', null, 'H2 +1 Jam (opsi)')),
+            h('p', { className: 'pe-note' }, pos
+                ? 'Setiap posisi closed masuk satu hasil: Tercapai (untung), Risiko (rugi) atau BE (impas). Hasil dihitung dari P&L bersih, sudah dikurangi fee dan swap. Persen dihitung dari semua posisi pada kolom itu.'
+                : 'Setiap posisi closed punya satu zona dan satu kode entry (H1 atau H2). Persen dihitung dari semua posisi pada kolom itu.'));
 
     /* ======= tab Ringkasan ======= */
     const zs = EP_ZIDS.map(id => ({ id, st: epStat(byZone(id)) }));
@@ -402,8 +405,8 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
 
 /* ===== Kartu gabungan (v5.12.0): judul = pilihan mode (menu turun) ===== */
 const HUB_OPT = [
-    ['entri', 'Performa Entri', 'Menurut zona & kode entry', 'Target', 'Menurut hasil & waktu'],
     ['posisi', 'Performa Posisi', 'Menurut hasil: Tercapai, Risiko, BE', 'Trophy'],
+    ['entri', 'Performa Entri', 'Menurut zona & kode entry', 'Target', 'Menurut hasil & waktu'],
     ['close', 'Performa Close', 'Kode TP, SL & pelanggaran SOP', 'ClipboardCheck'],
     ['bulan', 'Performa Bulanan', 'Bulan, minggu, hari, sesi', 'CalendarDays'],
     ['mg', 'Return', 'Return, surplus & target per bulan', 'TrendingUp'],

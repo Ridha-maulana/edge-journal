@@ -31,6 +31,23 @@ function pipSizeOf(sym) { const u = String(sym || '').toUpperCase(); if (u.inclu
     return .01; if (u.includes('JPY'))
     return .01; if (u.includes('BTC') || u.includes('ETH') || u.includes('NAS') || u.includes('US30') || u.includes('SPX'))
     return 1; return .0001; }
+/* Cara keluar (v5.13.9): harga exit yang sampai atau melewati TP = TP, sampai atau melewati SL = SL (selip harga tetap dihitung kena TP/SL).
+   Catatan Manual dikoreksi otomatis kalau harga exit-nya ternyata melewati TP/SL. BE dan pilihan lain tidak diubah. */
+function exitHit(side, entry, exit, sl, tp) {
+    const n = v => (v === null || v === undefined || v === '') ? null : Number(v);
+    const e = n(exit), s = n(sl), p = n(tp), en = n(entry);
+    if (e === null || isNaN(e)) return '';
+    const tol = Math.max(0.011, Math.abs(en || 0) * 0.0001), long = side !== 'Short';
+    if (p !== null && !isNaN(p) && (long ? e >= p - tol : e <= p + tol)) return 'TP';
+    if (s !== null && !isNaN(s) && (long ? e <= s + tol : e >= s - tol)) return 'SL';
+    return '';
+}
+function exitMethodOf(t) {
+    if (!t) return '';
+    const m = t.exitMethod || '';
+    if (t.status !== 'closed' || (m && m !== 'Manual')) return m;
+    return exitHit(t.side, t.entry, t.exit, t.sl, t.tp) || m;
+}
 function pipsOf(t) { if (t.exit === null || t.exit === undefined || t.exit === '')
     return 0; const d = t.side === 'Long' ? Number(t.exit) - Number(t.entry) : Number(t.entry) - Number(t.exit); return d / pipSizeOf(t.symbol); }
 

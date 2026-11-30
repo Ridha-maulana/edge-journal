@@ -27,7 +27,7 @@ function buildPrefill(row, tzMode) {
     const closeW = mt5ToWib(row.closeTime, tzMode);
     const tol = Math.max(0.011, Math.abs(row.entry) * 0.0001); // toleransi selip harga (slippage)
     const near = (a, b) => a != null && b != null && Math.abs(a - b) <= tol;
-    const method = near(row.exit, row.tp) ? 'TP' : near(row.exit, row.sl) ? 'SL' : 'Manual';
+    const method = exitHit(row.side, row.entry, row.exit, row.sl, row.tp) || (near(row.exit, row.tp) ? 'TP' : near(row.exit, row.sl) ? 'SL' : 'Manual');
     const feeTotal = -((Number(row.swap) || 0) + (Number(row.commission) || 0));
     const net = row.profit == null ? null : row.profit + (Number(row.swap) || 0) + (Number(row.commission) || 0);
     return { symbol: row.symbol || 'XAUUSD', symbolRaw: row.symbolRaw, symbolKnown: !!row.symbol, side: row.side, entry: row.entry, exit: row.exit, lots: row.lots, sl: row.sl, tp: row.tp, fees: Math.round(feeTotal * 100) / 100, exitMethod: method, ticket: row.ticket, shot: row.shot || '', profit: row.profit, net, rawOpen: row.openTime || row.closeTime, rawClose: row.closeTime, hasOpen, date: openW, closeDate: closeW };
