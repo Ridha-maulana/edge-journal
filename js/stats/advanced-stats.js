@@ -89,15 +89,15 @@ function AdvancedStats({ account, filtered, total, maxDd, hwm, view, part = 'all
         ['Avg. R:R', avgRR ? avgRR.toFixed(1) : '—', ''],
         ['Expectancy', `${pf1(expR, 2)}R · ${sg(n ? total / n : 0)}`, tn(expR)],
         ['Recovery Factor', rf === Infinity ? '∞' : rf.toFixed(1), n ? (rf >= 1 ? 'pos' : 'neg') : ''],
-        ['Avg. Target / Risiko', `${sg(avgW)} / ${sg(avgL)}`, ''],
+        ['Avg. Target / Batas Risiko', `${sg(avgW)} / ${sg(avgL)}`, ''],
         ['Surplus', sg(gW), gW ? 'pos' : ''],
         ['Defisit', gL ? `-${fm(gL)}` : fm(0), gL ? 'neg' : ''],
-        ['Buy Tercapai', `${wrOf(longs)}% (${longs.length})`, ''],
-        ['Sell Tercapai', `${wrOf(shorts)}% (${shorts.length})`, ''],
+        ['Buy Target', `${wrOf(longs)}% (${longs.length})`, ''],
+        ['Sell Target', `${wrOf(shorts)}% (${shorts.length})`, ''],
         ['Best Day', bestK ? `${sg(dm[bestK])} · ${pf1(pctChain(account, cl.filter(t => dateOnly(t.date) === bestK)), 2)}%` : '—', bestK ? tn(dm[bestK]) : ''],
         ['Avg Daily Return', days ? `${sg(total / days)} · ${pf1(pctChain(account, cl) / days, 2)}%` : '—', days ? tn(total) : ''],
         ['Runtutan Target', `${mw}×`, mw ? 'pos' : ''],
-        ['Runtutan Risiko', `${ml}×`, ml ? 'neg' : ''],
+        ['Runtutan Batas Risiko', `${ml}×`, ml ? 'neg' : ''],
         ['Avg Hold', holds.length ? `${fmtHold(avgHold)} · ${style}` : '—', ''],
         ['Perolehan Pips', `${pf1(totalPips)} pips`, tn(totalPips)],
         [`Surplus Pips ${MSx[view.m]}`, `${pf1(mPips)} pips`, tn(mPips)],
@@ -130,12 +130,12 @@ function AdvancedStats({ account, filtered, total, maxDd, hwm, view, part = 'all
                         "%"),
                     React.createElement("span", null,
                         wins.length,
-                        " Tercapai / ",
+                        " Target / ",
                         losses.length,
-                        " Risiko")),
+                        " Batas Risiko")),
                 React.createElement("div", { className: "adv-bar" },
                     React.createElement("i", { style: { width: `${wr}%` } }))),
-            React.createElement(AdvSlides, { rows: rows, note: "Pips dihitung dari harga entry ke harga close: XAUUSD / GOLD 1 pip = 0.10 poin harga, pair JPY 0.01, pair lain 0.0001, NAS100 dan BTCUSD 1 poin. Average/Max TP dari eksekusi tercapai, SL dari eksekusi risiko. Avg Hold dari waktu buka sampai close. Bulan mengikuti pilihan di Kalender dan Return." }));
+            React.createElement(AdvSlides, { rows: rows, note: "Pips dihitung dari harga entry ke harga close: XAUUSD / GOLD 1 pip = 0.10 poin harga, pair JPY 0.01, pair lain 0.0001, NAS100 dan BTCUSD 1 poin. Average/Max TP dari eksekusi target, SL dari eksekusi batas risiko. Avg Hold dari waktu buka sampai close. Bulan mengikuti pilihan di Kalender dan Return." }));
     if (part === 'title')
         return React.createElement("div", { className: "adv adv-title-only" }, title);
     if (part === 'card')

@@ -166,7 +166,7 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
                 " \u2192 ", (_a = trade.exit) !== null && _a !== void 0 ? _a : '—')),
         React.createElement("div", null,
             React.createElement("span", null, "Hasil"),
-            React.createElement("b", { className: 'td-res ' + (trade.status === 'open' ? '' : trade.pnl >= 0 ? 'positive' : 'negative') }, trade.status === 'open' ? 'OPEN' : (trade.pnl >= 0 ? 'TERCAPAI' : 'RISIKO') + ' \u00B7 ' + fmtPctS((Number(trade.pnl) || 0) / (startBal || 1) * 100) + ' \u00B7 ' + fmtPipsS(pipsOf(trade)))),
+            React.createElement("b", { className: 'td-res ' + (trade.status === 'open' ? '' : trade.pnl >= 0 ? 'positive' : 'negative lg') }, trade.status === 'open' ? 'OPEN' : (trade.pnl >= 0 ? 'TARGET' : 'BATAS RISIKO') + ' \u00B7 ' + fmtPctS((Number(trade.pnl) || 0) / (startBal || 1) * 100) + ' \u00B7 ' + fmtPipsS(pipsOf(trade)))),
         React.createElement("div", null,
             React.createElement("span", null, "Lots"),
             React.createElement("b", null, trade.lots)),

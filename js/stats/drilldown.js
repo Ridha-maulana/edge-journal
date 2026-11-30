@@ -11,7 +11,7 @@ const DD_WKND = 'Akhir pekan (Sab–Min)';
 const DD_SCOL = { 'Asia': EJC("#34d399"), 'London': EJC("#6b8dff"), 'New York': EJC("#f5b84b"), 'Sepi': EJC("#8a94a6") };
 const DD_LCOL = [EJC("#e2e8f0"), EJC("#6b8dff"), EJC("#9b82ff"), EJC("#f5b84b")];   // dot level: bulan (biru), minggu (ungu), hari (kuning) = warna kotak info
 const DD_LV = ['Tahun', 'Bulan', 'Minggu', 'Hari', 'Sesi', 'Win/Loss'];
-const DD_LOCK_MSG = ['Menampilkan semua tahun pada periode terpilih', 'Menampilkan semua bulan dari semua tahun', 'Data per nomor minggu dari semua bulan', 'Data per hari dari semua minggu', '3 sesi dengan data agregat dari semua hari', 'Distribusi target/risiko agregat dari semua hari'];
+const DD_LOCK_MSG = ['Menampilkan semua tahun pada periode terpilih', 'Menampilkan semua bulan dari semua tahun', 'Data per nomor minggu dari semua bulan', 'Data per hari dari semua minggu', '3 sesi dengan data agregat dari semua hari', 'Distribusi target/batas risiko agregat dari semua hari'];
 const DD_BEST = ['Tahun terbaik', 'Bulan terbaik', 'Minggu terbaik', 'Hari terbaik', 'Sesi terbaik'];
 const dd2 = n => String(n).padStart(2, '0');
 function ddBuild(trades) {
@@ -159,7 +159,7 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
             items = sesNames.map(n => { const rs = scope.filter(r => r.ses === n); return mkItem(n, { dot: DD_SCOL[n], title: n, sub: sesHrs(n), tags: tg(rs, ['day', 'week', 'month']) }, rs); }).filter(i => i.st.n > 0);
         }
     } else {   /* level 5: Win/Loss */
-        title = 'Distribusi target / risiko';
+        title = 'Distribusi target / batas risiko';
         if (locked) {
             small = 'Agregasi Semua Hari';
             items = sesNames.map(n => { const rs = recs.filter(r => r.ses === n); return mkItem(n, { dot: DD_SCOL[n], title: n, sub: sesHrs(n), tags: tg(rs, ['day', 'week', 'month']) }, rs); });
@@ -200,9 +200,9 @@ function DrillDown({ account, trades, rangeText, hubHead, flat }) {
     const tagEls = tags => tags && tags.length > 0 ? h('div', { className: 'dd-tags' }, tags.map((t, k) => h('span', { key: k, className: 'dd-tag ' + t.cls }, t.dot ? h('i', { style: { background: t.dot } }) : null, t.text))) : null;
     // data Win/Loss: Win / Loss, Win Rate, Avg. Win / Loss, Perolehan Pips
     const rowsOf = st => [
-        ['Target / Risiko', `${st.wins} / ${st.losses}`, ''],
+        ['Target / Batas Risiko', `${st.wins} / ${st.losses}`, ''],
         ['Rasio Target', `${st.wr.toFixed(1)}%`, st.n ? (st.wr >= 50 ? 'pos' : 'neg') : 'zero'],
-        ['Avg. Target / Risiko', h(React.Fragment, null, h('span', { className: tn(st.avgWin) }, sg(st.avgWin)), ' / ', h('span', { className: tn(st.avgLoss) }, sg(st.avgLoss))), ''],
+        ['Avg. Target / Batas Risiko', h(React.Fragment, null, h('span', { className: tn(st.avgWin) }, sg(st.avgWin)), ' / ', h('span', { className: tn(st.avgLoss) }, sg(st.avgLoss))), ''],
         ['Perolehan Pips', pipTxt(st.pips), tn(st.pips)]
     ];
     const table = rows => h('div', { className: 'dd-tbl' }, rows.map(([l, v, t]) => h('div', { key: l }, h('span', null, l), h('b', { className: t }, v))));

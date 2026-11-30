@@ -1,7 +1,7 @@
 /* Performa per entri / posisi (v5.11.7): hasil trading dikelompokkan menurut zona entry Metode
    (Retest / Follow Trend / Lanjutan / Ekstensi Jenuh). v5.13.5: ketuk kotak matriks (boleh beberapa) -> rincian 8 kode ENTRY-xx-H1/H2 muncul di Keterangan kode. Dua tab:
    - Per waktu : matriks zona × (Sesi | Hari | Minggu | Bulan | Tahun), 3 kolom kalau isinya <= 3, 5 kolom (bisa digeser) kalau lebih (v5.12.1)
-   Judul kartu bisa dipilih: "Performa per entri" (baris = zona) atau "Performa per posisi" (baris = Win / Loss / BE).
+   Judul kartu bisa dipilih: "Performa per entri" (baris = zona) atau "Performa per posisi" (baris = Target / Batas Risiko / Impas).
    - Ringkasan : penyumbang profit / penggerus, kontribusi P&L, kartu zona + detail (Wilson 95%, PF, ekspektasi) */
 "use strict";
 const EP_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -269,16 +269,16 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const sesRows = id => SESSIONS.map(s => s.name).map(n => ({ n, st: epStat(byZone(id).filter(r => r.ses === n)) })).filter(x => x.st.n > 0);
     const detail = (id, s) => h('div', { className: 'ep-det' },
         h('div', { className: 'ep-g' },
-            h('div', null, h('span', null, 'Target / Risiko / BE'), h('b', null, `${s.w} / ${s.l} / ${s.be}`)),
+            h('div', null, h('span', null, 'Target / Batas Risiko / Impas'), h('b', null, `${s.w} / ${s.l} / ${s.be}`)),
             h('div', null, h('span', null, 'Rasio Target (rentang 95%)'), h('b', null, `${Math.round(s.wr)}%`, h('em', null, ` ${Math.round(s.lo)}–${Math.round(s.hi)}%`))),
             h('div', null, h('span', null, 'Surplus factor'), h('b', null, pfTxt(s))),
             h('div', null, h('span', null, 'Ekspektasi / eksekusi'), h('b', { className: tn(s.exp) }, sg(s.exp))),
-            h('div', null, h('span', null, 'Rata-rata tercapai'), h('b', { className: 'pos' }, s.w ? sg(s.avgW) : '–')),
-            h('div', null, h('span', null, 'Rata-rata risiko'), h('b', { className: 'neg' }, s.l ? sg(s.avgL) : '–')),
+            h('div', null, h('span', null, 'Rata-rata target'), h('b', { className: 'pos' }, s.w ? sg(s.avgW) : '–')),
+            h('div', null, h('span', null, 'Rata-rata batas risiko'), h('b', { className: 'neg' }, s.l ? sg(s.avgL) : '–')),
             h('div', null, h('span', null, 'Total pips'), h('b', { className: tn(s.pips) }, pp(s.pips))),
             h('div', null, h('span', null, 'Pips rata-rata / eksekusi'), h('b', { className: tn(s.avgP) }, pp(s.avgP))),
-            h('div', null, h('span', null, 'Pips rata-rata tercapai'), h('b', { className: 'pos' }, s.w ? pp(s.avgWP) : '–')),
-            h('div', null, h('span', null, 'Pips rata-rata risiko'), h('b', { className: 'neg' }, s.l ? pp(s.avgLP) : '–'))),
+            h('div', null, h('span', null, 'Pips rata-rata target'), h('b', { className: 'pos' }, s.w ? pp(s.avgWP) : '–')),
+            h('div', null, h('span', null, 'Pips rata-rata batas risiko'), h('b', { className: 'neg' }, s.l ? pp(s.avgLP) : '–'))),
         id !== 'none' && h('div', { className: 'ep-smp' }, h('div', { className: 'lb' }, h('span', null, `Sampel menuju ${EP_SAMPLE_SOP} posisi (SOP)`), h('b', null, `${s.n}/${EP_SAMPLE_SOP}`)), h('div', { className: 'pb' }, h('i', { style: { width: Math.min(100, s.n / EP_SAMPLE_SOP * 100) + '%' } }))),
         sesRows(id).length > 0 && h('div', { className: 'ep-ses' }, h('div', { className: 'ep-sl' }, 'Per sesi'),
             sesRows(id).map(x => h('div', { key: x.n, className: 'r' }, h('b', null, x.n), h('span', null, `${x.st.n} posisi · ${Math.round(x.st.wr)}% Rasio Target`), h('em', { className: tn(x.st.net) }, sg(x.st.net))))));
