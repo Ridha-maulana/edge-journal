@@ -493,3 +493,7 @@ html[data-mode="light"] .ep-mx .stk i.rv-ring{box-shadow:inset 0 0 0 2px #111}
 .tp6.tp7 .t7-lg li b{font-size:max(9px,calc(var(--u)*31))}
 
 .trade-detail>div:not(.screenshot-strip) b.td-res.lg{font-size:8.5px}
+
+/* v5.14.2: saat splash tampil, menu bawah ikut tersembunyi lalu muncul bersama halaman utama (tidak lagi muncul lebih dulu di atas splash) */
+html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
+.bottom-nav{transition:transform .22s ease,opacity .4s ease!important}

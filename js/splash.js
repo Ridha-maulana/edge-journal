@@ -1,5 +1,7 @@
 /* Splash / layar pembuka: tampil seketika dan memudar setelah aplikasi siap */
 /* Splash: tampil sekarang juga, tampil minimal ~1 detik agar animasi selesai, lalu memudar halus. */
+/* v5.14.2: menu bawah disembunyikan selama splash (kelasnya dilepas bersamaan dengan splash memudar) */
+try{document.documentElement.classList.add('ej-boot');setTimeout(function(){document.documentElement.classList.remove('ej-boot');},9000);}catch(e){}
 window.__splashStart=(window.performance&&performance.now)?performance.now():0;
 window.__splashMin=1350;
 (function(){var m=document.querySelector('#splash .sp-mark');if(m)m.addEventListener('animationstart',function(){if(window.__splashAnimStart==null)window.__splashAnimStart=performance.now();},{once:true});})();
@@ -31,5 +33,6 @@ window.__hideSplash=function(){
   var sp=document.getElementById('splash');
   if(!sp||sp.__going)return; sp.__going=true;
   sp.classList.add('sp-out');
+  try{document.documentElement.classList.remove('ej-boot');}catch(e){}
   setTimeout(function(){if(sp&&sp.parentNode)sp.parentNode.removeChild(sp);},520);
 };
