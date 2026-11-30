@@ -13,7 +13,7 @@ const EP_DIMS = ['Tahun', 'Bulan', 'Minggu', 'Hari', 'Sesi'];
 const EP_DIM_SUB = { Tahun: 'Tiap tahun yang ada eksekusi', Bulan: 'Tiap bulan yang ada eksekusi', Minggu: 'Minggu ke-1 sampai ke-5 dalam bulan', Hari: 'Senin sampai Jumat (+ akhir pekan)', Sesi: 'Asia · London · New York' };
 const EP_SAMPLE_MIN = 30, EP_SAMPLE_SOP = 100;
 const EP_OUT = ['win', 'loss', 'be'], EP_OUT_STACK = ['win', 'be', 'loss'];
-const EP_OUT_NAME = { win: 'Tercapai', loss: 'Risiko', be: 'BE' };
+const EP_OUT_NAME = { win: 'Target', loss: 'Batas Risiko', be: 'Impas' };
 const EP_OUT_COL = { win: '#22b573', loss: '#ef6b7b', be: '#6b7280' };
 /* Keterangan kode (v5.13.8): kotak yang diketuk dikelompokkan per kolom (sesi / hari / ...). Satu kolom = satu judul, isi baris semua kotak di kolom itu. */
 function epGroup(sels, rowIds) {
@@ -161,7 +161,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const matrix = h('div', { className: 'ep-mxw' + (vis === 5 ? ' w5' : '') },
         h('div', { className: 'ep-mxl' },
             h('div', { className: 'hd' }),
-            rowIds.map(id => h('div', { key: id, className: 'zl' }, h('i', { style: { background: rowCol(id) } }), rowName(id))),
+            rowIds.map(id => h('div', { key: id, className: 'zl' + (pos ? ' po' : '') }, h('i', { style: { background: rowCol(id) } }), rowName(id))),
             h('div', { className: 'tl' }, 'Total')),
         h('div', { className: 'ep-scrw' },
             h('div', { className: 'ep-scr', ref: scrRef, onScroll },
@@ -231,7 +231,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             h('div', { className: 'ep-sl' }, pos ? `Hasil × ${dimLow} (posisi · persen · ${eppV ? 'pips' : 'P&L'})` : `Zona × ${dimLow} (posisi · rasio target · ${eppV ? 'pips' : 'P&L'})`),
             matrix, sbar,
             h('div', { className: 'ep-legend' }, h('span', null, h('i', { style: { background: 'rgba(34,181,115,.55)' } }), 'Surplus'), h('span', null, h('i', { style: { background: 'rgba(239,107,123,.55)' } }), 'Defisit'), h('span', null, 'Makin pekat = makin besar')),
-            h('div', { className: 'ep-sl', style: { marginTop: 16 } }, pos ? `Perbandingan tercapai dan risiko per ${dimLow}` : `Cara yang paling sering dipakai per ${dimLow}`),
+            h('div', { className: 'ep-sl', style: { marginTop: 16 } }, pos ? `Perbandingan target & batas risiko per ${dimLow}` : `Cara yang paling sering dipakai per ${dimLow}`),
             hintEl,
             mix,
             h('div', { className: 'ep-legend' }, stackIds.map(id => h('span', { key: id }, h('i', { style: { background: rowCol(id) } }), rowName(id)))),
@@ -239,7 +239,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
             nSel > 0 && legendSel(),
             !pos && nSel > 0 && h('div', { className: 'ep-legend' }, h('span', null, 'H1 Jam 1 (alarm utama)'), h('span', null, 'H2 +1 Jam (opsi)')),
             h('p', { className: 'pe-note' }, pos
-                ? 'Setiap posisi closed masuk satu hasil: Tercapai (untung), Risiko (rugi) atau BE (impas). Hasil dihitung dari P&L bersih, sudah dikurangi fee dan swap. Persen dihitung dari semua posisi pada kolom itu.'
+                ? 'Setiap posisi closed masuk satu hasil: Target (untung), Batas Risiko (rugi) atau Impas (hasil tepat 0). Hasil dihitung dari P&L bersih, sudah dikurangi fee dan swap. Persen dihitung dari semua posisi pada kolom itu.'
                 : 'Setiap posisi closed punya satu zona dan satu kode entry (H1 atau H2). Persen dihitung dari semua posisi pada kolom itu.'));
 
     /* ======= tab Ringkasan ======= */
@@ -312,12 +312,12 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const wins = recs.filter(r => r.pnl > 0), losses = recs.filter(r => r.pnl < 0), bes = recs.filter(r => r.pnl === 0);
     const ST = epStat(recs), ratio = ST.avgL < 0 ? ST.avgW / -ST.avgL : 0;
     const zoneCount = rs => EP_ZIDS.map(id => ({ id, n: rs.filter(r => r.z === id).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
-    const topZone = rs => { const z = zoneCount(rs)[0]; return z ? h(React.Fragment, null, h('b', null, zInfo(z.id).name), ` (${z.n} dari ${rs.length} ${rs === wins ? 'tercapai' : 'risiko'})`) : null; };
+    const topZone = rs => { const z = zoneCount(rs)[0]; return z ? h(React.Fragment, null, h('b', null, zInfo(z.id).name), ` (${z.n} dari ${rs.length} ${rs === wins ? 'target' : 'batas risiko'})`) : null; };
     const pIns = h('div', { className: 'ep-ins' },
-        ST.w > 0 && ST.l > 0 && h('div', { className: 'ep-in ' + (ratio >= 1 ? 'p' : 'n') }, h('i'), h('div', null, 'Rata-rata tercapai ', h('b', null, sg(ST.avgW)), ' vs rata-rata risiko ', h('b', null, sg(ST.avgL)), ' · rasio ', h('b', null, `${ratio.toFixed(2)} : 1`))),
-        topZone(wins) && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Tercapai terbanyak datang dari ', topZone(wins))),
-        topZone(losses) && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Risiko terbanyak datang dari ', topZone(losses))),
-        recs.length > 0 && h('div', { className: 'ep-in i' }, h('i'), h('div', null, 'Rata-rata tercapai ', h('b', { className: 'pos' }, pp(ST.avgWP)), ' vs risiko ', h('b', { className: 'neg' }, pp(ST.avgLP)), ` · total ${pp(ST.pips)}`)));
+        ST.w > 0 && ST.l > 0 && h('div', { className: 'ep-in ' + (ratio >= 1 ? 'p' : 'n') }, h('i'), h('div', null, 'Rata-rata target ', h('b', null, sg(ST.avgW)), ' vs rata-rata batas risiko ', h('b', null, sg(ST.avgL)), ' · rasio ', h('b', null, `${ratio.toFixed(2)} : 1`))),
+        topZone(wins) && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Target terbanyak datang dari ', topZone(wins))),
+        topZone(losses) && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Batas Risiko terbanyak datang dari ', topZone(losses))),
+        recs.length > 0 && h('div', { className: 'ep-in i' }, h('i'), h('div', null, 'Rata-rata target ', h('b', { className: 'pos' }, pp(ST.avgWP)), ' vs batas risiko ', h('b', { className: 'neg' }, pp(ST.avgLP)), ` · total ${pp(ST.pips)}`)));
     const pMax = Math.max(1, isP ? Math.abs(ST.pips) : 0, isP ? Math.abs(wins.reduce((a, r) => a + r.pips, 0)) : ST.gp, isP ? Math.abs(losses.reduce((a, r) => a + r.pips, 0)) : ST.gl);
     const pBar = (nm, val, color, mu) => {
         const w = Math.abs(val) / pMax * 48, ps = val >= 0;
@@ -340,9 +340,9 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
                 h('div', null, h('span', null, 'Porsi dari semua'), h('b', null, `${Math.round(rs.length / total.n * 100)}%`)),
                 h('div', null, h('span', null, win ? 'Surplus' : 'Defisit'), h('b', { className: cl }, sg(s.net))),
                 h('div', null, h('span', null, 'Rata-rata'), h('b', { className: cl }, sg(win ? s.avgW : s.avgL))),
-                h('div', null, h('span', null, win ? 'Tercapai terbesar' : 'Risiko terbesar'), h('b', { className: cl }, sg(big))),
+                h('div', null, h('span', null, win ? 'Target terbesar' : 'Batas Risiko terbesar'), h('b', { className: cl }, sg(big))),
                 h('div', null, h('span', null, 'Hari tersering'), h('b', null, dayTop(rs))),
-                h('div', null, h('span', null, win ? 'Total pips tercapai' : 'Total pips risiko'), h('b', { className: cl }, pp(s.pips))),
+                h('div', null, h('span', null, win ? 'Total pips target' : 'Total pips batas risiko'), h('b', { className: cl }, pp(s.pips))),
                 h('div', null, h('span', null, 'Pips rata-rata'), h('b', { className: cl }, pp(s.avgP)))),
             (zc.length > 0 || nz > 0) && h('div', { className: 'ep-ses' }, h('div', { className: 'ep-sl' }, 'Berasal dari zona'),
                 zc.map(x => h('div', { key: x.id, className: 'r' }, h('b', null, EP_SHORT[x.id]), h('span', null, `${x.n} posisi · ${Math.round(x.n / rs.length * 100)}%`), h('em', { style: { color: EP_COL[x.id] } }, '●'))),
@@ -365,7 +365,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
                 clk && h('span', { className: 'chev' + (open ? ' up' : '') }, h(Icon, { name: 'ChevronDown', size: 16 }))),
             h('div', { className: 'ep-meta' },
                 h('span', null, h('b', null, rs.length), ' posisi'),
-                be ? (!empty && h('span', null, 'impas, tidak surplus dan tidak defisit')) : !empty && h(React.Fragment, null,
+                be ? (!empty && h('span', null, 'hasil tepat 0, tidak surplus dan tidak defisit')) : !empty && h(React.Fragment, null,
                     h('span', null, 'rata-rata ', h('b', { className: tn(s.net) }, sg(win ? s.avgW : s.avgL))),
                     h('span', null, 'terbesar ', h('b', { className: tn(s.net) }, sg(big))),
                     h('span', null, h('b', { className: tn(s.pips) }, pp(s.pips))))),
@@ -375,9 +375,9 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const pSumTab = h(React.Fragment, null,
         pIns,
         h('div', { className: 'ep-sh' }, h('div', { className: 'ep-sl' }, 'Surplus vs total risiko'), mtog), pContrib,
-        h('div', { className: 'ep-sl', style: { marginTop: 4 } }, 'Detail · ketuk Tercapai atau Risiko untuk membuka'),
+        h('div', { className: 'ep-sl', style: { marginTop: 4 } }, 'Detail · ketuk Target atau Batas Risiko untuk membuka'),
         h('div', { className: 'ep-zl' }, pCard('win', wins), pCard('loss', losses), pCard('be', bes)),
-        h('p', { className: 'pe-note' }, 'BE = posisi impas (hasil tepat 0). Persen dihitung dari semua posisi closed. Posisi open tidak dihitung.'));
+        h('p', { className: 'pe-note' }, 'Impas = posisi dengan hasil tepat 0. Persen dihitung dari semua posisi closed. Posisi open tidak dihitung.'));
 
     /* ======= tab bar: tab pertama = pilihan waktu (menu turun langsung di bawahnya) ======= */
     const onTime = () => { if (tab !== 'time') { setTab('time'); setMenu(false); } else setMenu(m => !m); };
@@ -405,7 +405,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
 
 /* ===== Kartu gabungan (v5.12.0): judul = pilihan mode (menu turun) ===== */
 const HUB_OPT = [
-    ['posisi', 'Performa Posisi', 'Menurut hasil: Tercapai, Risiko, BE', 'Trophy'],
+    ['posisi', 'Performa Posisi', 'Menurut hasil: Target, Batas Risiko, Impas', 'Trophy'],
     ['entri', 'Performa Entri', 'Menurut zona & kode entry', 'Target', 'Menurut hasil & waktu'],
     ['close', 'Performa Close', 'Kode TP, SL & pelanggaran SOP', 'ClipboardCheck'],
     ['bulan', 'Performa Bulanan', 'Bulan, minggu, hari, sesi', 'CalendarDays'],
