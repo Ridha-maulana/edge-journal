@@ -513,3 +513,8 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 /* v5.14.3: judul bagian di Performa Posisi/Entri/Close lebih besar dari keterangan di bawahnya */
 .ep-sl{text-transform:none;letter-spacing:0;font-size:13px;font-weight:800;color:var(--c0);margin:20px 0 4px}
 .ep-sl + .rv-hint{font-size:11.5px;font-weight:400;color:var(--c122);margin:0 0 12px;line-height:1.35}
+/* v5.14.4: label zona "Zona Pembalikan" tidak menempel ke kotak matriks */
+.ep-mxl{width:94px}
+.ep-mxl .zl{font-size:12px;overflow-wrap:anywhere}
+.ep-mxw.w5 .ep-mxl{width:70px}
+.ep-mxw.w5 .ep-mxl .zl{font-size:10.5px}

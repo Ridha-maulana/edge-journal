@@ -37,7 +37,7 @@ function ZoneSelect({ value, onChange, error }) {
                     React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "zs-dot " + z.tone }), React.createElement("span", { className: "zs-nm" }, z.name + (z.note ? ' \u00B7 ' + z.note : '')), React.createElement("em", { className: "zs-chip " + z.tone }, z.range)),
                     React.createElement("i", null))))), document.body));
 }
-/* Kode entry SOP (v5.13.5): 8 kode ENTRY-FT/RET/LANJ/TER-H1/H2 dari katalog ENC. Dipakai di form Tambah trade */
+/* Kode entry SOP (v5.13.5): 10 kode ENTRY-FT/RET/LANJ/TER/EXT0-H1/H2 dari katalog ENC. Dipakai di form Tambah trade */
 function EntrySelect({ value, onChange, error }) {
     const [open, setOpen] = useState(false);
     useBackLayer(open, () => setOpen(false));
@@ -55,7 +55,7 @@ function EntrySelect({ value, onChange, error }) {
             React.createElement("div", { className: "tsel-sheet", role: "listbox" },
                 React.createElement("div", { className: "tsel-title" }, "Kode entry \u00B7 Metode Satu Warna"),
                 E.GROUPS.map(g => React.createElement(React.Fragment, { key: g.id },
-                    React.createElement("div", { className: "rv-gl" }, g.name + ' \u00B7 ' + g.range + (g.id === 'jenuh' ? ' (pasca-reset)' : '')),
+                    React.createElement("div", { className: "rv-gl" }, g.name + ' \u00B7 ' + g.range + (g.id === 'jenuh' || g.id === 'balik' ? ' (pelanggaran SOP)' : '')),
                     g.items.map(opt))))), document.body));
 }
 /* Review posisi (v5.13.3): pilih jenis TP / SL / ERR lalu kode dari katalog (RVC). Dipakai di Tambah trade (Sudah ditutup), Edit trade dan Tutup posisi */

@@ -1,14 +1,14 @@
 /* Performa per entri / posisi (v5.11.7): hasil trading dikelompokkan menurut zona entry Metode
-   (Retest / Follow Trend / Lanjutan / Ekstensi Jenuh). v5.13.5: ketuk kotak matriks (boleh beberapa) -> rincian 8 kode ENTRY-xx-H1/H2 muncul di Keterangan kode. Dua tab:
+   (Retest / Follow Trend / Lanjutan / Zona Jenuh / Zona Pembalikan). v5.13.5: ketuk kotak matriks (boleh beberapa) -> rincian 10 kode ENTRY-xx-H1/H2 muncul di Keterangan kode. Dua tab:
    - Per waktu : matriks zona × (Sesi | Hari | Minggu | Bulan | Tahun), 3 kolom kalau isinya <= 3, 5 kolom (bisa digeser) kalau lebih (v5.12.1)
    Judul kartu bisa dipilih: "Performa per entri" (baris = zona) atau "Performa per posisi" (baris = Target / Batas Risiko / Impas).
    - Ringkasan : penyumbang profit / penggerus, kontribusi P&L, kartu zona + detail (Wilson 95%, PF, ekspektasi) */
 "use strict";
 const EP_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const EP_DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sab–Min'];
-const EP_ZIDS = ['retest', 'follow', 'lanjut', 'jenuh'];
-const EP_SHORT = { retest: 'Retest', follow: 'Follow Trend', lanjut: 'Lanjutan', jenuh: 'Ekstensi Jenuh', none: 'Belum ada zona' };
-const EP_COL = { retest: '#f0b429', follow: '#0f8f55', lanjut: '#4be0a8', jenuh: '#ef6b7b', none: '#6b7280' };
+const EP_ZIDS = ['retest', 'follow', 'lanjut', 'jenuh', 'balik'];
+const EP_SHORT = { retest: 'Retest', follow: 'Follow Trend', lanjut: 'Lanjutan', jenuh: 'Zona Jenuh', balik: 'Zona Pembalikan', none: 'Belum ada zona' };
+const EP_COL = { retest: '#f0b429', follow: '#0f8f55', lanjut: '#4be0a8', jenuh: '#ef6b7b', balik: '#f97316', none: '#6b7280' };
 const EP_DIMS = ['Tahun', 'Bulan', 'Minggu', 'Hari', 'Sesi'];
 const EP_DIM_SUB = { Tahun: 'Tiap tahun yang ada eksekusi', Bulan: 'Tiap bulan yang ada eksekusi', Minggu: 'Minggu ke-1 sampai ke-5 dalam bulan', Hari: 'Senin sampai Jumat (+ akhir pekan)', Sesi: 'Asia · London · New York' };
 const EP_SAMPLE_MIN = 30, EP_SAMPLE_SOP = 100;
@@ -250,7 +250,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const bad = used.filter(z => z.st.net < 0).sort((a, b) => a.st.net - b.st.net);
     const topP = used.filter(z => z.st.pips > 0).sort((a, b) => b.st.pips - a.st.pips)[0];
     const share = top && total.net > 0 ? Math.round(top.st.net / total.net * 100) : null;
-    const badTxt = z => h(React.Fragment, { key: z.id }, h('b', null, zInfo(z.id).name), ' ', h('b', { className: 'neg' }, sg(z.st.net)), z.id === 'jenuh' ? ` (${z.st.n} entry di zona dilarang)` : '');
+    const badTxt = z => h(React.Fragment, { key: z.id }, h('b', null, zInfo(z.id).name), ' ', h('b', { className: 'neg' }, sg(z.st.net)), z.id === 'jenuh' || z.id === 'balik' ? ` (${z.st.n} entry di zona dilarang)` : '');
     const insights = h('div', { className: 'ep-ins' },
         top && h('div', { className: 'ep-in p' }, h('i'), h('div', null, 'Sumber Surplus: ', h('b', null, zInfo(top.id).name), ' ', h('b', { className: 'pos' }, sg(top.st.net)), share != null && share <= 100 ? ` · ${share}% dari total P&L` : '')),
         bad.length > 0 && h('div', { className: 'ep-in n' }, h('i'), h('div', null, 'Beban Utama: ', bad.slice(0, 2).map((z, i) => h(React.Fragment, { key: z.id }, i ? ' dan ' : '', badTxt(z))))),
