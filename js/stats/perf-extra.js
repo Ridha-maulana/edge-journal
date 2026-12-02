@@ -101,49 +101,18 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     const coff = (new Date(cy, cm, 1).getDay() + 6) % 7;
     const cinfo = trades.reduce((a, t) => { const k = dateOnly(t.date); const x = (a[k] || (a[k] = { pnl: 0, n: 0 })); x.pnl += t.status === 'closed' ? (Number(t.pnl) || 0) : 0; x.n += 1; return a; }, {});
     const cmPnl = Object.keys(cinfo).filter(k => k.startsWith(`${cy}-${String(cm + 1).padStart(2, '0')}`)).reduce((a, k) => a + cinfo[k].pnl, 0);
-    const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-    const mMap = {};
-    sorted.forEach(t => { const m = wib(t.date).month; mMap[m] = (mMap[m] || 0) + (Number(t.pnl) || 0); });
-    const mKeys = Object.keys(mMap);
-    const mWin = mKeys.filter(k => mMap[k] > 0).length;
-    const dWin = dayKeys.filter(k => dayMap[k] > 0).length;
-    const dnaOK = sorted.length >= 3;
-    const dnaDD = ddChain(account, filtered);
-    const rf = maxDd ? total / maxDd : (total > 0 ? 3 : 0);
-    const rsA = sorted.map(t => { const r = riskFor(t.entry, t.sl, t.lots, t.symbol); return r ? (Number(t.pnl) || 0) / r : null; }).filter(v => v !== null);
-    const avgLossAbs = losses.length ? gL / losses.length : 0;
-    const expR = rsA.length ? rsA.reduce((a, b) => a + b, 0) / rsA.length : (avgLossAbs && sorted.length ? (total / sorted.length) / avgLossAbs : 0);
-    const slPct = sorted.length ? sorted.filter(t => t.sl !== null && t.sl !== undefined && t.sl !== '').length / sorted.length * 100 : 0;
-    const lotsA = sorted.map(t => Number(t.lots) || 0);
-    const meanL = lotsA.length ? lotsA.reduce((a, b) => a + b, 0) / lotsA.length : 0;
-    const cvL = meanL ? Math.sqrt(lotsA.reduce((a, b) => a + (b - meanL) ** 2, 0) / lotsA.length) / meanL : 0;
-    let mart = 0, streak = 0, maxStreak = 0;
-    sorted.forEach((t, i) => { if (i > 0 && sorted[i - 1].pnl < 0 && (Number(t.lots) || 0) > (Number(sorted[i - 1].lots) || 0) * 1.5)
-        mart++; if (t.pnl < 0) {
-        streak++;
-        maxStreak = Math.max(maxStreak, streak);
-    }
-    else
-        streak = 0; });
-    const martFlag = mart >= 2;
-    const sKons = Math.round((mKeys.length ? mWin / mKeys.length * 100 : 0) * .5 + (dayKeys.length ? dWin / dayKeys.length * 100 : 0) * .5);
-    const sProf = Math.round(clamp(((pf === Infinity ? 3 : pf) - .5) / 2) * 100 * .6 + clamp((expR + .2) / .8) * 100 * .4);
-    const sRisk = Math.round(clamp(1 - dnaDD / 30) * 100 * .6 + clamp(rf / 3) * 100 * .4);
-    const sDisc = Math.round(slPct * .5 + clamp(1 - cvL) * 100 * .3 + (martFlag ? 0 : 100) * .2);
-    const sRes = Math.round(clamp(1 - (Math.max(maxStreak, 1) - 1) / 9) * 100 * .6 + clamp(rf / 3) * 100 * .4);
-    const band = v => v >= 75 ? 0 : v >= 50 ? 1 : 2;
-    const BL = [['Kuat', 'pos'], ['Cukup', 'mid'], ['Perlu perbaikan', 'neg']];
-    const dims = [
-        { name: 'Konsistensi', short: 'Konsistensi', score: sKons, meta: `${mWin}/${mKeys.length} bulan surplus · ${dayKeys.length ? Math.round(dWin / dayKeys.length * 100) : 0}% hari surplus`, desc: 'Seberapa teratur surplus datang — dihitung dari persentase bulan dan hari yang berakhir surplus.', tip: ['Konsistensi bagus — surplus datang secara teratur. Pertahankan target harian yang realistis dan jangan memaksa eksekusi di hari yang sudah surplus.', 'Kejar keteraturan, bukan jackpot. Tetapkan target harian yang realistis dan berhenti setelah tercapai; satu hari defisit besar bisa menghapus akumulasi berhari-hari.', 'Hasil masih naik-turun. Kejar keteraturan, bukan jackpot; fokus pada setup berkualitas dan batasi jumlah eksekusi per hari.'][band(sKons)] },
-        { name: 'Efisiensi', short: 'Surplus', score: sProf, meta: `Surplus Factor ${pf === Infinity ? '∞' : pf.toFixed(2)} · ekspektasi ${expR > 0 ? '+' : ''}${expR.toFixed(2)}R/eksekusi`, desc: 'Kualitas cuan — dari Surplus Factor (total surplus ÷ total defisit) dan ekspektasi rata-rata per eksekusi.', tip: ['Surplus Factor sehat. Jaga disiplin rasio risk:reward dan jangan menahan posisi defisit melewati batas.', 'Surplus Factor cukup. Tingkatkan rasio risk:reward (minimal 1:1.5) dan potong posisi defisit lebih cepat.', 'Surplus Factor rendah — defisit lebih besar dari surplus. Perbaiki rasio risk:reward dan evaluasi setup yang paling sering gagal.'][band(sProf)] },
-        { name: 'Manajemen Risiko', short: 'Risiko', score: sRisk, meta: `Max drawdown ${dnaDD.toFixed(1)}% · recovery ${rf.toFixed(1)}×`, desc: 'Ketahanan modal — dari max drawdown (penurunan terdalam) dan recovery factor (surplus ÷ drawdown).', tip: ['Drawdown terkendali. Pertahankan risiko kecil per eksekusi agar kurva ekuitas tetap halus.', 'Drawdown mulai terasa. Turunkan risiko per eksekusi ke 1–2% modal agar modal tak cepat tergerus.', `Drawdown ${dnaDD.toFixed(1)}% tergolong dalam. Kecilkan risiko per eksekusi ke 1–2% modal saja agar kurva ekuitas lebih halus dan modal tak cepat tergerus saat rentetan defisit.`][band(sRisk)] },
-        { name: 'Disiplin', short: 'Disiplin', score: sDisc, meta: `Lot ${cvL < .25 ? 'Stabil' : 'Agresif'} · SL dipakai di ${slPct.toFixed(0)}% eksekusi${martFlag ? ' · terdeteksi martingale' : ''}`, desc: 'Kepatuhan pada aturan — dari kestabilan ukuran lot dan pemakaian Stop Loss.', tip: [slPct < 80 ? `Hanya ${slPct.toFixed(0)}% eksekusi memakai Stop Loss — ini titik lemah terbesar. Pasang SL di SETIAP posisi supaya satu eksekusi tak pernah bisa menghabiskan akun.` : '', martFlag ? 'Hentikan pula kebiasaan menaikkan lot setelah defisit (martingale); tetapkan lot yang tetap.' : (cvL >= .25 ? 'Ukuran lot masih berubah-ubah; tetapkan lot yang tetap.' : '')].filter(Boolean).join(' ') || 'Disiplin sudah baik — pertahankan lot yang stabil dan SL di setiap posisi.' },
-        { name: 'Ketahanan', short: 'Ketahanan', score: sRes, meta: `Defisit beruntun maks ${maxStreak}× · recovery ${rf.toFixed(1)}×`, desc: 'Kemampuan bangkit dari tekanan — dari rentetan defisit beruntun terpanjang dan recovery factor.', tip: ['Sangat tahan banting. Rentetan defisit pendek dan cepat pulih — pertahankan dengan SL dan risiko per eksekusi yang kecil.', 'Cukup tahan banting. Rentetan defisit terkendali — jaga agar tetap begitu dengan SL dan risiko per eksekusi yang kecil.', `Rentetan defisit sampai ${maxStreak}× terlalu panjang. Berhenti sejenak setelah 3 defisit beruntun dan kecilkan lot sampai performa pulih.`][band(sRes)] }
+    /* Trader DNA v5.14.5: murni kepatuhan SOP, semua posisi closed dihitung (lib/dna.js) */
+    const R = mode === 'dna' ? DNA.calc(filtered) : null;
+    const DNA_BAND = v => v >= 85 ? ['Kuat', 'pos'] : v >= 75 ? ['Cukup', 'mid'] : ['Perlu perbaikan', 'neg'];
+    const dnaDims = !R ? [] : [
+        { k: 'disiplin', name: 'Disiplin', w: '30%', score: R.dim.disiplin.score, meta: `${R.dim.disiplin.viol} dari ${R.N} posisi melanggar`, desc: 'Bodi H1 satu warna (atau memakai Opsi +1 Jam) dan posisi ditutup oleh SL / TP, bukan exit manual.', src: 'Warna dari kode ERR-NOCOLOR. Exit dibaca otomatis dari cara exit: kena TP atau SL = patuh, BE atau Manual = exit manual.', tip: 'Biarkan posisi berjalan sampai TP atau SL. Saat candle jam 1 beda warna, pakai Opsi +1 Jam, jangan paksa entry.' },
+        { k: 'risiko', name: 'Manajemen Risiko', w: '30%', score: R.dim.risiko.score, meta: `${R.dim.risiko.viol} dari ${R.N} posisi melanggar`, desc: 'Lot 0.01, maksimal 1 posisi per sesi dan 3 per hari, SL dan TP selalu terpasang, jarak target tidak mepet.', src: 'Lot, jumlah posisi per sesi dan per hari, serta SL/TP dibaca otomatis. ERR-MEPET dan ERR-OVERTRADE dari kode review.', tip: 'Jaga batas risiko baku. Hindari entry saat jarak target mepet (< 150 pips) dan jangan tambah posisi di sesi yang sama.' },
+        { k: 'ketahanan', name: 'Ketahanan Zona', w: '25%', score: R.dim.ketahanan.score, meta: `${R.count.Z || 0} entry di zona terlarang dari ${R.N} posisi`, desc: 'Menahan diri dari Zona Pembalikan (< 0.0%) dan Zona Jenuh (> 161.8%).', src: 'Dari kode entry (EXT0 / TER), zona posisi, dan kode review ERR-EXT0, ERR-FORBIDDEN, TP/SL-EXT0, TP/SL-TER.', tip: 'Bekukan analisa di zona terlarang sampai S&R baru terbentuk utuh atau reset candle ekstrem terpenuhi.' },
+        { k: 'konsistensi', name: 'Konsistensi', w: '15%', score: R.dim.konsistensi.score, meta: `${R.dim.konsistensi.sesOK}/${R.dim.konsistensi.sesN} sesi bersih \u00B7 ${R.dim.konsistensi.dayOK}/${R.dim.konsistensi.dayN} hari bersih \u00B7 tren ${Math.round(R.dim.konsistensi.ewma)}%`, desc: 'Keteraturan patuh SOP di setiap sesi dan hari, dengan bobot lebih besar pada posisi terbaru.', src: 'Satu pelanggaran membuat sesi dan harinya tidak bersih. Tren terkini memakai EWMA.', tip: 'Evaluasi sesi yang paling sering memicu deviasi dan jaga agar tidak ada pelanggaran yang lolos.' }
     ];
-    const overall = Math.round(dims.reduce((a, d) => a + d.score, 0) / 5);
-    const grade = overall >= 85 ? 'A' : overall >= 70 ? 'B' : overall >= 55 ? 'C' : overall >= 40 ? 'D' : 'E';
-    const strong = dims.reduce((a, b) => b.score > a.score ? b : a), weak = dims.reduce((a, b) => b.score < a.score ? b : a);
-    const RC = 95, rp = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [130 + Math.cos(a) * RC * v / 100, 130 + Math.sin(a) * RC * v / 100]; };
+    const dnaOK = !!R && R.N > 0;
+    const strong = dnaDims.reduce((a, b) => b.score > a.score ? b : a, dnaDims[0] || {}), weak = dnaDims.reduce((a, b) => b.score < a.score ? b : a, dnaDims[0] || {});
+    const RC = 95, rp = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 4; return [130 + Math.cos(a) * RC * v / 100, 130 + Math.sin(a) * RC * v / 100]; };
     const bar = (w, pos) => React.createElement("div", { className: "pe-bar" },
         React.createElement("i", { style: { width: `${Math.max(2, w)}%`, background: pos ? EJC("#34d399") : EJC("#ff6b81") } }));
     const calInner = () => React.createElement(React.Fragment, null,
@@ -273,56 +242,69 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     fm(h.amount))); })));
         })(),
         React.createElement("div", { className: "dna-title" },
-            React.createElement("small", { className: "pe-sub2" }, "Rapor karakter trading berbasis data")),
-        React.createElement("div", { className: "pe-card dna" },
-            React.createElement("div", { className: "pe-head" },
-                React.createElement("h3", { className: "dna-sh" },
-                    React.createElement(Activity, { size: 18 }),
-                    " Skor Keseluruhan"),
-                dnaOK && React.createElement("span", { className: `dna-grade g${grade}` },
-                    "Grade ",
-                    grade,
-                    " \u00B7 ",
-                    overall)),
-            !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Butuh minimal 3 eksekusi closed pada periode ini untuk membaca karakter trading.") : React.createElement(React.Fragment, null,
+            React.createElement("small", { className: "pe-sub2" }, "Rapor kepatuhan SOP Metode Satu Warna H1")),
+        R && !dnaOK && React.createElement("div", { className: "pe-card dna" },
+            React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, React.createElement(Activity, { size: 18 }), " Skor Keseluruhan")),
+            React.createElement("p", { className: "pe-empty" }, "Belum ada posisi closed pada periode ini. Skor muncul begitu ada satu posisi yang sudah ditutup.")),
+        dnaOK && React.createElement(React.Fragment, null,
+            React.createElement("div", { className: "pe-card dna" },
+                React.createElement("div", { className: "pe-head" },
+                    React.createElement("h3", { className: "dna-sh" }, React.createElement(Activity, { size: 18 }), " Skor Keseluruhan"),
+                    React.createElement("span", { className: `dna-grade g${R.grade}` }, "Grade ", R.grade, " · ", Math.round(R.overall))),
+                React.createElement("div", { className: "dna-pred" }, React.createElement("b", null, DNA.GRADE[R.grade][0]), React.createElement("span", null, DNA.GRADE[R.grade][1])),
                 React.createElement("div", { className: "dna-top" },
-                    React.createElement("svg", { viewBox: "-40 0 340 260", className: "dna-radar" },
-                        [25, 50, 75, 100].map(l => React.createElement("polygon", { key: l, points: dims.map((_, i) => rp(i, l).join(',')).join(' '), fill: "none", stroke: EJC("#233252"), strokeWidth: "1" })),
-                        dims.map((_, i) => { const p = rp(i, 100); return React.createElement("line", { key: i, x1: "130", y1: "130", x2: p[0], y2: p[1], stroke: EJC("#233252"), strokeWidth: "1" }); }),
-                        React.createElement("polygon", { points: dims.map((d, i) => rp(i, d.score).join(',')).join(' '), fill: EJC("#7c5cff"), fillOpacity: ".28", stroke: EJC("#9b82ff"), strokeWidth: "2.5" }),
-                        dims.map((d, i) => { const p = rp(i, 122); return React.createElement("text", { key: d.name, x: p[0], y: p[1] + 4, textAnchor: "middle", fontSize: "11", fill: EJC("#9aa7c5") }, d.short); })),
-                    React.createElement("div", { className: "dna-bars" }, dims.map(d => React.createElement("div", { key: d.name },
+                    React.createElement("svg", { viewBox: "-40 0 340 260", className: "dna-radar", role: "img", "aria-label": `Radar DNA, skor ${Math.round(R.overall)}` },
+                        [25, 50, 75, 100].map(l => React.createElement("polygon", { key: l, points: dnaDims.map((_, i) => rp(i, l).join(',')).join(' '), fill: "none", stroke: EJC("#233252"), strokeWidth: "1" })),
+                        dnaDims.map((_, i) => { const q = rp(i, 100); return React.createElement("line", { key: i, x1: "130", y1: "130", x2: q[0], y2: q[1], stroke: EJC("#233252"), strokeWidth: "1" }); }),
+                        React.createElement("polygon", { points: dnaDims.map((d, i) => rp(i, d.score).join(',')).join(' '), fill: EJC("#7c5cff"), fillOpacity: ".28", stroke: EJC("#9b82ff"), strokeWidth: "2.5" }),
+                        dnaDims.map((d, i) => { const q = rp(i, 122); return React.createElement("text", { key: d.k, x: q[0], y: q[1] + 4, textAnchor: "middle", fontSize: "11", fill: EJC("#9aa7c5") }, d.k === 'risiko' ? 'Risiko' : d.k === 'ketahanan' ? 'Ketahanan' : d.name); })),
+                    React.createElement("div", { className: "dna-bars" }, dnaDims.map(d => React.createElement("div", { key: d.k },
                         React.createElement("div", { className: "dna-barhead" },
-                            React.createElement("span", null, d.name),
-                            React.createElement("b", null, d.score)),
+                            React.createElement("span", null, d.name, React.createElement("em", { className: "dw" }, d.w)),
+                            React.createElement("b", null, Math.round(d.score))),
                         React.createElement("div", { className: "pe-bar" },
                             React.createElement("i", { style: { width: `${Math.max(2, d.score)}%`, background: EJC("#7c5cff") } })))))),
+                React.createElement("div", { className: "dna-chips" },
+                    [['Patuh beruntun', `${R.streak} posisi`], ['Posisi bersih', `${R.clean}/${R.N}`], ['Total pelanggaran', R.bad.length], ['Posisi dinilai', `${R.N} posisi`]].map(c => React.createElement("div", { key: c[0] }, React.createElement("small", null, c[0]), React.createElement("b", null, c[1])))),
+                R.lucky && React.createElement("div", { className: "dna-lucky" },
+                    React.createElement("b", null, "Peringatan Lucky Gambling Profit"),
+                    React.createElement("p", null, `Total surplus positif, tetapi Grade ${R.grade}. ${R.luckyN ? `${R.luckyN} posisi surplus berasal dari entry di zona terlarang.` : 'Hasil bagus belum tentu karena mengikuti SOP.'}`)),
                 React.createElement("p", { className: "dna-quick" },
                     React.createElement("b", null, "Baca cepat:"),
-                    " Terkuat di ",
-                    React.createElement("b", null, strong.name),
-                    ", paling bisa ditingkatkan di ",
-                    React.createElement("b", null, weak.name),
-                    ". Grade ",
-                    grade,
-                    " artinya skor rata-rata ",
-                    overall,
-                    "/100 dari 5 dimensi di bawah."),
-                React.createElement("button", { className: "pe-link", onClick: () => setDnaOpen(!dnaOpen) },
-                    dnaOpen ? '▾' : '▸',
-                    " Rincian skor & cara menjadi lebih baik"),
-                dnaOpen && dims.map(d => { const b = BL[band(d.score)]; return React.createElement("div", { key: d.name, className: `dna-item ${b[1]}` },
+                    " Terkuat di ", React.createElement("b", null, strong.name), ", paling lemah di ", React.createElement("b", null, weak.name),
+                    ". Semua posisi yang sudah ada dihitung, tidak perlu menunggu jumlah tertentu.")),
+            React.createElement("div", { className: "pe-card dna dna-sop" },
+                React.createElement("div", { className: "pe-head" },
+                    React.createElement("h3", { className: "dna-sh" }, "Status Di-SOP-kan"),
+                    React.createElement("span", { className: `dna-grade ${R.sop ? 'st-ok' : 'st-no'}` }, R.sop ? 'Di-SOP-kan' : 'Belum')),
+                React.createElement("p", { className: "pe-note dna-sop-note" }, "Trader dinyatakan Di-SOP-kan bila ketiga syarat terpenuhi. Semua posisi yang sudah tercatat dihitung."),
+                [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot = 0', `${R.Vl} posisi`, R.crit[2]]].map(c => React.createElement("div", { className: "crit", key: c[0] },
+                    React.createElement("svg", { className: `ck ${c[2] ? 'ok' : 'no'}`, viewBox: "0 0 20 20", "aria-hidden": "true" }, React.createElement("circle", { cx: 10, cy: 10, r: 9 }), React.createElement("path", { d: c[2] ? "M6 10.5l2.7 2.7L14 7.6" : "M7 7l6 6M13 7l-6 6" })),
+                    React.createElement("span", null, c[0]),
+                    React.createElement("b", { className: c[2] ? 'ok' : 'no' }, c[1])))),
+            React.createElement("div", { className: "pe-card dna" },
+                React.createElement("div", { className: "pe-head" },
+                    React.createElement("h3", { className: "dna-sh" }, "Rincian 4 dimensi"),
+                    React.createElement("button", { className: "pe-link dna-fold", onClick: () => setDnaOpen(!dnaOpen), "aria-expanded": dnaOpen }, dnaOpen ? 'Tutup' : 'Buka')),
+                dnaOpen && dnaDims.map(d => { const b = DNA_BAND(d.score); return React.createElement("div", { key: d.k, className: `dna-item ${b[1]}` },
                     React.createElement("div", { className: "dna-ihead" },
-                        React.createElement("strong", null, d.name),
-                        React.createElement("span", { className: `dna-badge ${b[1]}` },
-                            d.score,
-                            "/100 \u00B7 ",
-                            b[0]),
-                        React.createElement("small", { className: "dna-meta" }, d.meta)),
+                        React.createElement("strong", null, d.name, React.createElement("em", { className: "dw" }, d.w)),
+                        React.createElement("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
+                    React.createElement("small", { className: "dna-meta2" }, d.meta),
                     React.createElement("p", null, d.desc),
-                    React.createElement("p", null,
-                        React.createElement("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"),
-                        " ",
-                        d.tip)); }),
-                React.createElement("p", { className: "pe-note" }, "Skor edukatif berbasis data (surplus factor, drawdown, konsistensi, lot & SL). Bukan rekomendasi investasi."))));
+                    React.createElement("p", { className: "dna-src" }, d.src),
+                    React.createElement("p", null, React.createElement("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)); })),
+            React.createElement("div", { className: "pe-card dna" },
+                React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, `Rincian pelanggaran (${R.bad.length})`)),
+                !R.bad.length ? React.createElement("p", { className: "pe-note" }, "Tidak ada pelanggaran SOP pada periode ini.") : React.createElement(React.Fragment, null,
+                    React.createElement("p", { className: "pe-note dna-sop-note" }, "Setiap baris adalah posisi yang ikut menurunkan skor, supaya angkanya bisa dicek."),
+                    R.bad.slice().reverse().map(r => { const w = wib(r.t.date), pnl = Number(r.t.pnl) || 0; return React.createElement("div", { className: "vrow", key: r.t.id || r.i },
+                        React.createElement("div", { className: "vtop" },
+                            React.createElement("b", null, `${w.day.slice(8, 10)}/${w.day.slice(5, 7)}${String(r.t.date).length > 10 ? ' ' + String(r.t.date).slice(11, 16) : ''}`),
+                            React.createElement("span", null, `${r.t.symbol || ''} ${r.ses || 'Luar jadwal'}`.trim()),
+                            React.createElement("em", { className: pnl >= 0 ? 'up' : 'dn' }, sg(pnl))),
+                        React.createElement("div", { className: "vchips" }, Object.keys(r.F).map(k => React.createElement("i", { key: k, className: `vc v${k}` }, DNA.NAME[k])))); }))),
+            React.createElement("div", { className: "pe-card dna" },
+                React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, "Cara menghitung")),
+                React.createElement("p", { className: "dna-how" }, "Setiap pelanggaran punya bobot: zona terlarang, overtrade, lot = 1.0; warna bodi, target mepet, SL/TP tidak terpasang, exit manual = 0.6. Skor Disiplin, Risiko, dan Ketahanan = persentase kepatuhan berbobot dari ", React.createElement("b", null, "semua posisi yang ada"), ". Konsistensi = 40% sesi bersih + 30% hari bersih + 30% tren terbaru. Skor keseluruhan = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi. Grade: S ≥ 95, A ≥ 85, B ≥ 75, C ≥ 60, D di bawah 60. Jam entry tidak dinilai, karena sebagian posisi memakai pending order."))));
 }

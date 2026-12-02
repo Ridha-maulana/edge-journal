@@ -518,3 +518,19 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 .ep-mxl .zl{font-size:12px;overflow-wrap:anywhere}
 .ep-mxw.w5 .ep-mxl{width:70px}
 .ep-mxw.w5 .ep-mxl .zl{font-size:10.5px}
+
+/* ===== v5.14.5: Trader DNA berbasis kepatuhan SOP (kartu skor, status Di-SOP-kan, rincian, pelanggaran) ===== */
+.dna-pred{margin:12px 0 4px;display:grid;gap:3px}.dna-pred b{font-size:var(--fs-md);color:var(--c0)}.dna-pred span{font-size:var(--fs-xs);color:var(--c122);line-height:1.45}
+.dw{font-style:normal;font-weight:600;font-size:11px;color:var(--c122);margin-left:6px}
+.dna-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.dna-chips>div{background:var(--c123);border-radius:var(--r-md);padding:10px 12px;display:grid;gap:2px}.dna-chips small{font-size:var(--fs-xs);color:var(--c122)}.dna-chips b{font-size:var(--fs-md);color:var(--c0)}
+.dna-grade.st-no{background:rgba(255,107,129,.16);color:#ff6b81}.dna-grade.st-ok{background:rgba(52,211,153,.16);color:#34d399}
+.pe-card.dna+.pe-card.dna{margin-top:14px}
+.dna-sop-note{margin:0 0 10px}
+.crit{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(128,140,160,.18);font-size:var(--fs-sm);color:var(--c110)}.crit span{flex:1}.crit b{font-size:var(--fs-xs)}.crit b.ok{color:#34d399}.crit b.no{color:#ff6b81}
+.ck{width:20px;height:20px;flex:none}.ck circle{fill:none;stroke-width:1.6}.ck path{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ck.ok circle,.ck.ok path{stroke:#34d399}.ck.no circle,.ck.no path{stroke:#ff6b81}
+.dna-lucky{margin:14px 0 0;border-radius:var(--r-md);padding:13px 14px;background:rgba(245,184,75,.12);border-left:4px solid #f5b84b}.dna-lucky b{color:#f5b84b;font-size:var(--fs-sm)}.dna-lucky p{margin:6px 0 0;font-size:var(--fs-sm);line-height:1.55;color:var(--c110)}
+.dna-meta2{display:block;color:var(--c122);font-size:var(--fs-xs);margin-top:8px}.dna-src{font-size:var(--fs-xs)!important;color:var(--c122)!important}
+.dna-fold{margin:0;padding:6px 10px}
+.vrow{padding:10px 0;border-top:1px solid rgba(128,140,160,.18)}.vtop{display:flex;gap:10px;align-items:baseline;font-size:var(--fs-sm)}.vtop b{color:var(--c0)}.vtop span{color:var(--c122);flex:1;font-size:var(--fs-xs)}.vtop em{font-style:normal;font-weight:700}.vtop em.up{color:#34d399}.vtop em.dn{color:#ff6b81}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.vc{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:4px 8px;background:rgba(128,140,160,.18);color:var(--c110)}.vc.vZ{background:rgba(255,107,129,.18);color:#ff8a9b}.vc.vO,.vc.vL{background:rgba(245,184,75,.18);color:#f5b84b}
+.dna-how{font-size:var(--fs-sm);line-height:1.6;color:var(--c110);margin:10px 0 0}.dna-how b{color:var(--c0)}
