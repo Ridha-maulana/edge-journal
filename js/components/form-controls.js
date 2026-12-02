@@ -37,54 +37,115 @@ function ZoneSelect({ value, onChange, error }) {
                     React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "zs-dot " + z.tone }), React.createElement("span", { className: "zs-nm" }, z.name + (z.note ? ' \u00B7 ' + z.note : '')), React.createElement("em", { className: "zs-chip " + z.tone }, z.range)),
                     React.createElement("i", null))))), document.body));
 }
-/* Kode entry SOP (v5.13.5): 10 kode ENTRY-FT/RET/LANJ/TER/EXT0-H1/H2 dari katalog ENC. Dipakai di form Tambah trade */
+/* Pop-up pilihan gaya Alarm (v5.14.6): naik dari bawah, menutup menu bawah, gagang bisa ditarik naik / turun.
+   Dipakai Kode entry, TP, ERR (pilih satu) dan alasan SL (pilih banyak). groups = [{ name, col, note, items: [{ code, t, s, col }] }] */
+function PickSheet({ title, sub, groups, multi, value, onClose, onPick, onDone }) {
+    const h = React.createElement;
+    const [sel, setSel] = useState(() => multi ? (value || []).slice() : []);
+    useBackLayer(true, onClose);
+    useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, []);
+    const shRef = useRef(null), dr = useRef(null), mode = useRef('mid'), suppress = useRef(0);
+    const MID = '76dvh', FULL = 'calc(100dvh - var(--sat, env(safe-area-inset-top, 0px)) - 8px)';
+    const hpx = (el, css) => { const o = el.style.height, tr = el.style.transition; el.style.transition = 'none'; el.style.height = css; const v = el.getBoundingClientRect().height; el.style.height = o; el.getBoundingClientRect(); el.style.transition = tr; return v; };
+    function goMode(m) { const el = shRef.current; if (!el) return; mode.current = m; el.classList.remove('drag'); el.style.height = m === 'full' ? FULL : MID; }
+    function dStart(e) {
+        if (e.pointerType === 'mouse' && e.button > 0) return;
+        const t = e.target; if (!t.closest || !t.closest('.al-grab,.al-sh')) return;
+        const el = shRef.current; if (!el || dr.current) return;
+        const d = dr.current = { id: e.pointerId, y: e.clientY, h0: el.getBoundingClientRect().height, mid: hpx(el, MID), full: hpx(el, FULL), moved: false, v: 0, ly: e.clientY, lt: performance.now(), grab: !!t.closest('.al-grab') };
+        const mv = ev => {
+            if (ev.pointerId !== d.id) return;
+            const dy = ev.clientY - d.y;
+            if (!d.moved) { if (Math.abs(dy) < 8) return; d.moved = true; el.classList.add('drag'); }
+            const now = performance.now(); if (now > d.lt) { d.v = (ev.clientY - d.ly) / (now - d.lt) * .5 + d.v * .5; d.ly = ev.clientY; d.lt = now; }
+            el.style.height = Math.max(d.mid * .35, Math.min(d.full, d.h0 - dy)) + 'px';
+            if (ev.cancelable) ev.preventDefault();
+        };
+        const up = ev => {
+            if (ev.pointerId !== d.id) return;
+            document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+            dr.current = null;
+            if (!d.moved) { if (d.grab && ev.type === 'pointerup') goMode(mode.current === 'full' ? 'mid' : 'full'); return; }
+            suppress.current = performance.now();
+            const hh = el.getBoundingClientRect().height;
+            if (ev.type === 'pointercancel') return goMode(mode.current);
+            if (d.v < -.45) return goMode('full');
+            if (d.v > .45) { if (mode.current === 'mid' || hh < d.mid * .8) return onClose(); return goMode('mid'); }
+            if (hh > (d.mid + d.full) / 2) goMode('full'); else if (hh > d.mid * .72) goMode('mid'); else onClose();
+        };
+        document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    }
+    const toggle = c => setSel(p => p.includes(c) ? p.filter(x => x !== c) : [...p, c]);
+    const tick = h("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, h("path", { d: "M4.5 10.5l3.5 3.5 7.5-8" }));
+    const done = () => { if (sel.length) onDone(sel); };
+    const row = i => { const on = multi ? sel.includes(i.code) : value === i.code;
+        return h("button", { type: "button", key: i.code, role: "option", "aria-selected": on, className: "pk-r" + (on ? " on" : ""), onClick: () => multi ? toggle(i.code) : onPick(i.code) },
+            h("i", { className: "dt", style: { background: i.col } }),
+            h("span", { className: "t" }, h("b", null, i.t), i.s ? h("small", null, i.s) : null),
+            multi ? h("span", { className: "ckb" }, tick) : h("span", { className: "rdo" })); };
+    return ReactDOM.createPortal(h("div", { className: "modal-backdrop sheet-layer ap-bs al-bs", onClick: e => { if (e.target === e.currentTarget) onClose(); } },
+        h("div", { ref: shRef, className: "tsel-sheet ap-bsheet al-sheet pk-sheet", role: "dialog", "aria-modal": "true", "aria-label": title, onPointerDown: dStart,
+            onClickCapture: e => { if (performance.now() - suppress.current < 350) { e.stopPropagation(); e.preventDefault(); } } },
+            h("div", { className: "al-grab", role: "button", tabIndex: 0, "aria-label": "Tarik untuk memperbesar atau memperkecil", onKeyDown: e => { if (e.key === 'Enter') goMode(mode.current === 'full' ? 'mid' : 'full'); } }),
+            h("div", { className: "al-sh" },
+                h("button", { type: "button", className: "al-ib", "aria-label": "Tutup", onClick: onClose }, h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" }, h("path", { d: "M18 6L6 18M6 6l12 12" }))),
+                h("div", { className: "al-shc" }, h("b", null, title), h("small", null, multi ? sub + (sel.length ? ' · ' + sel.length + ' dipilih' : '') : sub)),
+                multi ? h("button", { type: "button", className: "al-ib ok", "aria-label": "Selesai", disabled: !sel.length, onClick: done }, h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }, h("path", { d: "M5 12.5l4.5 4.5L19 7.5" }))) : h("span", { className: "al-ib ph" })),
+            h("div", { className: "pk-body", role: "listbox", "aria-multiselectable": !!multi },
+                groups.map(g => h(React.Fragment, { key: g.name },
+                    h("div", { className: "pk-g" }, h("i", { style: { background: g.col } }), g.name, g.note ? h("small", null, g.note) : null),
+                    g.items.map(row)))),
+            multi && h("div", { className: "pk-bar" }, h("button", { type: "button", disabled: !sel.length, onClick: done }, sel.length ? "Selesai · " + sel.length + " dipilih" : "Pilih minimal 1 alasan")))), document.body);
+}
+/* Kode entry SOP (v5.13.5): 10 kode ENTRY-FT/RET/LANJ/TER/EXT0-H1/H2 dari katalog ENC. Dipakai di form Tambah trade. v5.14.6: pop-up gaya Alarm */
 function EntrySelect({ value, onChange, error }) {
     const [open, setOpen] = useState(false);
-    useBackLayer(open, () => setOpen(false));
     const E = window.ENC, cur = E.get(value);
-    const opt = c => React.createElement("button", { type: "button", key: c.code, role: "option", "aria-selected": c.code === value, className: c.code === value ? 'on' : '', onClick: () => { setOpen(false); onChange(c.code); } },
-        React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "rv-dot", style: { background: c.col } }), React.createElement("span", { className: "rv-two" }, React.createElement("b", null, c.code), React.createElement("small", null, c.alarm))),
-        React.createElement("i", null));
+    const groups = E.GROUPS.map(g => ({ name: g.name + ' · ' + g.range + (g.id === 'jenuh' || g.id === 'balik' ? ' (pelanggaran SOP)' : ''), col: g.items[0].col, note: '', items: g.items.map(e => ({ code: e.code, t: e.code, s: e.alarm, col: e.col })) }));
     return React.createElement(React.Fragment, null,
-        React.createElement("button", { type: "button", className: "tsel zs-btn" + (error && !cur ? " zs-err" : ""), onClick: () => setOpen(true), "aria-haspopup": "listbox" },
-            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "\u2013 " + cur.zname + ' \u00B7 ' + cur.hour))
-                : React.createElement("span", { className: "zs-ph" }, "Pilih kode entry\u2026"),
+        React.createElement("button", { type: "button", className: "tsel zs-btn" + (error && !cur ? " zs-err" : ""), onClick: () => setOpen(true), "aria-haspopup": "dialog" },
+            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "– " + cur.zname + ' · ' + cur.hour))
+                : React.createElement("span", { className: "zs-ph" }, "Pilih kode entry…"),
             React.createElement(ChevronDown, { size: 15 })),
-        open && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
-                setOpen(false); } },
-            React.createElement("div", { className: "tsel-sheet", role: "listbox" },
-                React.createElement("div", { className: "tsel-title" }, "Kode entry \u00B7 Metode Satu Warna"),
-                E.GROUPS.map(g => React.createElement(React.Fragment, { key: g.id },
-                    React.createElement("div", { className: "rv-gl" }, g.name + ' \u00B7 ' + g.range + (g.id === 'jenuh' || g.id === 'balik' ? ' (pelanggaran SOP)' : '')),
-                    g.items.map(opt))))), document.body));
+        open && React.createElement(PickSheet, { title: "Kode entry", sub: "Metode Satu Warna · pilih satu", groups: groups, value: value, onClose: () => setOpen(false), onPick: c => { setOpen(false); onChange(c); } }));
 }
-/* Review posisi (v5.13.3): pilih jenis TP / SL / ERR lalu kode dari katalog (RVC). Dipakai di Tambah trade (Sudah ditutup), Edit trade dan Tutup posisi */
+/* Review posisi (v5.13.3): pilih jenis TP / SL / ERR lalu kode dari katalog (RVC). v5.14.6: TP dan ERR pilih satu lewat pop-up berkelompok, SL pilih banyak alasan (ReasonSelect) */
 function ReviewSelect({ type, value, onChange, error }) {
     const [open, setOpen] = useState(false);
-    useBackLayer(open, () => setOpen(false));
     const T = window.RVC.TYPES[type], cur = window.RVC.get(value);
     return React.createElement(React.Fragment, null,
-        React.createElement("button", { type: "button", className: "tsel zs-btn" + (error && !cur ? " zs-err" : ""), disabled: !T, onClick: () => T && setOpen(true), "aria-haspopup": "listbox" },
-            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "\u2013 " + cur.name))
-                : React.createElement("span", { className: "zs-ph" }, T ? "Pilih kode " + T.tag + "\u2026" : "Pilih jenis review dulu"),
+        React.createElement("button", { type: "button", className: "tsel zs-btn" + (error && !cur ? " zs-err" : ""), disabled: !T, onClick: () => T && setOpen(true), "aria-haspopup": "dialog" },
+            cur ? React.createElement("span", { className: "rv-sel" }, React.createElement("i", { className: "rv-dot", style: { background: cur.col } }), React.createElement("b", null, cur.code), React.createElement("span", null, "– " + cur.name))
+                : React.createElement("span", { className: "zs-ph" }, T ? "Pilih kode " + T.tag + "…" : "Pilih jenis review dulu"),
             React.createElement(ChevronDown, { size: 15 })),
-        open && T && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
-                setOpen(false); } },
-            React.createElement("div", { className: "tsel-sheet", role: "listbox" },
-                React.createElement("div", { className: "tsel-title" }, "Kode review \u00B7 " + T.name),
-                window.RVC.list(type).map(c => React.createElement("button", { type: "button", key: c.code, role: "option", "aria-selected": c.code === value, className: c.code === value ? 'on' : '', onClick: () => { setOpen(false); onChange(c.code); } },
-                    React.createElement("span", { className: "zs-opt" }, React.createElement("i", { className: "rv-dot", style: { background: c.col } }), React.createElement("span", { className: "rv-two" }, React.createElement("b", null, c.code), React.createElement("small", null, c.name))),
-                    React.createElement("i", null))))), document.body));
+        open && T && React.createElement(PickSheet, { title: type === 'tp' ? "Kode Take Profit" : "Kode Pelanggaran SOP", sub: type === 'tp' ? "Pilih satu · dikelompokkan per zona" : "Pilih satu · dikelompokkan", groups: window.RVC.groups(type), value: value, onClose: () => setOpen(false), onPick: c => { setOpen(false); onChange(c); } }));
 }
-function ReviewBlock({ type, value, required, error, onType, onCode }) {
+/* Penyebab SL (v5.14.6): pilih satu atau lebih alasan; zona dan jam entry sudah ada di Kode entry jadi tidak diulang */
+function ReasonSelect({ codes, entry, error, onChange }) {
+    const h = React.createElement, R = window.RVC, [open, setOpen] = useState(false);
+    const e = window.ENC.get(entry), list = codes.filter(c => R.get(c));
+    const pickable = list.filter(c => { const m = R.get(c); return m && !m.legacy; });
+    return h(React.Fragment, null,
+        h("div", { className: "sl-ctx" }, h("i", { style: { background: e ? e.col : '#6b7280' } }), h("div", null, h("small", null, "Setup dari Kode entry (tidak perlu dipilih lagi)"), e ? h(React.Fragment, null, h("b", null, e.code), " · " + e.zname + " [" + e.hour + "]") : h("b", null, "Kode entry belum dipilih"))),
+        h("div", { className: "at-lbl rv-lbl" }, "Penyebab SL", h("em", { className: "zs-req" }, "PILIH 1 ATAU LEBIH")),
+        list.length > 0 && h("div", { className: "sl-chips" }, list.map(c => { const m = R.get(c); return h("span", { key: c, className: "sl-chip" }, h("i", { style: { background: m.col } }), m.name, h("button", { type: "button", "aria-label": "Hapus alasan " + m.name, onClick: () => onChange(list.filter(x => x !== c)) }, "×")); })),
+        h("button", { type: "button", className: "sl-add" + (error && !list.length ? " zs-err" : ""), onClick: () => setOpen(true), "aria-haspopup": "dialog" }, list.length ? "+ Tambah atau ubah alasan" : "+ Pilih alasan SL"),
+        list.length > 0 && h("p", { className: "sl-cnt" }, list.length + " alasan dipilih"),
+        open && h(PickSheet, { title: "Penyebab Stop Loss", sub: "Pilih satu atau lebih", multi: true, groups: R.groups('sl'), value: pickable, onClose: () => setOpen(false), onDone: sel => { setOpen(false); onChange(sel); } }));
+}
+function ReviewBlock({ type, value, values, entry, required, error, onType, onCode, onReasons }) {
     const h = React.createElement, R = window.RVC;
+    const codes = R.codesOf({ rv: value, rvs: values });
     return h("div", { className: "rv-blk" },
         h("div", { className: "rv-h" }, h("b", null, "Review posisi"), h("small", null, required ? "Wajib diisi saat posisi ditutup" : "Pilih kode TP, SL atau ERR")),
         h("div", { className: "at-lbl rv-lbl" }, "Jenis review", required && h("em", { className: "zs-req" }, "WAJIB")),
         h("div", { className: "at-chips rv3", role: "group", "aria-label": "Jenis review" }, R.ORDER.map(t => h("button", { type: "button", key: t, className: (type === t ? 'on ' : '') + 'm-' + (t === 'er' ? 'er' : t), "aria-pressed": type === t, onClick: () => onType(t) }, R.TYPES[t].tag, h("small", null, R.TYPES[t].name)))),
-        h("div", { className: "at-lbl rv-lbl" }, "Kode & alasan", required && h("em", { className: "zs-req" }, "WAJIB")),
-        h(ReviewSelect, { type: type, value: value, error: error, onChange: onCode }),
-        error && !value && h("div", { className: "zs-em", role: "alert" }, "Pilih jenis dan kode review sebelum menyimpan"));
+        type === 'sl' && onReasons
+            ? h(ReasonSelect, { codes: codes, entry: entry, error: error, onChange: onReasons })
+            : h(React.Fragment, null,
+                h("div", { className: "at-lbl rv-lbl" }, "Kode & alasan", required && h("em", { className: "zs-req" }, "WAJIB")),
+                h(ReviewSelect, { type: type, value: value, error: error, onChange: onCode })),
+        error && !codes.length && h("div", { className: "zs-em", role: "alert" }, "Pilih jenis dan kode review sebelum menyimpan"));
 }
 /* Baris pilihan datar: ikon bulat + judul + keterangan + nilai terpilih; sentuh untuk membuka lembar pilihan */
 /* Baris ringkas yang bisa dibuka: sentuh untuk menampilkan isinya di bawah baris */

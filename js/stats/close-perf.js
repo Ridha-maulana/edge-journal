@@ -93,7 +93,7 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
         : h('p', { className: 'rv-hint' }, 'Ketuk persen di tabel untuk melihat rincian kode');
 
     /* ======= Keterangan kode ======= */
-    const cnt = (code, c) => coded.filter(r => r.rv === code && (!c || inCol(r, c))).length;
+    const cnt = (code, c) => coded.filter(r => (r.rvs && r.rvs.length ? r.rvs.includes(code) : r.rv === code) && (!c || inCol(r, c))).length; /* v5.14.6: SL boleh banyak alasan, tiap alasan dihitung */
     const codeRow = (cd, n, of) => {
         const pc = of ? Math.round(n / of * 100) : 0;
         return h('div', { key: cd.code, className: 'rv-lg' + (n === 0 ? ' z' : '') },
@@ -132,5 +132,5 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
         hint, mix, dots,
         nSel > 0 && h('div', { className: 'ep-sl rv-legt', ref: legRef, style: { marginTop: 22 } }, 'Keterangan kode'),
         nSel > 0 && legendSel(),
-        h('p', { className: 'pe-note' }, 'Setiap posisi closed punya satu kode review: TP, SL atau ERR (pelanggaran SOP). Persen dihitung dari semua posisi pada kolom itu.' + (noRv > 0 ? ` ${noRv} posisi lama tanpa kode tidak masuk tabel, tapi tetap dihitung di total P&L. Kodenya bisa diisi lewat Edit eksekusi.` : '')));
+        h('p', { className: 'pe-note' }, 'Setiap posisi closed punya kode review: TP, SL atau ERR (pelanggaran SOP). Satu posisi SL bisa punya beberapa alasan, jadi jumlah persen alasan SL boleh lebih dari 100%. Persen dihitung dari semua posisi pada kolom itu.' + (noRv > 0 ? ` ${noRv} posisi lama tanpa kode tidak masuk tabel, tapi tetap dihitung di total P&L. Kodenya bisa diisi lewat Edit eksekusi.` : '')));
 }

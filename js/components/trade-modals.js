@@ -31,8 +31,8 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const dupTicket = !!(pf && pf.ticket && (account.trades || []).some(t => t.mt5Ticket === pf.ticket));
     function changeTz(v) { mt5SetTz(v); setTzMode(v); setForm(f => ({ ...f, date: mt5ToWib(pf.rawOpen, v), closeDate: mt5ToWib(pf.rawClose, v) })); }
     function pickMethod(m) { const px = m === 'TP' ? form.tp : m === 'SL' ? form.sl : m === 'BE' ? form.entry : form.exit; setForm(f => ({ ...f, exitMethod: m, exit: px !== '' && px != null ? String(px) : f.exit, rvT: !f.rv && (m === 'TP' || m === 'SL') ? (m === 'TP' ? 'tp' : 'sl') : f.rvT })); }
-    function pickRvType(t) { setForm(f => ({ ...f, rvT: t, rv: window.RVC.typeOf(f.rv) === t ? f.rv : '' })); }
-    const rvMissing = closed && !initial && !window.RVC.get(form.rv); /* tutup posisi baru wajib pilih kode review; trade lama boleh diedit tanpa dipaksa */
+    function pickRvType(t) { setForm(f => { const same = window.RVC.typeOf(f.rv) === t; return { ...f, rvT: t, rv: same ? f.rv : '', rvs: same ? f.rvs : [] }; }); }
+    const rvMissing = closed && !initial && !window.RVC.complete(form); /* tutup posisi baru wajib pilih kode review; trade lama boleh diedit tanpa dipaksa */
     const preview = closed && form.exit !== '' && Number(form.entry) ? (form.brokerPnl !== '' && !isNaN(Number(form.brokerPnl)) ? Number(form.brokerPnl) : pnlFor({ ...form, entry: Number(form.entry), lots: Number(form.lots) || 0, fees: Number(form.fees) || 0 }, form.exit)) : null;
     const zoneMissing = !initial && !window.ENC.get(form.en); /* trade baru wajib memilih kode entry; trade lama (tanpa kode) boleh diedit tanpa dipaksa */
     const blocked = zoneMissing || rvMissing;
@@ -42,9 +42,10 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         if (blocked) return;
         const extra = pf ? { mt5Ticket: pf.ticket || undefined, source: 'screenshot' } : {};
         const hasBroker = closed && form.brokerPnl !== '' && !isNaN(Number(form.brokerPnl));
-        const data = { ...form, ...extra, exit: closed ? form.exit : '', closeDate: closed ? (form.closeDate || isoNow()) : '', exitMethod: closed ? (form.exitMethod || 'Manual') : '', review: form.review || '', rv: closed ? (form.rv || '') : '', mt5Net: hasBroker ? Number(form.brokerPnl) : null };
+        const data = { ...form, ...extra, exit: closed ? form.exit : '', closeDate: closed ? (form.closeDate || isoNow()) : '', exitMethod: closed ? (form.exitMethod || 'Manual') : '', review: form.review || '', rv: closed ? (form.rv || '') : '', rvs: closed && window.RVC.typeOf(form.rv) === 'sl' ? (form.rvs || []) : [], mt5Net: hasBroker ? Number(form.brokerPnl) : null };
         delete data.brokerPnl; delete data.rvT;
         if (!data.rv) delete data.rv;
+        if (!data.rvs || !data.rvs.length) delete data.rvs;
         if (window.ENC.get(data.en)) data.zone = window.ENC.zoneOf(data.en); else delete data.en;
         if (!data.zone) delete data.zone;
         data.pnl = closed && data.exit !== '' ? (hasBroker ? Number(form.brokerPnl) : pnlFor(data, data.exit)) : 0;
@@ -76,7 +77,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         h("div", { className: "at-chips", role: "group", "aria-label": "Cara keluar" }, ['TP', 'SL', 'BE', 'Manual'].map(m => h("button", { type: "button", key: m, className: (form.exitMethod === m ? 'on ' : '') + 'm-' + m.toLowerCase(), "aria-pressed": form.exitMethod === m, onClick: () => pickMethod(m) }, m))),
         h("label", null, "Waktu close (WIB)", h(DateField, { withTime: true, value: form.closeDate || isoNow(), onChange: v => set('closeDate', v) })),
         h("label", null, h("span", null, "P&L dari broker ", h("em", { className: "optional" }, "(opsional)")), h("input", { inputMode: "decimal", value: form.brokerPnl, placeholder: "Kosong = dihitung otomatis", onChange: e => set('brokerPnl', e.target.value) })),
-        h(ReviewBlock, { type: form.rvT, value: form.rv, required: !initial, error: false, onType: pickRvType, onCode: v => set('rv', v) }),
+        h(ReviewBlock, { type: form.rvT, value: form.rv, values: form.rvs, entry: form.en, required: !initial, error: false, onType: pickRvType, onCode: v => setForm(f => ({ ...f, rv: v, rvs: [] })), onReasons: l => setForm(f => ({ ...f, rvs: l, rv: l[0] || '' })) }),
         initial && !window.RVC.get(initial.rv) && form.review && h("div", { className: "zs-old" }, h("small", null, "Catatan review lama"), h("p", null, form.review)),
         preview != null && h("div", { className: "close-preview" }, h("span", null, "Net P&L"), h("strong", { className: preview >= 0 ? 'positive' : 'negative' }, preview >= 0 ? '+' : '', money(preview))));
     const formEl = h("form", { onSubmit: submit, onPaste: handlePaste, className: "add-trade" },
@@ -131,8 +132,8 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
             formEl));
 }
 function AddTradeModal(props) { return React.createElement(AddTradeForm, props); }
-function CloseTradeModal({ trade, onClose, onSave }) { var _a; const [form, setForm] = useState({ tradeId: trade.id, exit: (trade.tp !== null && trade.tp !== undefined && trade.tp !== '') ? trade.tp : ((_a = trade.exit) !== null && _a !== void 0 ? _a : trade.entry), closeDate: isoNow(), exitMethod: (trade.tp !== null && trade.tp !== undefined && trade.tp !== '') ? 'TP' : 'Manual', fees: '0', review: '', rv: '', rvT: (trade.tp !== null && trade.tp !== undefined && trade.tp !== '') ? 'tp' : '' }); const set = (k, v) => setForm({ ...form, [k]: v }); function method(m) { const exit = m === 'TP' ? trade.tp : m === 'SL' ? trade.sl : m === 'BE' ? trade.entry : form.exit; setForm({ ...form, exit: exit !== null && exit !== void 0 ? exit : '', exitMethod: m, rvT: !form.rv && (m === 'TP' || m === 'SL') ? (m === 'TP' ? 'tp' : 'sl') : form.rvT }); }
-    const pickRvType = t => setForm(f => ({ ...f, rvT: t, rv: window.RVC.typeOf(f.rv) === t ? f.rv : '' })); const rvMissing = !window.RVC.get(form.rv);  return React.createElement("div", { className: "modal-backdrop fs" },
+function CloseTradeModal({ trade, onClose, onSave }) { var _a; const [form, setForm] = useState({ tradeId: trade.id, exit: (trade.tp !== null && trade.tp !== undefined && trade.tp !== '') ? trade.tp : ((_a = trade.exit) !== null && _a !== void 0 ? _a : trade.entry), closeDate: isoNow(), exitMethod: (trade.tp !== null && trade.tp !== undefined && trade.tp !== '') ? 'TP' : 'Manual', fees: '0', review: '', rv: '', rvs: [], rvT: (trade.tp !== null && trade.tp !== undefined && trade.tp !== '') ? 'tp' : '' }); const set = (k, v) => setForm({ ...form, [k]: v }); function method(m) { const exit = m === 'TP' ? trade.tp : m === 'SL' ? trade.sl : m === 'BE' ? trade.entry : form.exit; setForm({ ...form, exit: exit !== null && exit !== void 0 ? exit : '', exitMethod: m, rvT: !form.rv && (m === 'TP' || m === 'SL') ? (m === 'TP' ? 'tp' : 'sl') : form.rvT }); }
+    const pickRvType = t => setForm(f => { const same = window.RVC.typeOf(f.rv) === t; return { ...f, rvT: t, rv: same ? f.rv : '', rvs: same ? f.rvs : [] }; }); const rvMissing = !window.RVC.complete(form);  return React.createElement("div", { className: "modal-backdrop fs" },
     React.createElement("div", { className: "modal compact-modal fs" },
         React.createElement("div", { className: "modal-head" },
             React.createElement("div", null,
@@ -156,7 +157,7 @@ function CloseTradeModal({ trade, onClose, onSave }) { var _a; const [form, setF
         React.createElement("label", null,
             "Fees / commission",
             React.createElement("input", { type: "number", step: "0.01", value: form.fees, onChange: e => set('fees', e.target.value) })),
-        React.createElement(ReviewBlock, { type: form.rvT, value: form.rv, required: true, error: false, onType: pickRvType, onCode: v => setForm(f => ({ ...f, rv: v })) }),
+        React.createElement(ReviewBlock, { type: form.rvT, value: form.rv, values: form.rvs, entry: trade.en, required: true, error: false, onType: pickRvType, onCode: v => setForm(f => ({ ...f, rv: v, rvs: [] })), onReasons: l => setForm(f => ({ ...f, rvs: l, rv: l[0] || '' })) }),
         React.createElement("div", { className: "close-preview" },
             React.createElement("span", null, "Net P&L preview"),
             React.createElement("strong", { className: pnlFor({ ...trade, fees: Number(form.fees) }, Number(form.exit)) >= 0 ? 'positive' : 'negative' },

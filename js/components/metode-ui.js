@@ -189,11 +189,14 @@ function MetodePage({ onBack, sec, tab }) {
                         React.createElement("button", { type: "button", className: "mt-sec", onClick: () => setAsk(false) }, "Tidak"),
                         React.createElement("button", { type: "button", className: "mt-pri mt-del", onClick: doReset }, "Ya, kembalikan")))
                 : React.createElement("button", { type: "button", className: "mt-reset", onClick: () => setAsk(true) }, "Kembalikan ke teks bawaan"));
+    /* v5.14.6: kode dari katalog RVC yang punya kelompok (alasan SL) diberi judul kelompok */
     const codeCards = arr => React.createElement("div", { className: "mv-zl" }, arr.map((p, i) => {
         const k = p[0].indexOf(' \u00B7 '), code = k < 0 ? p[0] : p[0].slice(0, k), rest = k < 0 ? '' : p[0].slice(k + 3);
         const c = (window.ENC && window.ENC.get(code)) || (window.RVC && window.RVC.get(code));
-        return React.createElement("div", { key: i, className: "mt-cd" }, React.createElement("i", { style: { background: c ? c.col : '#6b7280' } }),
-            React.createElement("div", null, React.createElement("b", null, code), rest && React.createElement("small", null, rest), p[1] && React.createElement("p", null, p[1])));
+        const prev = i > 0 && window.RVC && window.RVC.get(arr[i - 1][0].split(' \u00B7 ')[0]);
+        const head = c && c.grp && (!prev || prev.grp !== c.grp) ? React.createElement("div", { className: "mt-sl" }, c.grp) : null;
+        return React.createElement(React.Fragment, { key: i }, head, React.createElement("div", { className: "mt-cd" }, React.createElement("i", { style: { background: c ? c.col : '#6b7280' } }),
+            React.createElement("div", null, React.createElement("b", null, rest && c && c.grp ? rest : code), rest && !(c && c.grp) && React.createElement("small", null, rest), c && c.grp && React.createElement("small", null, code), p[1] && React.createElement("p", null, p[1]))));
     }));
     const body = n => {
         if (n === 1) return React.createElement(React.Fragment, null,
@@ -220,7 +223,7 @@ function MetodePage({ onBack, sec, tab }) {
         if (n === 6) return React.createElement(React.Fragment, null,
             d.flowNote && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.flowNote), steps(d.flow));
         if (n === 7) return codeCards(d.tpCodes);
-        if (n === 8) return codeCards(d.slCodes);
+        if (n === 8) return React.createElement(React.Fragment, null, d.slNote && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.slNote), codeCards(d.slCodes));
         if (n === 9) return codeCards(d.errCodes);
         return React.createElement(React.Fragment, null,
             d.logIntro && React.createElement("p", { className: "mt-pp", style: { marginTop: 0 } }, d.logIntro),

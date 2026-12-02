@@ -39,7 +39,7 @@ function epBuild(trades) {
             const di = (new Date(y, m, d, 12).getDay() + 6) % 7;
             out.push({
                 z: METODE.zoneOf(t.zone) ? t.zone : '', en: window.ENC.get(t.en) ? t.en : '', y: String(y), mk: `${y}-${String(m + 1).padStart(2, '0')}`, wk: Math.floor((d - 1 + off) / 7) + 1,
-                di: Math.min(di, 5), rv: t.rv || '', ses: sesOf(new Date(t.date).getTime()), pnl: Number(t.pnl) || 0, pips: Number(tradePips(t)) || 0
+                di: Math.min(di, 5), rv: t.rv || '', rvs: window.RVC ? window.RVC.codesOf(t) : [], ses: sesOf(new Date(t.date).getTime()), pnl: Number(t.pnl) || 0, pips: Number(tradePips(t)) || 0
             });
         } catch (e) { /* tanggal rusak: lewati */ }
     });
