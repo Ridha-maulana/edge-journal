@@ -85,10 +85,22 @@ function candleNum(v) {
 const CANDLE_DEF = 120, CANDLE_MIN = 5, CANDLE_FLOOR = 8;
 // tampilan awal: sebanyak kandel yang ada (maks 120); kurang dari 8 tetap selebar 8 slot, mulai dari kiri
 function candleDef(n, fl) { return Math.max(fl || CANDLE_FLOOR, Math.min(CANDLE_DEF, n)); }
-function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed, onSelect, upCol, ro, fs, floor }) {
+function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed, onSelect, upCol, ro, fs, floor, adapt }) {
     const UP = upCol || EJC("#34d399");
     const isL = mode === 'line'; // mode garis: tampilan, skala, dan informasi sama dengan kandel
-    const RO = ro || 1, FS = fs || 1, W = 500, H = hh || 428, T = Math.round(68 * RO), B = Math.round(26 * (1 + (FS - 1) * .7)), L = 6, AX = Math.round(46 * (1 + (FS - 1) * .75));
+    const svgRef = useRef(null);
+    /* ukuran grafik mengikuti kotaknya: lebar layar besar tidak lagi membesarkan huruf tanpa batas, tinggi dibatasi tinggi layar */
+    const [box, setBox] = useState(null);
+    useEffect(() => {
+        if (!adapt) return;
+        const el = svgRef.current && svgRef.current.parentElement; if (!el) return;
+        const calc = () => { if ((window.innerWidth || 0) <= 760) { setBox(null); return; } const cw = el.clientWidth; if (!cw) return; const z = parseFloat(getComputedStyle(document.body).zoom) || 1, ih = (window.innerHeight || 800) / z;
+            const k = cw <= 500 ? cw / 500 : Math.min(1.3, 1 + (cw - 500) * 0.0006), hpx = Math.min(cw * 0.856, Math.max(200, ih * 0.58));
+            const nb = { W: Math.round(cw / k), H: Math.round(hpx / k) }; setBox(o => o && o.W === nb.W && o.H === nb.H ? o : nb); };
+        calc(); const ro2 = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(calc) : null; if (ro2) ro2.observe(el); window.addEventListener('resize', calc);
+        return () => { if (ro2) ro2.disconnect(); window.removeEventListener('resize', calc); };
+    }, [adapt]);
+    const RO = ro || 1, FS = fs || 1, W = box ? box.W : 500, H = box ? box.H : (hh || 428), T = Math.round(68 * RO), B = Math.round(26 * (1 + (FS - 1) * .7)), L = 6, AX = Math.round(46 * (1 + (FS - 1) * .75));
     const plotW = W - L - AX;
     const n = candles.length;
     const def = fixed ? Math.max(floor || CANDLE_FLOOR, Math.min(500, n)) : candleDef(n, floor); // fixed: semua kandel periode tampil, tanpa zoom/geser
@@ -108,7 +120,7 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
     const ptrs = useRef(new Map());
     const pinch = useRef(null);
     const lastTap = useRef({ t: 0, i: -1 });
-    const svgRef = useRef(null);
+    /* svgRef dipindah ke atas */
     const [fresh, setFresh] = useState(() => !window.__ejBoot); /* v5.13.1: saat buka pertama (di balik splash) grafik langsung utuh */ // animasi tumbuh hanya saat jenis/skala berganti
     // ganti skala / data / tekan ulang tombol skala: kembali ke tampilan awal (120 kandel, terbaru di kanan)
     useEffect(() => { setOff(def0); setVy(0); setVs(1); setSel(null); setCount(def); if (window.__ejBoot) { setFresh(false); return; } setFresh(true); const tm = setTimeout(() => setFresh(false), 900); return () => clearTimeout(tm); }, [tf, n, resetKey]);
@@ -227,7 +239,7 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
     const cancel = e => { ptrs.current.delete(e.pointerId); if (ptrs.current.size < 2)
         pinch.current = null; drag.current = null; };
     if (!n)
-        return React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, style: hh ? { aspectRatio: `500/${hh}` } : undefined, className: "combo-chart candle-chart" },
+        return React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, ref: svgRef, style: box ? { aspectRatio: `${W}/${H}` } : hh ? { aspectRatio: `500/${hh}` } : undefined, className: "combo-chart candle-chart" },
             React.createElement("text", { x: W / 2, y: H / 2, textAnchor: "middle", fontSize: "12", fill: EJC("#7d8bab") }, "Belum ada eksekusi pada periode ini"));
     const grid = [0, 1, 2, 3].map(i => lo + (hi - lo) * (i + .5) / 4);
     // label sumbu X: maksimal 5, jarak antar label sama rata (kandel sedikit: tiap kandel berlabel di bawahnya)
@@ -245,7 +257,7 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
     })();
     const col = c => c.c > c.o ? UP : c.c < c.o ? EJC("#ff6b81") : EJC("#9aa7c5");
     const bw = Math.max(1.4, SW * .62), wk = Math.max(.9, Math.min(1.6, bw * .55));
-    return React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, ref: svgRef, style: hh ? { aspectRatio: `500/${hh}` } : undefined, className: "combo-chart candle-chart" + (fixed ? " cc-fixed" : ""), onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel },
+    return React.createElement("svg", { viewBox: `0 0 ${W} ${H}`, ref: svgRef, style: box ? { aspectRatio: `${W}/${H}` } : hh ? { aspectRatio: `500/${hh}` } : undefined, className: "combo-chart candle-chart" + (fixed ? " cc-fixed" : ""), onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: cancel },
         React.createElement("defs", null,
             React.createElement("clipPath", { id: "cdclip" },
                 React.createElement("rect", { x: L, y: T - 4, width: plotW, height: H - T - B + 8 }))),
@@ -319,7 +331,7 @@ function candleSavedSet(k, v) { try {
     localStorage.setItem(k, v);
 }
 catch (_) { } }
-function HeroChart({ trades, line, startBal, onOpen, tfs, defTf, persist, hh, fixed, onSelect, ext, hideTools, upCol, ro, fs, floor }) {
+function HeroChart({ trades, line, startBal, onOpen, tfs, defTf, persist, hh, fixed, onSelect, ext, hideTools, upCol, ro, fs, floor, adapt }) {
     const [kind0, setKind0] = useState(() => candleSavedGet('ej3-chart-kind', 'line'));
     const keep = persist !== false;
     const tfList = tfs ? CANDLE_TFS.filter(([k]) => tfs.includes(k)) : CANDLE_TFS;
@@ -331,7 +343,7 @@ function HeroChart({ trades, line, startBal, onOpen, tfs, defTf, persist, hh, fi
     const candles = useMemo(() => buildCandles(trades, tf), [trades, tf]);
     const isLine = kind !== 'candle';
     return React.createElement("div", { className: "hero-chart" },
-        React.createElement("div", { className: "hc-body", key: kind + tf }, React.createElement(CandleChart, { upCol: upCol, ro: ro, fs: fs, floor: floor, candles: candles, tf: tf, mode: isLine ? 'line' : 'candle', resetKey: rk, startBal: startBal, onOpen: onOpen, hh: hh, fixed: fixed, onSelect: onSelect })),
+        React.createElement("div", { className: "hc-body", key: kind + tf }, React.createElement(CandleChart, { upCol: upCol, ro: ro, fs: fs, floor: floor, candles: candles, tf: tf, mode: isLine ? 'line' : 'candle', resetKey: rk, startBal: startBal, onOpen: onOpen, hh: hh, fixed: fixed, adapt: adapt, onSelect: onSelect })),
         !hideTools && React.createElement("div", { className: "chart-tools" },
             React.createElement("div", { className: "ct-tf", role: "group", "aria-label": "Skala grafik" }, tfList.map(([k, l]) => React.createElement("button", { key: k, type: "button", className: tf === k ? 'ct-chip on' : 'ct-chip', onClick: () => pickTf(k) }, l))),
             React.createElement("button", { type: "button", className: `ct-pill ${isLine ? 'is-line' : 'is-candle'}`, role: "switch", "aria-checked": isLine, "aria-label": isLine ? "Beralih ke grafik kandel" : "Beralih ke grafik garis", onClick: () => pick(isLine ? 'candle' : 'line') },

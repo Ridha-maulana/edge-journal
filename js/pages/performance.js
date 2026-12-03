@@ -190,7 +190,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
                     React.createElement("div", null,
                         React.createElement("span", null, "Hari aktif"),
                         React.createElement("b", null, activeDays))),
-                React.createElement(HeroChart, { startBal: capBal, onOpen: onOpenCandle, trades: cs, hh: heroHH, line: React.createElement(ComboChart, { key: `${cn}:${cr}`, vals: cv, labels: cLabels, col: ccol, fmt: v => `${v > 0 ? '+' : ''}${money(v, account.currency)}` }) }),
+                React.createElement(HeroChart, { startBal: capBal, onOpen: onOpenCandle, trades: cs, hh: heroHH, adapt: true, line: React.createElement(ComboChart, { key: `${cn}:${cr}`, vals: cv, labels: cLabels, col: ccol, fmt: v => `${v > 0 ? '+' : ''}${money(v, account.currency)}` }) }),
                 React.createElement("div", { className: "combo-legend" },
                     React.createElement("span", null,
                         React.createElement("i", { style: { background: EJC("#34d399") } }),

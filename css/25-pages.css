@@ -641,3 +641,26 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 .cd-bar .cd-save{width:100%;min-height:50px;border-radius:14px;border:0;font:800 15px var(--font,inherit);background:var(--ej-ik,#e8ecef);color:var(--ej-cv,#10151a)}
 .cd-bar .cd-save:disabled{opacity:.4}
 .cd-bar .cd-hide{width:100%;min-height:44px;border-radius:14px;border:0;background:none;color:inherit;font:700 13.5px var(--font,inherit);opacity:.7}
+
+/* ===== v5.15.1: layar lebar dan putar layar ===== */
+/* tabel 5 kolom (Hari / Minggu): huruf punya batas atas, kolom label dan tinggi kotak ikut melebar */
+.ep-mxw.w5 .ep-cx b{font-size:clamp(9.5px,3.8cqw,14px)}.ep-mxw.w5 .ep-cx small{font-size:clamp(8.5px,3.3cqw,12px)}
+.ep-mxw.w5 .ep-cx.tt{font-size:clamp(9.5px,3.7cqw,13px)}.ep-mxw.w5 .ep-cx.tt .n{font-size:clamp(9px,3.3cqw,11px)}
+.ep-mxw.w5 .ep-ch{font-size:clamp(10px,2.6cqw,12px)}
+.ep-mxw.w5 .ep-mxl{width:clamp(68px,12cqw,112px)}.ep-mxw.w5 .ep-mxl .zl{font-size:clamp(11px,2.4cqw,13px)}
+.ep-mxw.w5 .ep-cx{height:clamp(46px,8cqw,60px)}
+.ep-sbar.w5{margin-left:clamp(68px,12cqw,112px)}
+/* HP landscape (layar pendek): menu samping jadi deretan ikon saja, tanpa tulisan dan tanpa kotak */
+@media (min-width:761px) and (max-height:520px){
+  .desktop-layout{grid-template-columns:56px minmax(0,1fr)}
+  .side-nav{padding:14px 4px;top:60px;min-height:0}
+  .side-nav-title,.side-nav-foot{display:none}
+  .side-nav .nav-item,.side-nav .nav-item.active{flex-direction:column;justify-content:center;align-items:center;height:48px;padding:0;background:none!important;border:0!important;box-shadow:none!important;opacity:.55}
+  .side-nav .nav-item.active{opacity:1;color:var(--c19)}
+  .side-nav .nav-item svg{width:22px;height:22px}
+  .side-nav .nav-item span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .main-content{padding:14px 18px 24px;max-width:none}
+}
+/* laptop dan TV: seluruh tampilan diperbesar supaya kartu dan huruf tidak kecil di tengah layar */
+@media (min-width:1500px){body{zoom:1.25}}
+@media (min-width:1800px){body{zoom:1.4}}
