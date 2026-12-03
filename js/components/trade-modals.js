@@ -80,7 +80,17 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         h(ReviewBlock, { type: form.rvT, value: form.rv, values: form.rvs, entry: form.en, required: !initial, error: false, onType: pickRvType, onCode: v => setForm(f => ({ ...f, rv: v, rvs: [] })), onReasons: l => setForm(f => ({ ...f, rvs: l, rv: l[0] || '' })) }),
         initial && !window.RVC.get(initial.rv) && form.review && h("div", { className: "zs-old" }, h("small", null, "Catatan review lama"), h("p", null, form.review)),
         preview != null && h("div", { className: "close-preview" }, h("span", null, "Net P&L"), h("strong", { className: preview >= 0 ? 'positive' : 'negative' }, preview >= 0 ? '+' : '', money(preview))));
+    /* v5.15.2: peringatan Riven (satu posisi saja) sebelum posisi disimpan. Hanya peringatan, tidak memblokir. */
+    const allSorted = React.useMemo(() => window.DNA.sortedAll(account.trades), [account.trades]);
+    const rvw = !initial && String(form.date || '').length > 10 ? window.DNA.rivenAt(allSorted, +new Date(form.date)) : null;
+    const hm = d => String(d || '').slice(11, 16);
+    const rvwText = !rvw ? '' : rvw.k === 'dobel' ? 'Posisi ' + (rvw.a.symbol || '') + ' sejak ' + hm(rvw.a.date) + ' belum tertutup pada waktu entry ini. Tutup dulu sebelum entry lagi.'
+        : rvw.k === 'jam' ? 'Posisi ' + (rvw.a.symbol || '') + ' ditutup rugi ' + rvw.gap + ' menit sebelum waktu entry ini. Dihitung Riven · 1 jam.'
+        : 'Posisi ' + (rvw.a.symbol || '') + ' ditutup rugi pukul ' + hm(rvw.a.closeDate) + ' di sesi ' + rvw.ses + ' yang sama. Dihitung Riven · sesi.';
     const formEl = h("form", { onSubmit: submit, onPaste: handlePaste, className: "add-trade" },
+        rvw && h("div", { className: "rv-warn" + (rvw.k === 'dobel' ? '' : ' o'), role: "alert" },
+            h("svg", { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true" }, h("path", { d: "M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" }), h("path", { d: "M12 9v4M12 17h.01" })),
+            h("div", null, h("b", null, window.DNA.RIV[rvw.k]), h("span", null, rvwText))),
         scanBox,
         h("div", { className: "form-grid at-one" },
             h("label", null, "Symbol", h(TSelect, { title: "Symbol", value: form.symbol, options: symOpts, onChange: v => set('symbol', v) })),

@@ -664,3 +664,23 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 /* laptop dan TV: seluruh tampilan diperbesar supaya kartu dan huruf tidak kecil di tengah layar */
 @media (min-width:1500px){body{zoom:1.25}}
 @media (min-width:1800px){body{zoom:1.4}}
+
+/* ===== v5.15.2: Riven (satu posisi saja) ===== */
+.vc.vR{background:rgba(255,107,129,.22);color:#ff8a9b;box-shadow:inset 0 0 0 1px rgba(255,107,129,.45)}
+.rv-s{border:1px solid rgba(128,140,160,.22);border-radius:14px;padding:14px;margin-top:12px}
+.rv-s h4{margin:0 0 4px;font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px}
+.rv-s h4 i{font-style:normal;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(255,107,129,.22);color:#ff8a9b}
+.rv-s p{margin:6px 0 0;font-size:12.5px;line-height:1.5;opacity:.78}
+.rv-tl{position:relative;height:74px;margin-top:12px}
+.rv-ax{position:absolute;left:0;right:0;top:34px;height:2px;background:rgba(128,140,160,.28)}
+.rv-pos{position:absolute;top:22px;height:26px;z-index:1;border-radius:7px;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;white-space:nowrap;background-color:var(--c2,#1f2428)}
+.rv-pos.l{background-image:linear-gradient(rgba(255,107,129,.28),rgba(255,107,129,.28));color:#ff9aa9;box-shadow:inset 0 0 0 1px rgba(255,107,129,.5)}
+.rv-pos.n{background-image:linear-gradient(rgba(96,165,250,.25),rgba(96,165,250,.25));color:#8fc0fb;box-shadow:inset 0 0 0 1px rgba(96,165,250,.5)}
+.rv-pos.r{background-color:#ff6b81;color:#1b0f12}
+.rv-lb{position:absolute;top:54px;font-size:10.5px;opacity:.65;white-space:nowrap}
+.rv-gap{position:absolute;top:8px;height:14px;border:1.5px solid #ff8a9b;border-bottom:0;border-radius:6px 6px 0 0;color:#ff8a9b;font-size:10.5px;font-weight:800;text-align:center;line-height:1}
+.rv-gap b{position:relative;top:-14px;padding:0 4px;background:var(--c2,#1f2428)}
+.rv-sev{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}.rv-sev span{font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:7px;background:rgba(128,140,160,.16)}
+.rv-warn{margin:0 0 12px;padding:12px 13px;border-radius:14px;border:1px solid rgba(255,107,129,.55);background:rgba(255,107,129,.12);display:flex;gap:11px;align-items:flex-start}
+.rv-warn svg{flex:none;margin-top:2px;color:#ff8a9b}.rv-warn b{display:block;font-size:13.5px;color:#ff8a9b}.rv-warn span{display:block;font-size:12.5px;line-height:1.45;margin-top:2px}
+.rv-warn.o{border-color:rgba(240,180,41,.55);background:rgba(240,180,41,.1)}.rv-warn.o svg,.rv-warn.o b{color:#f0b429}

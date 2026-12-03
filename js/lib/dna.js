@@ -1,8 +1,11 @@
-/* Rumus Trader DNA (v5.14.5, v5.14.6: alasan SL ikut dibaca, v5.15.0: pelanggaran dibaca dari flag kode di katalog): murni kepatuhan SOP Metode Satu Warna H1, bukan hasil profit.
+/* Rumus Trader DNA (v5.14.5, v5.14.6: alasan SL ikut dibaca, v5.15.0: pelanggaran dibaca dari flag kode di katalog, v5.15.2: Riven): murni kepatuhan SOP Metode Satu Warna H1, bukan hasil profit.
    Semua posisi closed yang ada dihitung (tanpa syarat jumlah minimal, tanpa koreksi sampel kecil).
-   Tujuh jenis pelanggaran (flag), tiap flag punya bobot keparahan:
+   Sembilan jenis pelanggaran (flag), tiap flag punya bobot keparahan:
      Z zona terlarang (entry di Zona Pembalikan < 0.0% / Zona Jenuh > 161.8%)  1.0  -> Ketahanan Zona
      O overtrade (> 1 posisi per sesi atau > 3 per hari WIB)                   1.0  -> Risiko
+     R riven (satu posisi saja: posisi baru dibuka saat posisi lain masih terbuka (dobel),
+              dalam 60 menit setelah posisi rugi ditutup (1 jam), atau di sesi yang sama
+              setelah posisi rugi ditutup (sesi). Dicatat pada posisi yang baru)       1.0  -> Risiko
      L lot tidak baku (bukan 0.01)                                             1.0  -> Risiko
      M jarak target mepet (ERR-MEPET)                                          0.6  -> Risiko
      P SL atau TP tidak terpasang                                              0.6  -> Risiko
@@ -14,10 +17,10 @@
    Skor akhir = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi. Grade S>=95, A>=85, B>=75, C>=60, D. */
 "use strict";
 window.DNA = (function () {
-    const SEV = { Z: 1, O: 1, L: 1, C: .6, M: .6, P: .6, X: .6, V: .6 };
-    const DIM = { disiplin: ['C', 'X', 'V'], risiko: ['O', 'L', 'M', 'P'], ketahanan: ['Z'] };
+    const SEV = { Z: 1, O: 1, R: 1, L: 1, C: .6, M: .6, P: .6, X: .6, V: .6 };
+    const DIM = { disiplin: ['C', 'X', 'V'], risiko: ['O', 'R', 'L', 'M', 'P'], ketahanan: ['Z'] };
     const WEIGHT = { disiplin: .30, risiko: .30, ketahanan: .25, konsistensi: .15 };
-    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain' };
+    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', R: 'Riven', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain' };
     const GRADE = {
         S: ['SOP Automaton', 'Eksekusi mekanis sempurna.'],
         A: ['SOP Disciplined', 'Sangat patuh, deviasi minimal.'],
@@ -25,17 +28,48 @@ window.DNA = (function () {
         C: ['SOP Fragile', 'Rentan guncangan, sering tergoda melanggar.'],
         D: ['Impulsive Trader', 'Didominasi FOMO dan overtrade.']
     };
+    const RIV = { dobel: 'Riven · posisi dobel', jam: 'Riven · 1 jam', sesi: 'Riven · sesi' }, RANK = { sesi: 1, jam: 2, dobel: 3 }, HOUR = 3600000;
+    const hasT = d => String(d || '').length > 10;
+    const isLoss = t => (Number(t.pnl) || 0) < 0 && exitMethodOf(t) !== 'BE';
+    /* satu sesi yang sama tanpa terputus dari jam tutup c sampai jam buka o (dicek tiap 15 menit) */
+    function sameSes(c, o) {
+        const n = sesOf(c); if (!n || n === 'Sepi' || o - c > 12 * HOUR || sesOf(o) !== n) return false;
+        for (let x = c + 900000; x < o; x += 900000) if (sesOf(x) !== n) return false;
+        return true;
+    }
+    /* Riven untuk posisi yang dibuka pada waktu ts. P = semua posisi (terbuka dan closed) urut waktu buka naik.
+       Posisi tanpa jam, atau closed tanpa waktu close, dilewati. Posisi terbuka lebih dari 24 jam dianggap data lama. */
+    function rivenAt(P, ts) {
+        if (!isFinite(ts)) return null; let best = null;
+        for (let j = P.length - 1; j >= 0; j--) {
+            const A = P[j], as = tsOf(A.date);
+            if (as >= ts) continue; if (as < ts - 72 * HOUR) break; if (!hasT(A.date)) continue;
+            let k = '', ac = 0;
+            if (A.status === 'open') { if (ts - as <= 24 * HOUR) k = 'dobel'; }
+            else if (A.status === 'closed' && hasT(A.closeDate)) {
+                ac = tsOf(A.closeDate); if (!isFinite(ac)) continue;
+                if (ac > ts) k = 'dobel'; else if (isLoss(A)) k = ts - ac <= HOUR ? 'jam' : sameSes(ac, ts) ? 'sesi' : '';
+            }
+            if (k && (!best || RANK[k] > RANK[best.k])) best = { k, a: A, ac, gap: Math.round((ts - ac) / 60000), ses: k === 'sesi' ? sesOf(ts) : '' };
+            if (best && best.k === 'dobel') break;
+        }
+        return best;
+    }
+    const sortedAll = trades => (trades || []).filter(t => t && t.date).slice().sort(byDateAsc);
     const num = v => (v === null || v === undefined || v === '') ? null : Number(v);
     const maxSev = (F, ks) => Math.max(0, ...ks.filter(k => F[k]).map(k => SEV[k]));
     function calc(trades) {
         const T = (trades || []).filter(t => t && t.status === 'closed').slice().sort(byDateAsc);
-        const N = T.length, perDay = {}, perSes = {}, rows = [];
+        const N = T.length, perDay = {}, perSes = {}, rows = [], P = sortedAll(trades);
         T.forEach((t, i) => {
             const F = {}, en = t.en || '', hasTime = String(t.date).length > 10;
             const ts = +new Date(t.date), day = wib(t.date).day, s = hasTime ? sesOf(ts) : '', ses = s && s !== 'Sepi' ? s : '';
             /* v5.15.0: jenis pelanggaran dibaca dari tiap kode (flag dna di katalog, bisa diubah lewat Kode & Alasan), bukan dari tulisan kodenya */
             const fl = (window.RVC ? window.RVC.flagsOf(t) : []).concat(window.ENC ? [window.ENC.flagOf(t)] : []);
             fl.forEach(k => { if (k && SEV[k]) F[k] = 1; });
+            let rv = '';
+            if (hasTime) { const rr = rivenAt(P, ts); if (rr) { F.R = 1; rv = rr.k; } }
+            const vn = (window.RVC ? window.RVC.codesOf(t).filter(c => (window.RVC.get(c) || {}).dna === 'V').map(c => window.RVC.get(c).name) : []);
             if (t.zone === 'balik' || t.zone === 'jenuh') F.Z = 1;
             /* otomatis dari data posisi */
             if (Math.abs((Number(t.lots) || 0) - .01) > 1e-9) F.L = 1;
@@ -46,7 +80,7 @@ window.DNA = (function () {
             perDay[day] = (perDay[day] || 0) + 1;
             if (ses) perSes[sk] = (perSes[sk] || 0) + 1;
             if (perDay[day] > 3 || (ses && perSes[sk] > 1)) F.O = 1;
-            rows.push({ t, i, F, ses, day, sk, bad: Object.keys(F).length > 0 });
+            rows.push({ t, i, F, ses, day, sk, rv, vn, bad: Object.keys(F).length > 0 });
         });
         const count = {}; rows.forEach(r => Object.keys(r.F).forEach(k => { count[k] = (count[k] || 0) + 1; }));
         const dim = {};
@@ -64,7 +98,7 @@ window.DNA = (function () {
         const overall = Object.keys(WEIGHT).reduce((a, k) => a + WEIGHT[k] * dim[k].score, 0);
         const grade = overall >= 95 ? 'S' : overall >= 85 ? 'A' : overall >= 75 ? 'B' : overall >= 60 ? 'C' : 'D';
         let streak = 0; for (let i = rows.length - 1; i >= 0 && !rows[i].bad; i--) streak++;
-        const total = T.reduce((a, t) => a + (Number(t.pnl) || 0), 0), Vz = count.Z || 0, Vl = (count.O || 0) + (count.L || 0);
+        const total = T.reduce((a, t) => a + (Number(t.pnl) || 0), 0), Vz = count.Z || 0, Vl = (count.O || 0) + (count.R || 0) + (count.L || 0);
         const crit = [overall >= 85, Vz === 0, Vl === 0];
         return {
             N, rows, count, dim, overall, grade, streak, total, Vz, Vl, crit,
@@ -75,5 +109,5 @@ window.DNA = (function () {
             luckyN: rows.filter(r => r.F.Z && (Number(r.t.pnl) || 0) > 0).length
         };
     }
-    return { calc, NAME, GRADE, WEIGHT, SEV };
+    return { calc, NAME, GRADE, WEIGHT, SEV, RIV, rivenAt, sortedAll };
 })();
