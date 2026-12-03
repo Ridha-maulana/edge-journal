@@ -138,7 +138,11 @@ function MetodePdfView({ onBack }) {
             React.createElement("button", { type: "button", className: "p", onClick: mvDownloadPdf }, "Unduh PDF")));
 }
 function MetodePage({ onBack, sec, tab }) {
-    const M = window.METODE, d = M.useMetode();
+    const M = window.METODE, d0 = M.useMetode(), C = window.CODES; C.useCodes();
+    /* v5.15.0: daftar kode Entry, TP, SL, ERR dibaca dari Tools > Kode & Alasan, bukan dari teks Metode */
+    const live = { entryCodes: C.pairs('en'), tpCodes: C.pairs('tp'), slCodes: C.pairs('sl'), errCodes: C.pairs('er') }, d = { ...d0, ...live };
+    const MANAGED = { entryCodes: 1, tpCodes: 1, slCodes: 1, errCodes: 1 };
+    const secTitle = s => ({ 4: live.entryCodes.length, 7: live.tpCodes.length, 8: live.slCodes.length, 9: live.errCodes.length })[s.n] != null ? s.title.replace(/\(\d+ (kode|alasan)\)/, '(' + ({ 4: live.entryCodes, 7: live.tpCodes, 8: live.slCodes, 9: live.errCodes })[s.n].length + ' $1)') : s.title;
     const [open, setOpen] = useState(() => { const o = {}; if (sec) o[sec] = true; else { o[1] = true; o[4] = true; } return o; });
         const [pdf, setPdf] = useState(false);
     useEffect(() => { mvStyle(); }, []);
@@ -162,7 +166,7 @@ function MetodePage({ onBack, sec, tab }) {
     const toggle = n => setOpen({ ...open, [n]: !open[n] });
     const toAll = () => { const o = {}; if (!allOpen) M.SECS.forEach(s => { o[s.n] = true; }); setOpen(o); };
     const startEdit = () => { const x = {}; Object.keys(M.TYPES).forEach(k => { x[k] = M.toText(k, d[k]); }); setDraft(x); setAsk(false); setEdit(true); try { window.scrollTo(0, 0); } catch (e) { } };
-    const doSave = () => { const n = {}; Object.keys(M.TYPES).forEach(k => { n[k] = M.fromText(k, draft[k]); }); M.save(n); setEdit(false); try { window.scrollTo(0, 0); } catch (e) { } };
+    const doSave = () => { const n = {}; Object.keys(M.TYPES).forEach(k => { n[k] = MANAGED[k] ? d0[k] : M.fromText(k, draft[k]); }); M.save(n); setEdit(false); try { window.scrollTo(0, 0); } catch (e) { } };
     const doReset = () => { M.save(null); setEdit(false); setAsk(false); try { window.scrollTo(0, 0); } catch (e) { } };
     const pairs = (arr, cls) => arr.map((p, i) => React.createElement("div", { key: i, className: cls }, React.createElement("b", null, p[0]), p[1] && React.createElement("p", null, p[1])));
     const steps = arr => arr.map((x, i) => React.createElement("div", { key: i, className: "mt-st" }, React.createElement("span", null, i + 1), React.createElement("p", null, x)));
@@ -175,8 +179,9 @@ function MetodePage({ onBack, sec, tab }) {
                 React.createElement("h1", { style: { margin: '0 44px 0 0' } }, "Ubah metode")),
             React.createElement("p", { className: "mt-help" }, "Ubah teks seperlunya. Perubahan tersimpan di akun ini dan ikut tersinkron ke perangkat lain."),
             M.SECS.map(s => React.createElement("div", { key: s.n, className: "mt-eg" },
-                React.createElement("div", { className: "mt-eh" }, React.createElement("span", { className: "mt-nn" }, s.n), React.createElement("b", null, s.title)),
-                s.fields.map(f => React.createElement("label", { key: f[0], className: "mt-ef" },
+                React.createElement("div", { className: "mt-eh" }, React.createElement("span", { className: "mt-nn" }, s.n), React.createElement("b", null, secTitle(s))),
+                s.fields.some(f => MANAGED[f[0]]) && React.createElement("p", { className: "mt-help", style: { margin: '4px 0 8px' } }, "Daftar kode bagian ini diubah di Tools \u203A Kode & Alasan."),
+                s.fields.filter(f => !MANAGED[f[0]]).map(f => React.createElement("label", { key: f[0], className: "mt-ef" },
                     React.createElement("span", null, f[1]),
                     f[2] && React.createElement("small", null, f[2]),
                     React.createElement("textarea", { value: draft[f[0]] || '', rows: Math.min(10, Math.max(2, (draft[f[0]] || '').split('\n').length + 1)), onChange: e => setDraft({ ...draft, [f[0]]: e.target.value }) }))))),
@@ -237,7 +242,7 @@ function MetodePage({ onBack, sec, tab }) {
         React.createElement("button", { type: "button", className: "mt-all", onClick: toAll }, (allOpen ? "Tutup semua" : "Buka semua") + " · " + M.SECS.length + " bagian"),
         React.createElement("div", { className: "mv-pn" }, M.SECS.map(s => React.createElement("div", { key: s.n, className: "mt-ac" + (open[s.n] ? " open" : ""), "data-n": s.n },
             React.createElement("button", { type: "button", className: "mt-ach", "aria-expanded": !!open[s.n], onClick: () => toggle(s.n) },
-                React.createElement("span", { className: "mt-nn" }, s.n), React.createElement("b", null, s.title), React.createElement(ChevronRight, { size: 18 })),
+                React.createElement("span", { className: "mt-nn" }, s.n), React.createElement("b", null, secTitle(s)), React.createElement(ChevronRight, { size: 18 })),
             open[s.n] && React.createElement("div", { className: "mt-acb" }, body(s.n))))),
         React.createElement("div", { className: "mv-pdf" },
             React.createElement("h3", null, "Versi PDF"),

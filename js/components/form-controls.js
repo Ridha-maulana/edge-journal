@@ -39,12 +39,12 @@ function ZoneSelect({ value, onChange, error }) {
 }
 /* Pop-up pilihan gaya Alarm (v5.14.6): naik dari bawah, menutup menu bawah, gagang bisa ditarik naik / turun.
    Dipakai Kode entry, TP, ERR (pilih satu) dan alasan SL (pilih banyak). groups = [{ name, col, note, items: [{ code, t, s, col }] }] */
-function PickSheet({ title, sub, groups, multi, value, onClose, onPick, onDone }) {
+function PickSheet({ title, sub, groups, multi, value, onClose, onPick, onDone, body, bar, full, detail }) {
     const h = React.createElement;
     const [sel, setSel] = useState(() => multi ? (value || []).slice() : []);
     useBackLayer(true, onClose);
     useEffect(() => { const k = e => { if (e.key === 'Escape') onClose(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, []);
-    const shRef = useRef(null), dr = useRef(null), mode = useRef('mid'), suppress = useRef(0);
+    const shRef = useRef(null), dr = useRef(null), mode = useRef(full ? 'full' : 'mid'), suppress = useRef(0);
     const MID = '76dvh', FULL = 'calc(100dvh - var(--sat, env(safe-area-inset-top, 0px)) - 8px)';
     const hpx = (el, css) => { const o = el.style.height, tr = el.style.transition; el.style.transition = 'none'; el.style.height = css; const v = el.getBoundingClientRect().height; el.style.height = o; el.getBoundingClientRect(); el.style.transition = tr; return v; };
     function goMode(m) { const el = shRef.current; if (!el) return; mode.current = m; el.classList.remove('drag'); el.style.height = m === 'full' ? FULL : MID; }
@@ -79,23 +79,25 @@ function PickSheet({ title, sub, groups, multi, value, onClose, onPick, onDone }
     const tick = h("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, h("path", { d: "M4.5 10.5l3.5 3.5 7.5-8" }));
     const done = () => { if (sel.length) onDone(sel); };
     const row = i => { const on = multi ? sel.includes(i.code) : value === i.code;
+        if (detail) return h("div", { key: i.code, className: "pk-r pk-d" }, h("i", { className: "dt", style: { background: i.col } }),
+            h("span", { className: "t" }, h("b", null, i.t), i.s ? h("small", null, i.s) : null, i.e ? h("small", null, h("em", null, "Evaluasi "), i.e) : null));
         return h("button", { type: "button", key: i.code, role: "option", "aria-selected": on, className: "pk-r" + (on ? " on" : ""), onClick: () => multi ? toggle(i.code) : onPick(i.code) },
             h("i", { className: "dt", style: { background: i.col } }),
             h("span", { className: "t" }, h("b", null, i.t), i.s ? h("small", null, i.s) : null),
             multi ? h("span", { className: "ckb" }, tick) : h("span", { className: "rdo" })); };
     return ReactDOM.createPortal(h("div", { className: "modal-backdrop sheet-layer ap-bs al-bs", onClick: e => { if (e.target === e.currentTarget) onClose(); } },
-        h("div", { ref: shRef, className: "tsel-sheet ap-bsheet al-sheet pk-sheet", role: "dialog", "aria-modal": "true", "aria-label": title, onPointerDown: dStart,
+        h("div", { ref: shRef, className: "tsel-sheet ap-bsheet al-sheet pk-sheet", role: "dialog", "aria-modal": "true", "aria-label": title, onPointerDown: dStart, style: full ? { height: FULL } : undefined,
             onClickCapture: e => { if (performance.now() - suppress.current < 350) { e.stopPropagation(); e.preventDefault(); } } },
             h("div", { className: "al-grab", role: "button", tabIndex: 0, "aria-label": "Tarik untuk memperbesar atau memperkecil", onKeyDown: e => { if (e.key === 'Enter') goMode(mode.current === 'full' ? 'mid' : 'full'); } }),
             h("div", { className: "al-sh" },
                 h("button", { type: "button", className: "al-ib", "aria-label": "Tutup", onClick: onClose }, h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" }, h("path", { d: "M18 6L6 18M6 6l12 12" }))),
                 h("div", { className: "al-shc" }, h("b", null, title), h("small", null, multi ? sub + (sel.length ? ' · ' + sel.length + ' dipilih' : '') : sub)),
                 multi ? h("button", { type: "button", className: "al-ib ok", "aria-label": "Selesai", disabled: !sel.length, onClick: done }, h("svg", { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }, h("path", { d: "M5 12.5l4.5 4.5L19 7.5" }))) : h("span", { className: "al-ib ph" })),
-            h("div", { className: "pk-body", role: "listbox", "aria-multiselectable": !!multi },
+            body ? h("div", { className: "pk-body" }, body) : h("div", { className: "pk-body", role: detail ? undefined : "listbox", "aria-multiselectable": !!multi },
                 groups.map(g => h(React.Fragment, { key: g.name },
                     h("div", { className: "pk-g" }, h("i", { style: { background: g.col } }), g.name, g.note ? h("small", null, g.note) : null),
                     g.items.map(row)))),
-            multi && h("div", { className: "pk-bar" }, h("button", { type: "button", disabled: !sel.length, onClick: done }, sel.length ? "Selesai · " + sel.length + " dipilih" : "Pilih minimal 1 alasan")))), document.body);
+            bar ? h("div", { className: "pk-bar cd-bar" }, bar) : multi && h("div", { className: "pk-bar" }, h("button", { type: "button", disabled: !sel.length, onClick: done }, sel.length ? "Selesai · " + sel.length + " dipilih" : "Pilih minimal 1 alasan")))), document.body);
 }
 /* Kode entry SOP (v5.13.5): 10 kode ENTRY-FT/RET/LANJ/TER/EXT0-H1/H2 dari katalog ENC. Dipakai di form Tambah trade. v5.14.6: pop-up gaya Alarm */
 function EntrySelect({ value, onChange, error }) {

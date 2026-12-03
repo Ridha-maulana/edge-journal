@@ -23,6 +23,7 @@ Object.assign(ICONS, {
     "ChartPie": [["path", { "d": "M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" }], ["path", { "d": "M21.21 15.89A10 10 0 1 1 8 2.83" }]],
     "LockKeyhole": [["circle", { "cx": 12, "cy": 16, "r": 1 }], ["rect", { "x": 3, "y": 10, "width": 18, "height": 12, "rx": 2 }], ["path", { "d": "M7 10V7a5 5 0 0 1 10 0v3" }]],
     "ClipboardCheck": [["rect", { "x": 8, "y": 2, "width": 8, "height": 4, "rx": 1 }], ["path", { "d": "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" }], ["path", { "d": "m9 14 2 2 4-4" }]],
+    "FolderPlus": [["path", { "d": "M12 10v6" }], ["path", { "d": "M9 13h6" }], ["path", { "d": "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" }]],
     "LockKeyholeOpen": [["circle", { "cx": 12, "cy": 16, "r": 1 }], ["rect", { "x": 3, "y": 10, "width": 18, "height": 12, "rx": 2 }], ["path", { "d": "M7 10V7a5 5 0 0 1 9.9-1" }]]
 });
 /* Warna tetap tiap ikon (dipakai saat "Efek ikon" aktif; lihat css/20-effects.css). Ikon yang tidak terdaftar tetap mengikuti warna teks. */
@@ -30,7 +31,7 @@ const ICON_COLORS = {
     Database: '#3b82f6', Wallet: '#14b8a6', BarsFill: '#06b6d4', BarsThin: '#3b82f6', Calendar: '#f97316', CalendarDays: '#3b82f6', CalendarCheck: '#22c55e',
     Trophy: '#f59e0b', ClipboardCheck: '#f0b429', LineChart: '#22c55e', FileText: '#0ea5e9', Scale: '#84cc16', Target: '#ec4899', Star: '#eab308',
     Shield: '#ef4444', Activity: '#f97316', BarChart3: '#3b82f6', Share2: '#3b82f6', Infinity: '#22c55e', TrendingUp: '#22c55e', TrendingDown: '#ef4444',
-    Coins: '#eab308', Leaf: '#22c55e', Pencil: '#3b82f6', Info: '#0ea5e9', UserRound: '#0ea5e9', User: '#0ea5e9', BookOpen: '#f59e0b', SlidersHorizontal: '#06b6d4', Cloud: '#0ea5e9', FileJson: '#f59e0b', Zap: '#eab308', Calculator: '#22c55e', Palette: '#ec4899', Paintbrush: '#ec4899', AlAlarm: '#f97316'
+    Coins: '#eab308', Leaf: '#22c55e', Pencil: '#3b82f6', Info: '#0ea5e9', UserRound: '#0ea5e9', User: '#0ea5e9', BookOpen: '#f59e0b', SlidersHorizontal: '#06b6d4', Cloud: '#0ea5e9', FileJson: '#f59e0b', Zap: '#eab308', Calculator: '#22c55e', Palette: '#ec4899', Paintbrush: '#ec4899', AlAlarm: '#f97316', FolderPlus: '#06b6d4'
 };
 function Icon({ name, size = 24, strokeWidth = 2, className, style }) {
     const node = ICONS[name] || [];

@@ -34,6 +34,8 @@ function App() {
             if (al) saved.alarms = al;
             const mt = (d.metode && typeof d.metode === 'object') ? d.metode : currentMetodeData();
             if (mt) saved.metode = mt;
+            const cd = (d.codes && typeof d.codes === 'object') ? d.codes : currentCodesData();
+            if (cd) saved.codes = cd;
             localStorage.setItem('edge-journal-v3', JSON.stringify(saved));
             setAccounts(next); setActiveAccountId(active);
             return true;
@@ -124,12 +126,13 @@ function App() {
     function deleteTrade(id) { const t = trades.find(x => x.id === id); askConfirm(`Apakah Anda yakin ingin menghapus eksekusi ${t ? `${t.symbol} ${t.side} (${fmtLong(dateOnly(t.date))})` : 'ini'}? Data eksekusi ini tidak bisa dikembalikan.`).then(ok => { if (!ok)
         return; persistTrades(trades.filter(x => x.id !== id)); setExpanded(null); notify('Eksekusi dihapus.'); }); }
     function exportCsv() { const header = 'Tanggal Entry,Tanggal Close,Symbol,Arah,Status,Entry,Exit,Lots,SL,TP,Exit Method,PnL,Fees,Zona,Kode Entry,Setup,Review,Kode Review\n'; const body = trades.map(t => { var _a, _b, _c; return [t.date, t.closeDate || '', t.symbol, t.side, t.status, t.entry, (_a = t.exit) !== null && _a !== void 0 ? _a : '', t.lots, (_b = t.sl) !== null && _b !== void 0 ? _b : '', (_c = t.tp) !== null && _c !== void 0 ? _c : '', exitMethodOf(t) || '', t.pnl, t.fees || 0, `"${String(t.zone && window.METODE ? window.METODE.zoneText(t.zone) : '').replaceAll('"', '""')}"`, `"${String(window.ENC.csvText(t)).replaceAll('"', '""')}"`, `"${String(t.setup || '').replaceAll('"', '""')}"`, `"${String(t.review || '').replaceAll('"', '""')}"`, `"${String(window.RVC.csvText(t)).replaceAll('"', '""')}"`].join(','); }).join('\n'); saveFile(`edge-journal-${activeAccount.name.toLowerCase().replaceAll(' ', '-')}.csv`, header + body, 'text/csv'); }
-    function backupJson() { const stamp = isoNow().slice(0, 10); saveFile(`edge-journal-backup-${stamp}.json`, JSON.stringify({ version: 3, appVersion: APP_VERSION, exportedAt: new Date().toISOString(), activeAccountId, accounts }, null, 2), 'application/json'); }
+    function backupJson() { const stamp = isoNow().slice(0, 10); saveFile(`edge-journal-backup-${stamp}.json`, JSON.stringify({ version: 3, appVersion: APP_VERSION, exportedAt: new Date().toISOString(), activeAccountId, accounts, ...(window.CODES && window.CODES.exportData() ? { codes: window.CODES.exportData() } : {}) }, null, 2), 'application/json'); }
     function restoreJson(file) { if (!file)
         return; const reader = new FileReader(); reader.onload = () => { try {
         const restored = validateBackup(JSON.parse(reader.result));
         if (restored) {
             persist(restored.accounts, restored.activeAccountId);
+            try { const raw = JSON.parse(reader.result); if (raw && raw.codes && window.CODES) window.CODES.load(raw.codes); } catch (e) { }
             notify('Backup berhasil dipulihkan.');
         }
         else

@@ -5,7 +5,7 @@
 (function () {
     const STORE = 'edge-journal-v3', LOCAL = 'ej-metode-v1'; /* LOCAL: salinan di HP ini, dipakai selama data jurnal belum pernah tersimpan */
     /* tipe: pairs = baris "Judul | isi", lines = satu baris satu butir, text = satu paragraf.
-       Katalog kode (entryCodes, tpCodes, slCodes, errCodes): judul = "KODE · nama", isi = deskripsi. */
+       Katalog kode (entryCodes, tpCodes, slCodes, errCodes) v5.15.0: isi bawaan saja; yang tampil dan dicari dibaca dari window.CODES (diubah di Tools > Kode & Alasan). Judul = "KODE · nama", isi = deskripsi. */
     const TYPES = { info: 'pairs', alarmNote: 'text', alarms: 'pairs', zones: 'pairs', unlockIntro: 'text', unlock: 'lines', unlockEnd: 'text', entryNote: 'text', entryCodes: 'pairs', skipIntro: 'text', skip: 'pairs', flowNote: 'text', flow: 'lines', tpCodes: 'pairs', slNote: 'text', slCodes: 'pairs', errCodes: 'pairs', logIntro: 'text', logFormat: 'text' };
     const VER = 8; /* v5.14.6: katalog alasan SL baru (12 alasan, boleh banyak). v7: isi ubahan versi lama (sebelum SOP Master dengan Zona Pembalikan Arah, PDF 5 halaman) diabaikan, aplikasi memakai teks bawaan baru */
     const DEF = {
@@ -111,11 +111,12 @@
         d.zones.forEach(p => add(3, p[0], 'Metode › Zona Fibonacci', p[1] + ' zona fibonacci'));
         add(3, 'Aturan baku zona terlarang', 'Metode › Zona terlarang < 0.0% dan > 161.8%', d.unlockIntro + ' ' + d.unlock.join(' ') + ' ' + d.unlockEnd + ' reset fibonacci candle ekstrem breakout pembalikan arah tembus 0.0 support resistance baru');
         const cod = (n, arr, lab) => arr.forEach(p => { const i = p[0].indexOf(' \u00B7 '); add(n, i < 0 ? p[0] : p[0].slice(0, i), 'Metode › ' + lab, (i < 0 ? '' : p[0].slice(i + 3)) + ' ' + p[1]); });
-        cod(4, d.entryCodes, 'Kode entry'); add(4, 'Matriks kode entry', 'Metode › Kode entry', d.entryNote + ' alasan entry');
+        const live = (t, k) => window.CODES ? window.CODES.pairs(t) : d[k];
+        cod(4, live('en', 'entryCodes'), 'Kode entry'); add(4, 'Matriks kode entry', 'Metode › Kode entry', d.entryNote + ' alasan entry');
         add(5, 'Aturan Opsi +1 Jam', 'Metode › Opsi +1 jam', d.skipIntro + ' opsi jam kedua');
         d.skip.forEach(p => add(5, p[0], 'Metode › Kondisi Skip', p[1] + ' skip lewati tidak entry'));
         d.flow.forEach((x, i) => add(6, 'Langkah ' + (i + 1), 'Metode › Checklist', x));
-        cod(7, d.tpCodes, 'Kode Take Profit'); add(8, 'Alasan Stop Loss', 'Metode › Alasan SL', d.slNote + ' penyebab sl banyak alasan'); cod(8, d.slCodes, 'Alasan Stop Loss'); cod(9, d.errCodes, 'Kode pelanggaran SOP');
+        cod(7, live('tp', 'tpCodes'), 'Kode Take Profit'); add(8, 'Alasan Stop Loss', 'Metode › Alasan SL', d.slNote + ' penyebab sl banyak alasan'); cod(8, live('sl', 'slCodes'), 'Alasan Stop Loss'); cod(9, live('er', 'errCodes'), 'Kode pelanggaran SOP');
         add(10, 'Format pencatatan jurnal', 'Metode › Logbook', d.logIntro + ' ' + d.logFormat);
         return L;
     }

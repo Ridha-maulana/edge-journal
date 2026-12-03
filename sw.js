@@ -1,4 +1,4 @@
-const C='ej3-5.14.6';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.15.0';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -31,7 +31,7 @@ const SHELL=[
   './js/components/app-header.js',
   './js/components/home-parts.js',
   './js/components/home-templates.js',
-  './js/components/nav-variants.js', './js/components/risk-calc.js', './js/components/alarm-ui.js', './js/lib/alarms.js', './js/lib/metode.js', './js/lib/review-codes.js', './js/lib/entry-codes.js', './js/lib/dna.js', './js/components/metode-ui.js', './js/components/subpage.js', './js/components/appearance-ui.js',
+  './js/components/nav-variants.js', './js/components/risk-calc.js', './js/components/alarm-ui.js', './js/lib/alarms.js', './js/lib/metode.js', './js/lib/review-codes.js', './js/lib/entry-codes.js', './js/lib/code-store.js', './js/lib/dna.js', './js/components/metode-ui.js', './js/components/subpage.js', './js/components/appearance-ui.js',
   './js/watchdog.js',
   './js/lib/concentric.js',
   './js/components/account-modal.js',
@@ -41,6 +41,7 @@ const SHELL=[
   './js/components/candle-chart.js',
   './js/components/error-boundary.js',
   './js/components/form-controls.js',
+  './js/components/codes-ui.js',
   './js/components/layout.js',
   './js/components/trade-modals.js',
   './js/firebase/cloud-sync.js',

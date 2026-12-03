@@ -180,9 +180,7 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
                 money(trade.fees || 0),
                 " / ",
                 money(trade.pnl))),
-        React.createElement("div", null,
-            React.createElement("span", null, "Review"),
-            React.createElement("b", null, window.RVC.cardText(trade))),
+        React.createElement(ReviewCell, { trade: trade }),
         trade.closeDate && React.createElement("div", null,
             React.createElement("span", null, "Closed at"),
             React.createElement("b", null, new Date(trade.closeDate).toLocaleString('id-ID').replace(/\./g, ':'))),
@@ -193,6 +191,20 @@ function TradeCard({ trade, startBal, expanded, onToggle, onDelete, onClose, onE
                 React.createElement(Trash2, { size: 14 }),
                 " Hapus"),
             ((_d = trade.screenshots) === null || _d === void 0 ? void 0 : _d.length) > 0 && React.createElement(ShotButton, { shots: trade.screenshots })))); }
+/* Review satu baris (v5.15.0): kalau alasan banyak, teks dipotong dengan "…". Ketuk untuk melihat semua alasan beserta deskripsi dan evaluasinya. */
+function ReviewCell({ trade }) {
+    const [open, setOpen] = useState(false), R = window.RVC, codes = R.codesOf(trade);
+    const on = codes.length > 0, many = codes.length > 1;
+    const groups = on ? [{ name: R.TYPES[R.typeOf(codes[0])].name, col: R.TYPES[R.typeOf(codes[0])].col, note: '', items: codes.map(c => { const m = R.get(c); return { code: c, t: m.name, s: m.desc || '', e: m.eval || '', col: m.col }; }) }] : [];
+    const dt = new Date(trade.date), when = isNaN(dt) ? '' : dt.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+    const sub = (many ? codes.length + ' alasan' : '1 kode') + ' \u00B7 ' + (trade.symbol || '') + ' ' + (trade.side || '') + (when ? ' \u00B7 ' + when : '');
+    return React.createElement(React.Fragment, null,
+        React.createElement("div", on ? { className: "td-rv", role: "button", tabIndex: 0, "aria-label": "Lihat rincian review", onClick: e => { e.stopPropagation(); setOpen(true); }, onKeyDown: e => { if (e.key === 'Enter') { e.stopPropagation(); setOpen(true); } } } : null,
+            React.createElement("span", null, many ? "Review \u00B7 " + codes.length + " alasan" : "Review"),
+            React.createElement("b", { className: "td-one" }, R.cardText(trade))),
+        open && React.createElement("div", { style: { display: 'contents' }, onClick: e => e.stopPropagation() },
+            React.createElement(PickSheet, { title: R.typeOf(codes[0]) === 'tp' ? "Alasan Take Profit" : R.typeOf(codes[0]) === 'sl' ? "Alasan Stop Loss" : "Pelanggaran SOP", sub: sub, groups: groups, detail: true, onClose: () => setOpen(false) })));
+}
 /* ikon gambar di samping Hapus: ketuk untuk melihat potongan screenshot posisi ini */
 function ShotButton({ shots }) {
     const [open, setOpen] = useState(false);

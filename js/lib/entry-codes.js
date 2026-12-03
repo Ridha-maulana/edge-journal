@@ -1,6 +1,8 @@
 /* Katalog kode entry (v5.14.4), dari "4. Matriks Kode Entry" SOP Master Metode Satu Warna (PDF terbaru, 10 kode).
    Setiap trade baru punya satu kode di field trade.en: ENTRY-FT / RET / LANJ (entry sah) dan ENTRY-TER / EXT0 (catatan pelanggaran zona terlarang), masing-masing H1 (alarm utama) dan H2 (opsi +1 jam).
-   trade.zone tetap diisi dari kode (follow / retest / lanjut / jenuh / balik) supaya data dan fitur lama tetap jalan. */
+   trade.zone tetap diisi dari kode (follow / retest / lanjut / jenuh / balik) supaya data dan fitur lama tetap jalan.
+   v5.15.0: daftar ini BAWAAN. Kode bisa diubah / ditambah / disembunyikan dari Tools > Kode & Alasan (disimpan oleh window.CODES, diterapkan lewat ENC.rebuild()).
+   Kode yang diganti tetap terbaca lewat alias. dna: Z untuk zona terlarang (Zona Jenuh dan Zona Pembalikan). */
 "use strict";
 window.ENC = (function () {
     const FT = { id: 'follow', tag: 'FT', name: 'Follow Trend', range: '0 – 100%', tone: 'g' };
@@ -8,6 +10,8 @@ window.ENC = (function () {
     const LJ = { id: 'lanjut', tag: 'LANJ', name: 'Lanjutan', range: '100 – 161.8%', tone: 'g' };
     const TER = { id: 'jenuh', tag: 'TER', name: 'Zona Jenuh', range: '> 161.8%', tone: 'r' };
     const EXT0 = { id: 'balik', tag: 'EXT0', name: 'Zona Pembalikan', range: '< 0.0%', tone: 'r' };
+    const ZONES = [FT, RET, LJ, TER, EXT0];
+    const ZBY = {}; ZONES.forEach(z => { ZBY[z.id] = z; });
     /* [kode, zona, jam (1 / 2), nama zona lengkap, syarat konfirmasi, warna] */
     const ROWS = [
         ['ENTRY-FT-H1', FT, 1, 'Follow Trend (0 - 100%)', 'Tren S&R H1 selaras + Bodi H1 SATU WARNA + Ruang cukup (Entry Sah).', '#0f8f55'],
@@ -21,24 +25,53 @@ window.ENC = (function () {
         ['ENTRY-EXT0-H1', EXT0, 1, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar saat penembusan level Fibonacci 0.0% (Jam 1) sebelum terbentuk Support & Resistance baru.', '#f97316'],
         ['ENTRY-EXT0-H2', EXT0, 2, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar di area penembusan Fibonacci 0.0% pada jam kedua (+1H) sebelum S&R baru terbentuk lengkap.', '#fdba74']
     ];
-    const MAP = {}, LIST = [];
-    ROWS.forEach(r => {
-        const z = r[1];
-        const e = { code: r[0], short: z.tag + '-H' + r[2], zone: z.id, zname: z.name, range: z.range, tone: z.tone, h: r[2],
-            hour: r[2] === 1 ? 'Jam 1' : '+1 Jam', alarm: r[2] === 1 ? 'Alarm utama (:14 WIB)' : 'Opsi +1 jam (:14 WIB)',
-            name: r[3], req: r[4], col: r[5] };
-        e.card = e.short + ' · ' + z.name;
-        MAP[e.code] = e; LIST.push(e);
-    });
-    const GROUPS = [FT, RET, LJ, TER, EXT0].map(z => ({ id: z.id, tag: z.tag, name: z.name, range: z.range, items: LIST.filter(e => e.zone === z.id) }));
-    return {
-        LIST: LIST, GROUPS: GROUPS,
+    const ZCOL = {}; ROWS.forEach(r => { if (!ZCOL[r[1].id]) ZCOL[r[1].id] = r[5]; });
+    const base = ROWS.map(r => ({ id: r[0], code: r[0], z: r[1], h: r[2], zfull: r[3], req: r[4], col: r[5] }));
+    const hourOf = h => h === 1 ? 'Jam 1' : h === 2 ? '+1 Jam' : '';
+    const alarmOf = h => h === 1 ? 'Alarm utama (:14 WIB)' : h === 2 ? 'Opsi +1 jam (:14 WIB)' : '';
+    let MAP = {}, LIST = [], ALL = [], ALIAS = {};
+    const api = {
+        LIST: [], GROUPS: [], ZONES: ZONES,
         get: code => (code && MAP[code]) || null,
         zoneOf: code => (code && MAP[code]) ? MAP[code].zone : '',
-        /* kode milik satu zona (H1 lalu H2) */
-        ofZone: zone => LIST.filter(e => e.zone === zone),
+        /* kode milik satu zona (H1 lalu H2), juga yang disembunyikan supaya data lama tetap tampil di Performa */
+        ofZone: zone => ALL.filter(e => e.zone === zone),
+        canon: code => (code && MAP[code]) ? MAP[code].code : '',
+        known: code => !!MAP[code],
+        all: () => ALL.slice(),
+        /* untuk halaman kelola: semua zona (juga yang kosong) dengan semua kode termasuk yang disembunyikan */
+        manage: () => ZONES.map(z => ({ id: z.id, tag: z.tag, name: z.name, range: z.range, col: ZCOL[z.id], note: z.tone === 'r' ? 'dilarang' : '', items: ALL.filter(e => e.zone === z.id) })),
         /* teks pendek untuk kartu My Jurnal; kosong kalau trade belum punya kode entry */
         cardText: trade => { const e = trade && MAP[trade.en]; return e ? e.card : ''; },
-        csvText: trade => { const e = trade && MAP[trade.en]; return e ? e.code + ' - ' + e.name + ' [' + e.hour + ']' : ''; }
+        csvText: trade => { const e = trade && MAP[trade.en]; return e ? e.code + ' - ' + e.name + (e.hour ? ' [' + e.hour + ']' : '') : ''; },
+        /* jenis pelanggaran Rapor DNA dari kode entry: Z untuk Zona Jenuh / Zona Pembalikan */
+        flagOf: trade => { const e = trade && MAP[trade.en]; return e ? e.dna : ''; }
     };
+    /* S = { ov: { idBawaan: { code, desc, col, hidden } }, add: [ { id, type: 'en', code, desc, gid (id zona), h (1/2), col, hidden } ], alias } */
+    function rebuild(S) {
+        S = S || {}; const ov = S.ov || {}, add = Array.isArray(S.add) ? S.add : [];
+        MAP = {}; ALL = []; ALIAS = {};
+        const mk = (b, o, custom) => {
+            const z = b.z, code = (o && o.code) || b.code, short = code.replace(/^ENTRY-/, '');
+            const e = { id: b.id, code: code, short: short, zone: z.id, zname: z.name, range: z.range, tone: z.tone, h: b.h, hour: hourOf(b.h), alarm: alarmOf(b.h),
+                name: b.zfull, req: o && typeof o.desc === 'string' ? o.desc : b.req, col: (o && o.col) || b.col, hidden: !!(o && o.hidden), custom: !!custom, dna: z.tone === 'r' ? 'Z' : '' };
+            e.card = short + ' · ' + z.name; e.sub = z.name + (e.hour ? ' · ' + e.hour : '');
+            return e;
+        };
+        base.forEach(b => ALL.push(mk(b, ov[b.id], false)));
+        add.filter(a => a.type === 'en' && a.code).forEach(a => {
+            const z = ZBY[a.gid] || FT, zr = ROWS.find(r => r[1].id === z.id);
+            ALL.push(mk({ id: a.id, code: a.code, z: z, h: (a.h | 0) === 2 ? 2 : 1, zfull: zr ? zr[3] : z.name, req: '', col: a.col || ZCOL[z.id] }, a, true));
+        });
+        /* urutan: per zona (FT, RET, LANJ, TER, EXT0), tiap zona H1 lalu H2 lalu kode buatan sendiri */
+        ALL = ZONES.map(z => ALL.filter(e => e.zone === z.id).map((e, i) => ({ e, i })).sort((a, b) => (a.e.custom ? 1 : 0) - (b.e.custom ? 1 : 0) || a.e.h - b.e.h || a.i - b.i).map(x => x.e)).reduce((a, b) => a.concat(b), []);
+        ALL.forEach(e => { MAP[e.code] = e; });
+        const al = S.alias || {};
+        Object.keys(al).forEach(k => { if (!MAP[k] && al[k] && MAP[al[k]]) { MAP[k] = MAP[al[k]]; ALIAS[k] = al[k]; } });
+        api.LIST = ALL.filter(e => !e.hidden);
+        api.GROUPS = ZONES.map(z => ({ id: z.id, tag: z.tag, name: z.name, range: z.range, items: api.LIST.filter(e => e.zone === z.id) })).filter(g => g.items.length);
+    }
+    rebuild({});
+    api.rebuild = rebuild;
+    return api;
 })();

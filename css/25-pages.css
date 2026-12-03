@@ -129,8 +129,7 @@ html[data-fxi="1"] :is(.pf-chp,.pf-tile) svg[data-i]{color:var(--ico,currentColo
 .mt-reset{display:block;width:100%;min-height:48px;margin-top:10px;background:none;border:0;color:var(--red);font:600 14px/1 var(--font)}
 .mt-ask{margin-top:12px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent)}.mt-ask p{margin:0;font-size:13.5px;line-height:1.5}.mt-ask .mt-bar{margin-top:12px}
 /* v5.10.10: tombol Buka Tool tetap berwarna penuh (efek permukaan kartu di mode terang membuatnya terang dan teks putih jadi tak terbaca) */
-html:not(#_) .tl-card button.tl-kb{background:var(--tc)!important;background-image:none!important;color:#fff!important;border:1px solid transparent!important;text-shadow:none}
-html:not(#_) .tl-card[style*="#eab308"] button.tl-kb{background:#ca8a04!important}
+html:not(#_) .tl-card button.tl-kb{background:var(--ej-ik,var(--c0))!important;background-image:none!important;color:var(--ej-sf,var(--c2))!important;border:1px solid transparent!important;text-shadow:none} /* v5.15.0: tombol Buka putih (gelap di mode terang) */
 /* v5.11.5: pilihan zona entry (form Tambah trade) */
 .zs-lab{display:block}
 .zs-req{display:inline-block;margin-left:8px;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.04em;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red);vertical-align:1px}
@@ -551,3 +550,94 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 .sl-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sl-chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 12px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}.sl-chip>i{width:9px;height:9px;border-radius:50%;flex:none}.sl-chip button{width:28px;height:28px;border-radius:50%;border:0;background:none;color:inherit;opacity:.6;font-size:16px;line-height:1}
 .sl-add{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:14px;border:1px dashed color-mix(in srgb,currentColor 35%,transparent);background:none;color:inherit;font:700 14px var(--font);margin-top:8px}.sl-add.zs-err{border-color:#ef6b7b;color:#ef6b7b}
 .sl-cnt{font-size:12px;opacity:.6;margin:6px 0 0}
+
+/* ===== v5.15.0: Tools > Kode & Alasan, kartu Tools ringkas (carousel putar), Review satu baris, Performa Posisi multi-alasan ===== */
+/* kartu Tools ringkas gaya Threads: 150px, ikon bulat, satu baris keterangan, tombol Buka */
+.tl-car{gap:10px;padding:2px 2px 4px;scroll-snap-type:x mandatory}
+.tl-card{width:150px;padding:14px 12px 12px;border-radius:24px;align-items:center;text-align:center;scroll-snap-align:start}
+.tl-car.one .tl-card{width:150px}
+.tl-kt{width:52px;height:52px;border-radius:50%;margin:0 0 10px}
+.tl-nm{display:block;font-size:14.5px;font-weight:800;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-sb{display:block;font-size:12px;line-height:1.35;color:var(--c5);margin:3px 0 12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-card .tl-kb{height:40px;border-radius:14px;font-size:14px;margin-top:auto;background:var(--ej-ik,var(--c0));color:var(--ej-sf,var(--c2))}
+.tl-dots{display:flex;justify-content:center;gap:7px;margin:12px 0 22px}
+.tl-dots i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,currentColor 22%,transparent);transition:background .2s,transform .2s}
+.tl-dots i.on{background:color-mix(in srgb,currentColor 70%,transparent);transform:scale(1.2)}
+@media (prefers-reduced-motion:reduce){.tl-dots i{transition:none}}
+.tl-rt{font-size:14px}
+.tl-rs{font-size:10.5px}
+.tl-r1 b{font-size:13px}
+.tl-r1 em{font-size:12.5px}
+.tl-rd{font-size:10.5px;line-height:1.5}
+.tl-rf{font-size:10.5px}
+/* Review di kartu My Jurnal: satu baris, titik tiga bila panjang, ketuk untuk rincian */
+.trade-detail>div{min-width:0}
+.td-rv{cursor:pointer;min-width:0;border-radius:8px}
+.td-rv:focus-visible{outline:2px solid color-mix(in srgb,currentColor 55%,transparent);outline-offset:2px}
+.trade-detail>div:not(.screenshot-strip) b.td-one,.td-one{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-r.pk-d{align-items:flex-start;cursor:default;min-height:0;padding:12px 0}
+.pk-r.pk-d .dt{margin-top:5px}
+.pk-r.pk-d small{display:block;opacity:.75;line-height:1.45;margin-top:2px}
+.pk-r.pk-d small em{font-style:normal;font-weight:700;opacity:.9}
+.vc.vV{background:rgba(160,140,255,.18);color:#b3a3ff}
+/* Performa Posisi: baris Entry dan Close turun ke baris berikutnya dengan indentasi menggantung */
+.rv-lg b{overflow-wrap:anywhere}
+.rv-lg small.k{display:grid;grid-template-columns:40px 1fr;column-gap:4px;align-items:start;margin-top:2px;line-height:1.4}
+.rv-lg small.k em{margin-right:0}
+.rv-lg small.k span{min-width:0;overflow-wrap:anywhere}
+.rv-lg .bar{margin-top:8px}
+/* halaman Kode & Alasan */
+.cd-pn{padding-bottom:18px}
+.cd-sync{display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:1.35;color:var(--c5);margin:0 0 12px}
+.cd-sync i{width:8px;height:8px;border-radius:50%;background:#22b573;flex:none}
+.cd-sync span{margin-left:auto;white-space:nowrap;opacity:.8}
+.cd-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.cd-tabs button{min-height:48px;border-radius:12px;border:1px solid var(--ej-bd,var(--c4));background:none;color:inherit;font:800 14px var(--font,inherit);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.cd-tabs button small{font-size:10.5px;font-weight:600;opacity:.6}
+.cd-tabs button.on{background:var(--ej-ik,var(--c0));color:var(--ej-sf,var(--c2));border-color:transparent}
+.cd-tabs button.on small{opacity:.75}
+.cd-g{display:flex;align-items:center;gap:8px;margin:18px 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.cd-g>i{width:9px;height:9px;border-radius:50%;flex:none}
+.cd-g .gn{min-width:0;flex:1;line-height:1.3;overflow-wrap:anywhere}
+.cd-g small{font-size:10.5px;font-weight:700;color:#ef6b7b;text-transform:none;letter-spacing:0;white-space:nowrap}
+.cd-add{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:none;color:inherit;font:600 20px/1 var(--font,inherit);display:grid;place-items:center;padding:0}
+.cd-add:active{background:color-mix(in srgb,currentColor 10%,transparent)}
+.cd-r{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid color-mix(in srgb,currentColor 10%,transparent);background:none;color:inherit;text-align:left;font-family:inherit}
+.cd-r .dt{width:10px;height:10px;border-radius:50%;flex:none}
+.cd-r .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cd-r b{font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.cd-r small{font-size:11.5px;opacity:.62;line-height:1.35;overflow-wrap:anywhere}
+.cd-r>svg{flex:none;opacity:.4}
+.cd-r.off{opacity:.5}
+.cd-r.off b{text-decoration:line-through}
+.cd-bd{flex:none;max-width:92px;font-size:10px;font-weight:700;line-height:1.25;text-align:center;border-radius:7px;padding:3px 6px;background:rgba(255,107,129,.16);color:#ff8a9b}
+.cd-empty{font-size:12.5px;opacity:.55;margin:6px 0 4px}
+.cd-foot{font-size:11.5px;line-height:1.5;opacity:.6;margin:20px 0 12px}
+.cd-reset{width:100%;min-height:46px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:none;color:inherit;font:700 14px var(--font,inherit)}
+.cd-ask{border-radius:14px;padding:12px 14px;background:color-mix(in srgb,#ef6b7b 12%,transparent);border:1px solid color-mix(in srgb,#ef6b7b 40%,transparent)}
+.cd-ask p{margin:0 0 10px;font-size:12.5px;line-height:1.5}
+.cd-ask div{display:flex;gap:8px}
+.cd-ask button{flex:1;min-height:44px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:none;color:inherit;font:700 14px var(--font,inherit)}
+.cd-ask button.go{background:#ef6b7b;border-color:#ef6b7b;color:#fff}
+/* sheet tambah / ubah kode */
+.cd-fl{display:block;margin:16px 0 6px;font-size:12px;font-weight:800;letter-spacing:.02em;opacity:.75}
+.cd-fl.first{margin-top:4px}
+.cd-in{display:block;width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;font:600 14.5px/1.4 var(--font,inherit);resize:vertical}
+.cd-in.mono{font-family:ui-monospace,"DejaVu Sans Mono",Menlo,monospace;letter-spacing:.02em}
+.cd-in.bad{border-color:#ef6b7b}
+.cd-in:focus-visible{outline:2px solid color-mix(in srgb,currentColor 50%,transparent);outline-offset:1px}
+.cd-hint{margin:6px 0 0;font-size:11.5px;line-height:1.5;opacity:.62}
+.cd-hint.err{color:#ef6b7b;opacity:1;font-weight:700}
+.cd-static{margin:0;font-size:13.5px;font-weight:700}
+.cd-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cd-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:none;color:inherit;font:600 13px var(--font,inherit);text-align:left}
+.cd-chip i{width:9px;height:9px;border-radius:50%;flex:none}
+.cd-chip.on{background:var(--ej-ik,var(--c0));color:var(--ej-sf,var(--c2));border-color:transparent}
+.cd-dna{border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.5;background:color-mix(in srgb,currentColor 6%,transparent)}
+.cd-dna b{display:block;font-size:13px;margin-bottom:2px}
+.cd-dna span{opacity:.7}
+.cd-dna.yes b{color:#ff8a9b}
+.cd-bar{display:flex;flex-direction:column;gap:8px}
+.cd-bar .cd-save{width:100%;min-height:50px;border-radius:14px;border:0;font:800 15px var(--font,inherit);background:var(--ej-ik,#e8ecef);color:var(--ej-cv,#10151a)}
+.cd-bar .cd-save:disabled{opacity:.4}
+.cd-bar .cd-hide{width:100%;min-height:44px;border-radius:14px;border:0;background:none;color:inherit;font:700 13.5px var(--font,inherit);opacity:.7}

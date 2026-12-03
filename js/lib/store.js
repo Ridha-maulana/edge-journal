@@ -45,10 +45,16 @@ function currentMetodeData() {
     try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.metode && typeof p.metode === 'object') return p.metode; const m = JSON.parse(localStorage.getItem('ej-metode-v1') || 'null'); if (m && typeof m === 'object') return m; } catch (e) { }
     return null;
 }
+/* Kode Entry / TP / SL / ERR yang diubah pengguna (field "codes") ikut tersimpan dan tersinkron */
+function currentCodesData() {
+    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.codes && typeof p.codes === 'object') return p.codes; const m = JSON.parse(localStorage.getItem('ej-codes-v1') || 'null'); if (m && typeof m === 'object' && (Object.keys(m.ov || {}).length || (m.add || []).length || Object.keys(m.alias || {}).length)) return m; } catch (e) { }
+    return null;
+}
 function saveStore(activeAccountId, accounts) {
-    const o = { activeAccountId, accounts }, al = currentAlarmData(), mt = currentMetodeData();
+    const o = { activeAccountId, accounts }, al = currentAlarmData(), mt = currentMetodeData(), cd = currentCodesData();
     if (al) o.alarms = al;
     if (mt) o.metode = mt;
+    if (cd) o.codes = cd;
     localStorage.setItem('edge-journal-v3', JSON.stringify(o)); markLocalChanged();
 }
 function normalizeAccounts(accounts) { return (accounts || []).map(a => ({ ...a, capitalHistory: Array.isArray(a.capitalHistory) ? a.capitalHistory : [] })); }

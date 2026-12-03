@@ -1,4 +1,4 @@
-/* Rumus Trader DNA (v5.14.5, v5.14.6: alasan SL ikut dibaca): murni kepatuhan SOP Metode Satu Warna H1, bukan hasil profit.
+/* Rumus Trader DNA (v5.14.5, v5.14.6: alasan SL ikut dibaca, v5.15.0: pelanggaran dibaca dari flag kode di katalog): murni kepatuhan SOP Metode Satu Warna H1, bukan hasil profit.
    Semua posisi closed yang ada dihitung (tanpa syarat jumlah minimal, tanpa koreksi sampel kecil).
    Tujuh jenis pelanggaran (flag), tiap flag punya bobot keparahan:
      Z zona terlarang (entry di Zona Pembalikan < 0.0% / Zona Jenuh > 161.8%)  1.0  -> Ketahanan Zona
@@ -8,15 +8,16 @@
      P SL atau TP tidak terpasang                                              0.6  -> Risiko
      C warna bodi tidak searah (ERR-NOCOLOR)                                   0.6  -> Disiplin
      X exit manual (bukan kena SL / TP, termasuk BE)                           0.6  -> Disiplin
+     V pelanggaran aturan lain (kode buatan sendiri di kelompok Pelanggaran SOP)  0.6  -> Disiplin
    Skor dimensi = 100 x (N - jumlah bobot terbesar per posisi) / N.
    Konsistensi = 100 x (0.4 sesi bersih + 0.3 hari bersih + 0.3 EWMA kepatuhan, lambda 0.15).
    Skor akhir = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi. Grade S>=95, A>=85, B>=75, C>=60, D. */
 "use strict";
 window.DNA = (function () {
-    const SEV = { Z: 1, O: 1, L: 1, C: .6, M: .6, P: .6, X: .6 };
-    const DIM = { disiplin: ['C', 'X'], risiko: ['O', 'L', 'M', 'P'], ketahanan: ['Z'] };
+    const SEV = { Z: 1, O: 1, L: 1, C: .6, M: .6, P: .6, X: .6, V: .6 };
+    const DIM = { disiplin: ['C', 'X', 'V'], risiko: ['O', 'L', 'M', 'P'], ketahanan: ['Z'] };
     const WEIGHT = { disiplin: .30, risiko: .30, ketahanan: .25, konsistensi: .15 };
-    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual' };
+    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain' };
     const GRADE = {
         S: ['SOP Automaton', 'Eksekusi mekanis sempurna.'],
         A: ['SOP Disciplined', 'Sangat patuh, deviasi minimal.'],
@@ -30,14 +31,12 @@ window.DNA = (function () {
         const T = (trades || []).filter(t => t && t.status === 'closed').slice().sort(byDateAsc);
         const N = T.length, perDay = {}, perSes = {}, rows = [];
         T.forEach((t, i) => {
-            const F = {}, rvs = window.RVC ? window.RVC.codesOf(t) : (t.rv ? [t.rv] : []), en = t.en || '', hasTime = String(t.date).length > 10;
+            const F = {}, en = t.en || '', hasTime = String(t.date).length > 10;
             const ts = +new Date(t.date), day = wib(t.date).day, s = hasTime ? sesOf(ts) : '', ses = s && s !== 'Sepi' ? s : '';
-            const has = re => rvs.some(c => re.test(c));
-            /* dari kode entry, zona, dan kode review (v5.14.6: SL boleh banyak alasan, semua dibaca) */
-            if (/EXT0|TER/.test(en) || has(/^(ERR-EXT0|ERR-FORBIDDEN|SL-ZONA)$/) || has(/^(TP|SL)-(EXT0|TER)/) || t.zone === 'balik' || t.zone === 'jenuh') F.Z = 1;
-            if (has(/^(ERR-NOCOLOR|SL-NOCOLOR)$/)) F.C = 1;
-            if (has(/^(ERR-MEPET|SL-MEPET)$/)) F.M = 1;
-            if (has(/^(ERR-OVERTRADE|SL-OVER)$/)) F.O = 1;
+            /* v5.15.0: jenis pelanggaran dibaca dari tiap kode (flag dna di katalog, bisa diubah lewat Kode & Alasan), bukan dari tulisan kodenya */
+            const fl = (window.RVC ? window.RVC.flagsOf(t) : []).concat(window.ENC ? [window.ENC.flagOf(t)] : []);
+            fl.forEach(k => { if (k && SEV[k]) F[k] = 1; });
+            if (t.zone === 'balik' || t.zone === 'jenuh') F.Z = 1;
             /* otomatis dari data posisi */
             if (Math.abs((Number(t.lots) || 0) - .01) > 1e-9) F.L = 1;
             if (num(t.sl) === null || num(t.tp) === null || !Number(t.sl) || !Number(t.tp)) F.P = 1;

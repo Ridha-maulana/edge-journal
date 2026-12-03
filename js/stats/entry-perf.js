@@ -38,8 +38,8 @@ function epBuild(trades) {
             const off = (new Date(y, m, 1).getDay() + 6) % 7;
             const di = (new Date(y, m, d, 12).getDay() + 6) % 7;
             out.push({
-                z: METODE.zoneOf(t.zone) ? t.zone : '', en: window.ENC.get(t.en) ? t.en : '', y: String(y), mk: `${y}-${String(m + 1).padStart(2, '0')}`, wk: Math.floor((d - 1 + off) / 7) + 1,
-                di: Math.min(di, 5), rv: t.rv || '', rvs: window.RVC ? window.RVC.codesOf(t) : [], ses: sesOf(new Date(t.date).getTime()), pnl: Number(t.pnl) || 0, pips: Number(tradePips(t)) || 0
+                z: METODE.zoneOf(t.zone) ? t.zone : '', en: window.ENC.canon(t.en), y: String(y), mk: `${y}-${String(m + 1).padStart(2, '0')}`, wk: Math.floor((d - 1 + off) / 7) + 1,
+                di: Math.min(di, 5), rv: window.RVC ? (window.RVC.canon(t.rv) || '') : (t.rv || ''), rvs: window.RVC ? window.RVC.codesOf(t) : [], ses: sesOf(new Date(t.date).getTime()), pnl: Number(t.pnl) || 0, pips: Number(tradePips(t)) || 0
             });
         } catch (e) { /* tanggal rusak: lewati */ }
     });
@@ -194,22 +194,22 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const countEm = (n, of) => h('em', null, n, of ? h('small', null, ` \u00B7 ${pcOf(n, of)}%`) : null);
     const codeRow = (e, n, of) => h('div', { key: e.code, className: 'rv-lg' },
         h('i', { style: { background: e.col } }),
-        h('div', null, h('b', null, e.code), h('small', null, e.zname + ' \u00B7 ' + e.hour), h('span', { className: 'bar' }, h('u', { style: { width: pcOf(n, of) + '%', background: e.col } }))),
+        h('div', null, h('b', null, e.code), h('small', null, e.sub), h('span', { className: 'bar' }, h('u', { style: { width: pcOf(n, of) + '%', background: e.col } }))),
         countEm(n, of));
     const noRow = (key, n, of, note) => h('div', { key, className: 'rv-lg rv-dim' }, h('i', { style: { background: EP_COL.none } }), h('div', null, h('b', null, 'Belum ada kode'), h('small', null, note)), countEm(n, of));
     /* pasangan kode entry / kode close, satu baris per kombinasi yang ada isinya */
     const pairRows = (id, cr, of) => {
         const m = new Map();
-        cr.filter(r => rowOf(r) === id).forEach(r => { const k = (r.en || '') + '|' + (r.rv || ''); m.set(k, (m.get(k) || 0) + 1); });
+        cr.filter(r => rowOf(r) === id).forEach(r => { const k = (r.en || '') + '|' + (r.rvs || []).join(','); m.set(k, (m.get(k) || 0) + 1); });
         const out = []; let none = 0;
         [...m.entries()].sort((x, y) => y[1] - x[1]).forEach(([k, n]) => {
-            const [en, rv] = k.split('|'); if (!en && !rv) { none = n; return; }
-            const e = window.ENC.get(en), c = window.RVC && window.RVC.get(rv);
+            const [en, rvj] = k.split('|'), rvs = rvj ? rvj.split(',') : []; if (!en && !rvs.length) { none = n; return; }
+            const e = window.ENC.get(en), cs = rvs.map(c => window.RVC && window.RVC.get(c)).filter(Boolean);
             out.push(h('div', { key: id + k, className: 'rv-lg' },
                 h('i', { style: { background: rowCol(id) } }),
-                h('div', null, h('b', null, (en || '\u2014') + ' / ' + (rv || '\u2014')),
-                    h('small', { className: 'k' }, h('em', null, 'Entry'), e ? e.zname + ' \u00B7 ' + e.hour : 'belum ada kode'),
-                    h('small', { className: 'k' }, h('em', null, 'Close'), c ? c.name : 'belum ada kode'),
+                h('div', null, h('b', null, (en || '\u2014') + ' / ' + (rvs.length ? rvs.join(' + ') : '\u2014')),
+                    h('small', { className: 'k' }, h('em', null, 'Entry'), h('span', null, e ? e.sub : 'belum ada kode')),
+                    h('small', { className: 'k' }, h('em', null, 'Close'), h('span', null, cs.length ? cs.map(c => c.name).join(' + ') : 'belum ada kode')),
                     h('span', { className: 'bar' }, h('u', { style: { width: pcOf(n, of) + '%', background: rowCol(id) } }))),
                 countEm(n, of)));
         });
