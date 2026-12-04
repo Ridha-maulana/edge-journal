@@ -51,7 +51,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
     const [view, setView] = useState(() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; });
     useEffect(() => { document.body.classList.toggle('perf-adv', performanceView === 'advanced' || performanceView === 'dna'); return () => document.body.classList.remove('perf-adv'); }, [performanceView]);
     useEffect(() => { if (performanceView !== 'overview')
-        window.scrollTo({ top: 0, behavior: 'auto' }); }, [performanceView]);
+        window.scrollTo({ top: 0, behavior: 'auto' }); else window.dispatchEvent(new Event('ej-nav-show')); }, [performanceView]);
     useEffect(() => { const h = () => { setPerformanceView('overview'); window.scrollTo({ top: 0, behavior: 'auto' }); }; window.addEventListener('perf-home', h); return () => window.removeEventListener('perf-home', h); }, []);
     useEffect(() => { if (performanceView === 'overview' && rangeOpen) { setRangeOpen(false); if (!customStart && !customEnd)
         setPeriod('All time'); } }, [performanceView]);

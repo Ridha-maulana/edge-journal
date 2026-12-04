@@ -62,6 +62,8 @@ function App() {
     else if (y > prev + 6)
         setNavHidden(true); }; const onClick = () => setTimeout(() => { if (lastEl && lastEl !== document.documentElement && !document.body.contains(lastEl)) { lastEl = null; setNavHidden(false); } }, 60); document.addEventListener('scroll', onScroll, { passive: true, capture: true }); document.addEventListener('click', onClick, true); return () => { document.removeEventListener('scroll', onScroll, true); document.removeEventListener('click', onClick, true); }; }, []);
     useEffect(() => { document.body.classList.toggle('nav-is-hidden', navHidden); }, [navHidden]);
+    /* v5.15.10: menu bawah ikut muncul lagi saat kembali ke halaman utama dari Statistik / DNA (sebelumnya tetap tersembunyi karena status "tergulir ke bawah" ikut terbawa), dan saat aplikasi dibuka kembali dari latar belakang */
+    useEffect(() => { const show = () => setNavHidden(false), vis = () => { if (!document.hidden) show(); }; window.addEventListener('ej-nav-show', show); document.addEventListener('visibilitychange', vis); window.addEventListener('pageshow', show); return () => { window.removeEventListener('ej-nav-show', show); document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', show); }; }, []);
     useEffect(() => { document.body.classList.toggle('popup-open', !!(showAdd || editingTrade || closingTrade || showAccount)); }, [showAdd, editingTrade, closingTrade, showAccount]);
     /* gestur kembali sistem: tiap popup / tab selain Beranda adalah satu lapisan (js/lib/back.js) */
     useBackLayer(tab !== 'performance', () => { setTab('performance'); try { window.scrollTo(0, 0); } catch (e) { } });
