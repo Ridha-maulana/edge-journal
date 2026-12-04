@@ -263,7 +263,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     w ? '-' : '+',
                     fm(h.amount))); })));
         })(),
-        R && React.createElement("div", { className: "pe-card ep dna-hub" },
+        R && React.createElement("div", { className: "pg ep dna-hub" },
             React.createElement(PerfHubHead, { mode: dnaSec, onMode: m => { setDnaSec(m); }, onBack, opts: DNA_OPT, title: 'Rapor DNA', sub: `${(DNA_OPT.find(o => o[0] === dnaSec) || DNA_OPT[0])[1]} · Metode Satu Warna H1 · ${!rangeText || rangeText === 'All time' ? 'all time' : rangeText}` }),
             (() => {
                 const e = React.createElement, isAll = !rangeText || rangeText === 'All time', perTxt = isAll ? 'Semua waktu' : rangeText;
