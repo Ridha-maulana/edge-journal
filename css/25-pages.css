@@ -692,10 +692,9 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 .dna-hub .dna-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px;margin-left:-6px}.dna-hub .dna-barhead .dw{display:none}
 .dna-hub .dna-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dna-hub .dna-chips>div{padding:9px}.dna-hub .dna-chips small{font-size:10.5px}.dna-hub .dna-chips b{font-size:14px}
 .dh-hr{height:1px;background:rgba(128,140,160,.2);margin:16px 0}
-.dh-sel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.dh-sel .tsel{min-width:150px;justify-content:space-between}
+.dna-hub .dna-sel{margin:0 0 14px}.dna-hub .dna-sel .ep-sl2 b{font-size:18px}.dna-hub .dna-sel .ep-sl2 small{opacity:.8}.dna-hub .dna-sel .sel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dna-hub .dna-item{border:0;background:none;padding:0;margin-top:0}
 .dh-f{font-size:12.5px;line-height:1.55;opacity:.85;margin:0 0 8px}.dh-f b{opacity:1}.dh-mut{opacity:.65;margin-top:8px}
 .dh-sec{font-size:13.5px;font-weight:800;margin:16px 0 4px}
 .dh-w{display:grid;grid-template-columns:1fr 54px 78px;gap:0 8px;align-items:center;font-size:12.5px}.dh-w>*{padding:9px 0;border-top:1px solid rgba(128,140,160,.16)}.dh-w .h{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;opacity:.6;border-top:0;padding-bottom:4px}.dh-w b{text-align:right}.dh-w span{opacity:.75}
 .dh-rv{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid rgba(128,140,160,.16);font-size:12.5px;line-height:1.45}.dh-rv i{flex:none;font-style:normal;font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;background:rgba(255,107,129,.22);color:#ff8a9b;margin-top:1px}.dh-rv b{display:block;font-size:13px}.dh-rv span{opacity:.75}
-.dh-sel .ep-sl2 b{display:block;font-size:18px}.dh-sel .ep-sl2 small{display:block;opacity:.7}

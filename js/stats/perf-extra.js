@@ -34,7 +34,7 @@ function rvTimeline(kind) {
 const DNA_OPT = [['ring', 'Ringkasan', 'Skor, grade, status Di-SOP-kan', 'Trophy'], ['dim', 'Dimensi', 'Disiplin, Risiko, Ketahanan, Konsistensi', 'Target'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
 const DIM_SHORT = { disiplin: 'Disiplin', risiko: 'Risiko', ketahanan: 'Ketahanan', konsistensi: 'Konsistensi' };
 const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin' };
-function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack, periodNode }) {
+function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack }) {
     const cur = account.currency;
     const fm = n => money(n, cur);
     const sg = n => `${n > 0 ? '+' : ''}${fm(n)}`;
@@ -108,6 +108,16 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     };
     const [dnaOpen, setDnaOpen] = useState(true);
     const [dnaSec, setDnaSec] = useState('ring'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
+    /* v5.15.4: satu kontrol di Rapor DNA (menu turun seperti "Lihat per" di Performa Posisi): pilihan bagian + Custom date range */
+    const [ddOpen, setDdOpen] = useState(false), ddRef = useRef(null);
+    useBackLayer(ddOpen, () => setDdOpen(false));
+    useEffect(() => {
+        if (!ddOpen) return;
+        const off = e => { if (ddRef.current && !ddRef.current.contains(e.target)) setDdOpen(false); };
+        const esc = e => { if (e.key === 'Escape') setDdOpen(false); };
+        document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
+        return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
+    }, [ddOpen]);
     const cy = view.y, cm = view.m;
     const cdays = new Date(cy, cm + 1, 0).getDate();
     const coff = (new Date(cy, cm, 1).getDay() + 6) % 7;
@@ -255,15 +265,35 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
         })(),
         R && React.createElement("div", { className: "pe-card ep dna-hub" },
             React.createElement(PerfHubHead, { mode: dnaSec, onMode: m => { setDnaSec(m); }, onBack, opts: DNA_OPT, title: 'Rapor DNA', sub: `${(DNA_OPT.find(o => o[0] === dnaSec) || DNA_OPT[0])[1]} · Metode Satu Warna H1 · ${!rangeText || rangeText === 'All time' ? 'all time' : rangeText}` }),
-            periodNode,
+            (() => {
+                const e = React.createElement, isAll = !rangeText || rangeText === 'All time', perTxt = isAll ? 'Semua waktu' : rangeText;
+                let lbl = 'Periode', items = [], cur = perTxt;
+                if (dnaOK && dnaSec === 'dim') {
+                    const d = dnaDims.find(x => x.k === dimSel) || weak; lbl = 'Dimensi';
+                    items = dnaDims.map(x => ({ v: x.k, l: DIM_SHORT[x.k], r: String(Math.round(x.score)), on: x.k === d.k, pick: () => setDimSel(x.k) })); cur = `${DIM_SHORT[d.k]} · ${Math.round(d.score)}`;
+                } else if (dnaOK && dnaSec === 'vio') {
+                    const cnt = {}; R.bad.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
+                    const fk = Object.keys(cnt).sort((a, b) => (DNA.SEV[b] - DNA.SEV[a]) || (cnt[b] - cnt[a]));
+                    const fsel = fk.includes(vioSel) ? vioSel : 'all'; lbl = 'Jenis';
+                    items = [{ v: 'all', l: 'Semua', r: String(R.bad.length), on: fsel === 'all', pick: () => setVioSel('all') }].concat(fk.map(k => ({ v: k, l: k === 'V' ? 'Aturan lain' : DNA.NAME[k], r: String(cnt[k]), on: fsel === k, pick: () => setVioSel(k) })));
+                    const ci = items.find(x => x.on); cur = `${ci.l} · ${ci.r}`;
+                }
+                const showAll = !(dnaOK && (dnaSec === 'dim' || dnaSec === 'vio')) || !isAll;
+                if (showAll) items.push({ v: '__all', l: 'Semua waktu', r: '', on: isAll && !(dnaOK && (dnaSec === 'dim' || dnaSec === 'vio')), pick: () => { if (!isAll && onResetAll) onResetAll(); } });
+                return e("div", { className: "ep-tabs ep-sel dna-sel", ref: ddRef },
+                    e("div", { className: "ep-sl2" }, e("b", null, lbl), e("small", null, perTxt)),
+                    e("button", { type: "button", className: "sel", "aria-haspopup": "listbox", "aria-expanded": ddOpen, onClick: () => setDdOpen(o => !o) }, e("span", null, cur), e(Icon, { name: "ChevronDown", size: 16, className: ddOpen ? 'up' : '' })),
+                    ddOpen && e("div", { className: "ep-dd", role: "listbox" },
+                        items.map(it => e("button", { key: it.v, type: "button", role: "option", "aria-selected": it.on, className: 'o' + (it.on ? ' on' : ''), onClick: () => { it.pick(); setDdOpen(false); } }, it.l, it.r ? e("small", null, it.r) : null)),
+                        items.length ? e("i", { className: "sep" }) : null,
+                        e("button", { type: "button", role: "option", "aria-selected": !!customOn, className: 'o cr' + (customOn ? ' act' : ''), onClick: () => { setDdOpen(false); if (onCustomRange) onCustomRange(); } }, e(Icon, { name: "CalendarRange", size: 16 }), "Custom date range", customOn ? e("small", null, rangeText) : null)));
+            })(),
             !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Belum ada posisi closed pada periode ini. Skor muncul begitu ada satu posisi yang sudah ditutup.") : (() => {
                 const e = React.createElement;
                 const critRows = [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot / riven = 0', `${R.Vl} posisi`, R.crit[2]]];
                 if (dnaSec === 'dim') {
                     const d = dnaDims.find(x => x.k === dimSel) || weak, b = DNA_BAND(d.score);
                     return e(React.Fragment, null,
-                        e("div", { className: "dh-sel" }, e("div", { className: "ep-sl2" }, e("b", null, "Dimensi"), e("small", null, "Pilih satu dimensi")),
-                            e(TSelect, { title: "Pilih dimensi", value: d.k, options: dnaDims.map(x => ({ v: x.k, l: `${DIM_SHORT[x.k]} · ${Math.round(x.score)}` })), onChange: setDimSel })),
                         e("div", { key: d.k, className: `dna-item ${b[1]}` },
                             e("div", { className: "dna-ihead" },
                                 e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
@@ -280,8 +310,6 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     const fsel = opts.some(o => o.v === vioSel) ? vioSel : 'all';
                     const rows = R.bad.filter(r => fsel === 'all' || r.F[fsel]).slice().reverse();
                     return e(React.Fragment, null,
-                        e("div", { className: "dh-sel" }, e("div", { className: "ep-sl2" }, e("b", null, "Jenis"), e("small", null, "Pilih jenis pelanggaran")),
-                            e(TSelect, { title: "Pilih jenis pelanggaran", value: fsel, options: opts, onChange: setVioSel })),
                         !R.bad.length ? e("p", { className: "pe-note" }, "Tidak ada pelanggaran SOP pada periode ini.") : e(React.Fragment, null,
                             e("p", { className: "pe-note dna-sop-note" }, "Setiap baris adalah posisi yang ikut menurunkan skor, supaya angkanya bisa dicek."),
                             rows.map(r => { const w = wib(r.t.date), pnl = Number(r.t.pnl) || 0; return e("div", { className: "vrow", key: r.t.id || r.i },
