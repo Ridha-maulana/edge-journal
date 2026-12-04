@@ -702,3 +702,7 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 /* v5.15.5: Rapor DNA sebagai halaman biasa (tanpa kartu) */
 .pe.only-dna>.dna-hub.pg{padding:var(--s2) 0 var(--s4)}
 .dna-hub .dna-blk{margin:0;padding:0;background:none;border:0;box-shadow:none}.dna-hub .dna-blk p{margin:8px 0 0;font-size:var(--fs-sm);line-height:1.55;color:var(--c110)}.dna-hub .dna-blk>p:first-of-type{margin-top:10px}.dna-hub .dna-blk+.dna-blk{margin-top:18px;padding-top:18px;border-top:1px solid rgba(128,140,160,.2)}
+
+/* v5.15.8: tanpa garis scrollbar di sisi kanan, di semua halaman dan panel */
+html,body,*{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent}
