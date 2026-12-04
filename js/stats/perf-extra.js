@@ -30,7 +30,11 @@ function rvTimeline(kind) {
     if (kind === 'R2') return e("div", { className: "rv-tl" }, e("div", { className: "rv-ax" }), bar('l', '0', '30%', 'Posisi 1 · loss'), bar('r', '62%', '36%', 'Posisi 2 masuk'), lb('Sesi yang sama', { left: 0 }), lb('lewat 1 jam pun dihitung', { right: 0 }));
     return e("div", { className: "rv-tl" }, e("div", { className: "rv-ax" }), bar('n', '0', '70%', 'Posisi 1 · belum close'), bar('r', '38%', '40%', 'Posisi 2', { top: 48, height: 22 }), lb('10:00', { left: 0, top: 2 }), lb('10:40 masuk lagi', { left: '38%', top: 2 }));
 }
-function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack }) {
+/* Rapor DNA (v5.15.3): satu kartu, judul = menu turun seperti halaman Statistik */
+const DNA_OPT = [['ring', 'Ringkasan', 'Skor, grade, status Di-SOP-kan', 'Trophy'], ['dim', 'Dimensi', 'Disiplin, Risiko, Ketahanan, Konsistensi', 'Target'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
+const DIM_SHORT = { disiplin: 'Disiplin', risiko: 'Risiko', ketahanan: 'Ketahanan', konsistensi: 'Konsistensi' };
+const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin' };
+function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack, periodNode }) {
     const cur = account.currency;
     const fm = n => money(n, cur);
     const sg = n => `${n > 0 ? '+' : ''}${fm(n)}`;
@@ -103,6 +107,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             React.createElement("div", { className: "tl-list" }, items));
     };
     const [dnaOpen, setDnaOpen] = useState(true);
+    const [dnaSec, setDnaSec] = useState('ring'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
     const cy = view.y, cm = view.m;
     const cdays = new Date(cy, cm + 1, 0).getDate();
     const coff = (new Date(cy, cm, 1).getDay() + 6) % 7;
@@ -248,77 +253,77 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     w ? '-' : '+',
                     fm(h.amount))); })));
         })(),
-        React.createElement("div", { className: "dna-title" },
-            React.createElement("small", { className: "pe-sub2" }, "Rapor kepatuhan SOP Metode Satu Warna H1")),
-        R && !dnaOK && React.createElement("div", { className: "pe-card dna" },
-            React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, React.createElement(Activity, { size: 18 }), " Skor Keseluruhan")),
-            React.createElement("p", { className: "pe-empty" }, "Belum ada posisi closed pada periode ini. Skor muncul begitu ada satu posisi yang sudah ditutup.")),
-        dnaOK && React.createElement(React.Fragment, null,
-            React.createElement("div", { className: "pe-card dna" },
-                React.createElement("div", { className: "pe-head" },
-                    React.createElement("h3", { className: "dna-sh" }, React.createElement(Activity, { size: 18 }), " Skor Keseluruhan"),
-                    React.createElement("span", { className: `dna-grade g${R.grade}` }, "Grade ", R.grade, " · ", Math.round(R.overall))),
-                React.createElement("div", { className: "dna-pred" }, React.createElement("b", null, DNA.GRADE[R.grade][0]), React.createElement("span", null, DNA.GRADE[R.grade][1])),
-                React.createElement("div", { className: "dna-top" },
-                    React.createElement("svg", { viewBox: "-40 0 340 260", className: "dna-radar", role: "img", "aria-label": `Radar DNA, skor ${Math.round(R.overall)}` },
-                        [25, 50, 75, 100].map(l => React.createElement("polygon", { key: l, points: dnaDims.map((_, i) => rp(i, l).join(',')).join(' '), fill: "none", stroke: EJC("#233252"), strokeWidth: "1" })),
-                        dnaDims.map((_, i) => { const q = rp(i, 100); return React.createElement("line", { key: i, x1: "130", y1: "130", x2: q[0], y2: q[1], stroke: EJC("#233252"), strokeWidth: "1" }); }),
-                        React.createElement("polygon", { points: dnaDims.map((d, i) => rp(i, d.score).join(',')).join(' '), fill: EJC("#7c5cff"), fillOpacity: ".28", stroke: EJC("#9b82ff"), strokeWidth: "2.5" }),
-                        dnaDims.map((d, i) => { const q = rp(i, 122); return React.createElement("text", { key: d.k, x: q[0], y: q[1] + 4, textAnchor: "middle", fontSize: "11", fill: EJC("#9aa7c5") }, d.k === 'risiko' ? 'Risiko' : d.k === 'ketahanan' ? 'Ketahanan' : d.name); })),
-                    React.createElement("div", { className: "dna-bars" }, dnaDims.map(d => React.createElement("div", { key: d.k },
-                        React.createElement("div", { className: "dna-barhead" },
-                            React.createElement("span", null, d.name, React.createElement("em", { className: "dw" }, d.w)),
-                            React.createElement("b", null, Math.round(d.score))),
-                        React.createElement("div", { className: "pe-bar" },
-                            React.createElement("i", { style: { width: `${Math.max(2, d.score)}%`, background: EJC("#7c5cff") } })))))),
-                React.createElement("div", { className: "dna-chips" },
-                    [['Patuh beruntun', `${R.streak} posisi`], ['Posisi bersih', `${R.clean}/${R.N}`], ['Total pelanggaran', R.bad.length], ['Posisi dinilai', `${R.N} posisi`]].map(c => React.createElement("div", { key: c[0] }, React.createElement("small", null, c[0]), React.createElement("b", null, c[1])))),
-                R.lucky && React.createElement("div", { className: "dna-lucky" },
-                    React.createElement("b", null, "Peringatan Lucky Gambling Profit"),
-                    React.createElement("p", null, `Total surplus positif, tetapi Grade ${R.grade}. ${R.luckyN ? `${R.luckyN} posisi surplus berasal dari entry di zona terlarang.` : 'Hasil bagus belum tentu karena mengikuti SOP.'}`)),
-                React.createElement("p", { className: "dna-quick" },
-                    React.createElement("b", null, "Baca cepat:"),
-                    " Terkuat di ", React.createElement("b", null, strong.name), ", paling lemah di ", React.createElement("b", null, weak.name),
-                    ". Semua posisi yang sudah ada dihitung, tidak perlu menunggu jumlah tertentu.")),
-            React.createElement("div", { className: "pe-card dna dna-sop" },
-                React.createElement("div", { className: "pe-head" },
-                    React.createElement("h3", { className: "dna-sh" }, "Status Di-SOP-kan"),
-                    React.createElement("span", { className: `dna-grade ${R.sop ? 'st-ok' : 'st-no'}` }, R.sop ? 'Di-SOP-kan' : 'Belum')),
-                React.createElement("p", { className: "pe-note dna-sop-note" }, "Trader dinyatakan Di-SOP-kan bila ketiga syarat terpenuhi. Semua posisi yang sudah tercatat dihitung."),
-                [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot / riven = 0', `${R.Vl} posisi`, R.crit[2]]].map(c => React.createElement("div", { className: "crit", key: c[0] },
-                    React.createElement("svg", { className: `ck ${c[2] ? 'ok' : 'no'}`, viewBox: "0 0 20 20", "aria-hidden": "true" }, React.createElement("circle", { cx: 10, cy: 10, r: 9 }), React.createElement("path", { d: c[2] ? "M6 10.5l2.7 2.7L14 7.6" : "M7 7l6 6M13 7l-6 6" })),
-                    React.createElement("span", null, c[0]),
-                    React.createElement("b", { className: c[2] ? 'ok' : 'no' }, c[1])))),
-            React.createElement("div", { className: "pe-card dna" },
-                React.createElement("div", { className: "pe-head" },
-                    React.createElement("h3", { className: "dna-sh" }, "Rincian 4 dimensi"),
-                    React.createElement("button", { className: "pe-link dna-fold", onClick: () => setDnaOpen(!dnaOpen), "aria-expanded": dnaOpen }, dnaOpen ? 'Tutup' : 'Buka')),
-                dnaOpen && dnaDims.map(d => { const b = DNA_BAND(d.score); return React.createElement("div", { key: d.k, className: `dna-item ${b[1]}` },
-                    React.createElement("div", { className: "dna-ihead" },
-                        React.createElement("strong", null, d.name, React.createElement("em", { className: "dw" }, d.w)),
-                        React.createElement("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
-                    React.createElement("small", { className: "dna-meta2" }, d.meta),
-                    React.createElement("p", null, d.desc),
-                    React.createElement("p", { className: "dna-src" }, d.src),
-                    React.createElement("p", null, React.createElement("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)); })),
-            React.createElement("div", { className: "pe-card dna" },
-                React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, `Rincian pelanggaran (${R.bad.length})`)),
-                !R.bad.length ? React.createElement("p", { className: "pe-note" }, "Tidak ada pelanggaran SOP pada periode ini.") : React.createElement(React.Fragment, null,
-                    React.createElement("p", { className: "pe-note dna-sop-note" }, "Setiap baris adalah posisi yang ikut menurunkan skor, supaya angkanya bisa dicek."),
-                    R.bad.slice().reverse().map(r => { const w = wib(r.t.date), pnl = Number(r.t.pnl) || 0; return React.createElement("div", { className: "vrow", key: r.t.id || r.i },
-                        React.createElement("div", { className: "vtop" },
-                            React.createElement("b", null, `${w.day.slice(8, 10)}/${w.day.slice(5, 7)}${String(r.t.date).length > 10 ? ' ' + String(r.t.date).slice(11, 16) : ''}`),
-                            React.createElement("span", null, `${r.t.symbol || ''} ${r.ses || 'Luar jadwal'}`.trim()),
-                            React.createElement("em", { className: pnl >= 0 ? 'up' : 'dn' }, sg(pnl))),
-                        React.createElement("div", { className: "vchips" }, Object.keys(r.F).reduce((a, k) => a.concat(k === 'R' ? [[k, DNA.RIV[r.rv] || DNA.NAME.R]] : k === 'V' && r.vn.length ? r.vn.map((n, q) => [k + q, n, k]) : [[k, DNA.NAME[k]]]), []).map(c => React.createElement("i", { key: c[0], className: `vc v${c[2] || c[0]}` }, c[1])))); }))),
-            React.createElement("div", { className: "pe-card dna" },
-                React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, "Cara Riven dihitung")),
-                React.createElement("p", { className: "pe-note dna-sop-note" }, "Satu aturan: satu posisi dulu sampai tertutup, baru boleh analisa lagi. Riven dicatat pada posisi yang masuk terlalu cepat, bukan pada posisi sebelumnya."),
-                [['R1', 'Riven · 1 jam', 'Posisi baru dibuka dalam 60 menit setelah posisi sebelumnya ditutup rugi.'], ['R2', 'Riven · sesi', 'Setelah rugi, posisi baru di sesi yang sama dihitung Riven walau sudah lewat satu jam.'], ['R3', 'Riven · posisi dobel', 'Posisi baru dibuka saat posisi sebelumnya masih terbuka, rugi atau untung.']].map(c => React.createElement("div", { className: "rv-s", key: c[0] },
-                    React.createElement("h4", null, React.createElement("i", null, c[0]), c[1]), rvTimeline(c[0]), React.createElement("p", null, c[2]))),
-                React.createElement("div", { className: "rv-sev" }, ["Bobot 1.0", "Dimensi Risiko", "Sama berat dengan Overtrade", "Di-SOP-kan: Riven = 0"].map(x => React.createElement("span", { key: x }, x))),
-                React.createElement("p", { className: "pe-note dna-sop-note" }, "Posisi tanpa jam entry atau tanpa waktu close dilewati. Posisi yang masih terbuka lebih dari 24 jam dianggap data lama.")),
-            React.createElement("div", { className: "pe-card dna" },
-                React.createElement("div", { className: "pe-head" }, React.createElement("h3", { className: "dna-sh" }, "Cara menghitung")),
-                React.createElement("p", { className: "dna-how" }, "Setiap pelanggaran punya bobot: zona terlarang, overtrade, riven, lot = 1.0; warna bodi, target mepet, SL/TP tidak terpasang, exit manual = 0.6. Skor Disiplin, Risiko, dan Ketahanan = persentase kepatuhan berbobot dari ", React.createElement("b", null, "semua posisi yang ada"), ". Konsistensi = 40% sesi bersih + 30% hari bersih + 30% tren terbaru. Skor keseluruhan = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi. Grade: S ≥ 95, A ≥ 85, B ≥ 75, C ≥ 60, D di bawah 60. Jam entry tidak dinilai, karena sebagian posisi memakai pending order."))));
+        R && React.createElement("div", { className: "pe-card ep dna-hub" },
+            React.createElement(PerfHubHead, { mode: dnaSec, onMode: m => { setDnaSec(m); }, onBack, opts: DNA_OPT, title: 'Rapor DNA', sub: `${(DNA_OPT.find(o => o[0] === dnaSec) || DNA_OPT[0])[1]} · Metode Satu Warna H1 · ${!rangeText || rangeText === 'All time' ? 'all time' : rangeText}` }),
+            periodNode,
+            !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Belum ada posisi closed pada periode ini. Skor muncul begitu ada satu posisi yang sudah ditutup.") : (() => {
+                const e = React.createElement;
+                const critRows = [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot / riven = 0', `${R.Vl} posisi`, R.crit[2]]];
+                if (dnaSec === 'dim') {
+                    const d = dnaDims.find(x => x.k === dimSel) || weak, b = DNA_BAND(d.score);
+                    return e(React.Fragment, null,
+                        e("div", { className: "dh-sel" }, e("div", { className: "ep-sl2" }, e("b", null, "Dimensi"), e("small", null, "Pilih satu dimensi")),
+                            e(TSelect, { title: "Pilih dimensi", value: d.k, options: dnaDims.map(x => ({ v: x.k, l: `${DIM_SHORT[x.k]} · ${Math.round(x.score)}` })), onChange: setDimSel })),
+                        e("div", { key: d.k, className: `dna-item ${b[1]}` },
+                            e("div", { className: "dna-ihead" },
+                                e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
+                                e("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
+                            e("small", { className: "dna-meta2" }, d.meta),
+                            e("p", null, d.desc),
+                            e("p", { className: "dna-src" }, d.src),
+                            e("p", null, e("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)));
+                }
+                if (dnaSec === 'vio') {
+                    const cnt = {}; R.bad.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
+                    const fk = Object.keys(cnt).sort((a, b) => (DNA.SEV[b] - DNA.SEV[a]) || (cnt[b] - cnt[a]));
+                    const opts = [{ v: 'all', l: `Semua · ${R.bad.length}` }].concat(fk.map(k => ({ v: k, l: `${k === 'V' ? 'Aturan lain' : DNA.NAME[k]} · ${cnt[k]}` })));
+                    const fsel = opts.some(o => o.v === vioSel) ? vioSel : 'all';
+                    const rows = R.bad.filter(r => fsel === 'all' || r.F[fsel]).slice().reverse();
+                    return e(React.Fragment, null,
+                        e("div", { className: "dh-sel" }, e("div", { className: "ep-sl2" }, e("b", null, "Jenis"), e("small", null, "Pilih jenis pelanggaran")),
+                            e(TSelect, { title: "Pilih jenis pelanggaran", value: fsel, options: opts, onChange: setVioSel })),
+                        !R.bad.length ? e("p", { className: "pe-note" }, "Tidak ada pelanggaran SOP pada periode ini.") : e(React.Fragment, null,
+                            e("p", { className: "pe-note dna-sop-note" }, "Setiap baris adalah posisi yang ikut menurunkan skor, supaya angkanya bisa dicek."),
+                            rows.map(r => { const w = wib(r.t.date), pnl = Number(r.t.pnl) || 0; return e("div", { className: "vrow", key: r.t.id || r.i },
+                                e("div", { className: "vtop" },
+                                    e("b", null, `${w.day.slice(8, 10)}/${w.day.slice(5, 7)}${String(r.t.date).length > 10 ? ' ' + String(r.t.date).slice(11, 16) : ''}`),
+                                    e("span", null, `${r.t.symbol || ''} ${r.ses || 'Luar jadwal'}`.trim()),
+                                    e("em", { className: pnl >= 0 ? 'up' : 'dn' }, sg(pnl))),
+                                e("div", { className: "vchips" }, Object.keys(r.F).reduce((a, k) => a.concat(k === 'R' ? [[k, DNA.RIV[r.rv] || DNA.NAME.R]] : k === 'V' && r.vn.length ? r.vn.map((n, q) => [k + q, n, k]) : [[k, DNA.NAME[k]]]), []).map(c => e("i", { key: c[0], className: `vc v${c[2] || c[0]}` }, c[1])))); })));
+                }
+                if (dnaSec === 'how') return e(React.Fragment, null,
+                    e("p", { className: "dh-f" }, "Skor tiap dimensi = persentase kepatuhan berbobot dari ", e("b", null, "semua posisi yang ada"), ". Satu posisi dihitung dari pelanggaran terberatnya saja."),
+                    e("div", { className: "dh-w" }, e("div", { className: "h" }, "Pelanggaran"), e("div", { className: "h", style: { textAlign: 'right' } }, "Bobot"), e("div", { className: "h" }, "Dimensi"),
+                        Object.keys(DNA.SEV).sort((a, b) => DNA.SEV[b] - DNA.SEV[a]).map(k => e(React.Fragment, { key: k }, e("div", null, DNA.NAME[k]), e("b", null, DNA.SEV[k].toFixed(1)), e("span", null, FLAG_DIM[k])))),
+                    e("div", { className: "dh-sec" }, "Skor akhir dan grade"),
+                    e("p", { className: "dh-f" }, "Keseluruhan = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi.", e("br"), "Konsistensi = 40% sesi bersih + 30% hari bersih + 30% tren terbaru.", e("br"), "Grade: S ≥ 95 · A ≥ 85 · B ≥ 75 · C ≥ 60 · D di bawah 60."),
+                    e("div", { className: "dh-sec" }, "Cara Riven dihitung"),
+                    e("p", { className: "dh-f" }, "Satu posisi dulu sampai tertutup, baru boleh analisa lagi. Riven dicatat pada posisi yang masuk terlalu cepat, bukan pada posisi sebelumnya."),
+                    [['R1', '1 jam', 'Dibuka dalam 60 menit setelah posisi rugi ditutup.'], ['R2', 'Sesi', 'Dibuka di sesi yang sama setelah posisi rugi ditutup.'], ['R3', 'Posisi dobel', 'Dibuka saat posisi lain masih terbuka.']].map(c => e("div", { className: "dh-rv", key: c[0] }, e("i", null, c[0]), e("div", null, e("b", null, c[1]), e("span", null, c[2])))),
+                    e("p", { className: "dh-f dh-mut" }, "Jam entry tidak dinilai karena sebagian posisi memakai pending order. Posisi tanpa waktu close dilewati. Posisi yang masih terbuka lebih dari 24 jam dianggap data lama."));
+                return e(React.Fragment, null,
+                    e("div", { className: "dh-top" },
+                        e("div", { className: "dna-pred" }, e("b", null, DNA.GRADE[R.grade][0]), e("span", null, DNA.GRADE[R.grade][1])),
+                        e("span", { className: `dna-grade g${R.grade}` }, "Grade ", R.grade, " · ", Math.round(R.overall))),
+                    e("div", { className: "dna-top" },
+                        e("svg", { viewBox: "-40 0 340 260", className: "dna-radar", role: "img", "aria-label": `Radar DNA, skor ${Math.round(R.overall)}` },
+                            [25, 50, 75, 100].map(l => e("polygon", { key: l, points: dnaDims.map((_, i) => rp(i, l).join(',')).join(' '), fill: "none", stroke: EJC("#233252"), strokeWidth: "1" })),
+                            dnaDims.map((_, i) => { const q = rp(i, 100); return e("line", { key: i, x1: "130", y1: "130", x2: q[0], y2: q[1], stroke: EJC("#233252"), strokeWidth: "1" }); }),
+                            e("polygon", { points: dnaDims.map((d, i) => rp(i, d.score).join(',')).join(' '), fill: EJC("#7c5cff"), fillOpacity: ".28", stroke: EJC("#9b82ff"), strokeWidth: "2.5" })),
+                        e("div", { className: "dna-bars" }, dnaDims.map(d => e("div", { key: d.k },
+                            e("div", { className: "dna-barhead" }, e("span", null, d.name), e("b", null, Math.round(d.score))),
+                            e("div", { className: "pe-bar" }, e("i", { style: { width: `${Math.max(2, d.score)}%`, background: EJC("#7c5cff") } })))))),
+                    e("div", { className: "dna-chips" },
+                        [['Patuh beruntun', `${R.streak} posisi`], ['Posisi bersih', `${R.clean}/${R.N}`], ['Total pelanggaran', R.bad.length], ['Posisi dinilai', `${R.N} posisi`]].map(c => e("div", { key: c[0] }, e("small", null, c[0]), e("b", null, c[1])))),
+                    R.lucky && e("div", { className: "dna-lucky" },
+                        e("b", null, "Peringatan Lucky Gambling Profit"),
+                        e("p", null, `Total surplus positif, tetapi Grade ${R.grade}. ${R.luckyN ? `${R.luckyN} posisi surplus berasal dari entry di zona terlarang.` : 'Hasil bagus belum tentu karena mengikuti SOP.'}`)),
+                    e("div", { className: "dh-hr" }),
+                    e("div", { className: "pe-head" }, e("h3", { className: "dna-sh" }, "Status Di-SOP-kan"), e("span", { className: `dna-grade ${R.sop ? 'st-ok' : 'st-no'}` }, R.sop ? 'Di-SOP-kan' : 'Belum')),
+                    critRows.map(c => e("div", { className: "crit", key: c[0] },
+                        e("svg", { className: `ck ${c[2] ? 'ok' : 'no'}`, viewBox: "0 0 20 20", "aria-hidden": "true" }, e("circle", { cx: 10, cy: 10, r: 9 }), e("path", { d: c[2] ? "M6 10.5l2.7 2.7L14 7.6" : "M7 7l6 6M13 7l-6 6" })),
+                        e("span", null, c[0]),
+                        e("b", { className: c[2] ? 'ok' : 'no' }, c[1]))),
+                    e("p", { className: "dna-quick" }, e("b", null, "Baca cepat:"), " Terkuat di ", e("b", null, strong.name), ", paling lemah di ", e("b", null, weak.name), ". Semua posisi yang sudah ada dihitung."));
+            })()));
 }

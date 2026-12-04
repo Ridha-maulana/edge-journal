@@ -49,7 +49,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
     }, [performanceView, period, trades.length]);
     const [draft, setDraft] = useState({ s: '', e: '' });
     const [view, setView] = useState(() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; });
-    useEffect(() => { document.body.classList.toggle('perf-adv', performanceView === 'advanced'); return () => document.body.classList.remove('perf-adv'); }, [performanceView]);
+    useEffect(() => { document.body.classList.toggle('perf-adv', performanceView === 'advanced' || performanceView === 'dna'); return () => document.body.classList.remove('perf-adv'); }, [performanceView]);
     useEffect(() => { if (performanceView !== 'overview')
         window.scrollTo({ top: 0, behavior: 'auto' }); }, [performanceView]);
     useEffect(() => { const h = () => { setPerformanceView('overview'); window.scrollTo({ top: 0, behavior: 'auto' }); }; window.addEventListener('perf-home', h); return () => window.removeEventListener('perf-home', h); }, []);
@@ -215,7 +215,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
                         "DNA")))),
         performanceView !== 'overview' && React.createElement("div", { className: "performance-detail-page" },
             React.createElement("div", { className: "performance-detail-inner" },
-                performanceView === 'advanced' ? null : React.createElement(React.Fragment, null,
+                performanceView === 'advanced' || performanceView === 'dna' ? null : React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "cal-top performance-detail-top" },
                     React.createElement("button", { className: "icon-btn", onClick: () => setPerformanceView('overview'), "aria-label": "Kembali ke Performance" },
                         React.createElement(ChevronLeft, { size: 18 })),
@@ -225,7 +225,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
                     React.createElement("span", { className: "performance-detail-badge" }, 'DNA')),
                 periodBlock),
                 performanceView === 'advanced' && React.createElement(PerfExtra, { onBack: () => setPerformanceView('overview'), account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'advanced', advancedStats: React.createElement(AdvancedStats, { account: account, filtered: filtered, total: total, maxDd: maxDd, hwm: hwm, view: view, part: 'card' }) }),
-                performanceView === 'dna' && React.createElement(PerfExtra, { account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'dna' }))),
+                performanceView === 'dna' && React.createElement(PerfExtra, { onBack: () => setPerformanceView('overview'), periodNode: periodBlock, account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'dna' }))),
         shareOpen && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top", onClick: e => { if (e.target === e.currentTarget) {
                 setShareOpen(false);
                 setShareUrl('');

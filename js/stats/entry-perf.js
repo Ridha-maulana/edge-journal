@@ -415,7 +415,7 @@ const HUB_OPT = [
     ['pair', 'Performa Pair', 'P&L & porsi eksekusi tiap pair', 'Coins'],
     ['kal', 'Kalender', 'P&L harian tiap tanggal', 'Calendar']
 ];
-function PerfHubHead({ mode, onMode, sub, lockBtn, onBack }) {
+function PerfHubHead({ mode, onMode, sub, lockBtn, onBack, opts, title }) {
     const h = React.createElement;
     const [open, setOpen] = useState(false);
     useBackLayer(open, () => setOpen(false));
@@ -426,14 +426,15 @@ function PerfHubHead({ mode, onMode, sub, lockBtn, onBack }) {
         const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
         return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = ov; };
     }, [open]);
-    const cur = HUB_OPT.find(o => o[0] === mode) || HUB_OPT[4];
+    const OPTS = opts || HUB_OPT;
+    const cur = OPTS.find(o => o[0] === mode) || (opts ? opts[0] : HUB_OPT[4]);
     const pick = o => { setOpen(false); if (o[0] !== mode) onMode(o[0]); };
     const ctl = lockBtn ? ({ bulan: ['Kunci data', 'Gabungkan semua periode'], mg: ['Tahun', 'Pilih tahun ringkasan'] }[mode] || ['', '']) : null;
     return h(React.Fragment, null, h('div', { className: 'hub-hd' },
         h('div', { className: 'hub-row' },
             onBack && h('button', { type: 'button', className: 'icon-btn hub-back', 'aria-label': 'Kembali ke Performance', onClick: onBack }, h(Icon, { name: 'ChevronLeft', size: 18 })),
             h('button', { type: 'button', className: 'hub-ttl', 'aria-haspopup': 'dialog', 'aria-expanded': open, onClick: () => setOpen(true) },
-                h('h3', null, cur[1]), h(Icon, { name: 'ChevronDown', size: 18 })),
+                h('h3', null, title || cur[1]), h(Icon, { name: 'ChevronDown', size: 18 })),
             null),
         sub ? h('p', { className: 'hub-sub' }, sub) : null),
         ctl && h('div', { className: 'hub-ctl' }, h('div', { className: 'ep-sl2' }, h('b', null, ctl[0]), h('small', null, ctl[1])), lockBtn),
@@ -441,7 +442,7 @@ function PerfHubHead({ mode, onMode, sub, lockBtn, onBack }) {
             h('div', { className: 'hub-sheet', role: 'dialog', 'aria-label': 'Pilih tampilan performa' },
                 h('div', { className: 'hub-st' }, h('span', null, 'Pilih tampilan'),
                     h('button', { type: 'button', className: 'hub-x', 'aria-label': 'Tutup', onClick: () => setOpen(false) }, h(Icon, { name: 'X', size: 20 }))),
-                h('div', { className: 'hub-list', role: 'listbox' }, HUB_OPT.map(o => h(React.Fragment, { key: o[0] }, o[4] ? h('div', { className: 'hub-gl' }, o[4]) : null, h('button', { type: 'button', role: 'option', 'aria-selected': o[0] === mode, className: 'o' + (o[0] === mode ? ' on' : ''), onClick: () => pick(o) },
+                h('div', { className: 'hub-list', role: 'listbox' }, OPTS.map(o => h(React.Fragment, { key: o[0] }, o[4] ? h('div', { className: 'hub-gl' }, o[4]) : null, h('button', { type: 'button', role: 'option', 'aria-selected': o[0] === mode, className: 'o' + (o[0] === mode ? ' on' : ''), onClick: () => pick(o) },
                     h('i', { className: 'ic' }, h(Icon, { name: o[3], size: 18 })),
                     h('span', { className: 't' }, h('b', null, o[1]), h('small', null, o[2])),
                     (o[0] === 'entri' || o[0] === 'posisi' || o[0] === 'close' || o[0] === 'bulan' || o[0] === 'mg') ? h(EppSwitch, { mode: o[0] }) : o[0] === mode ? h('svg', { className: 'ck', width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M5 13l4 4L19 7' })) : null)))))), document.body));
