@@ -28,7 +28,9 @@
         window.__appMounted = true;
         window.__ejBoot = true;
         ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(ErrorBoundary, null,
-            React.createElement(AuthGate, null, React.createElement(App, null))));
+            React.createElement(React.Fragment, null,
+                React.createElement(AuthGate, null, React.createElement(App, null)),
+                window.PinLock ? React.createElement(PinLock, null) : null)));
         setTimeout(function () { window.__bootDone(); if (window.__hideSplash) window.__hideSplash(); }, 2000);   // jaring pengaman
     }
     tick();

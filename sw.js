@@ -1,4 +1,4 @@
-const C='ej3-5.15.10';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.16.1';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -11,7 +11,7 @@ const SHELL=[
   './css/00-colors.css', './js/lib/color-table.js', './js/lib/appearance.js',
   './css/01-base.css',
   './css/02-splash.css',
-  './css/15-header-variants.css', './css/16-design-system.css', './css/17-nav-variants.css', './css/18-flat-pages.css', './css/19-appearance.css', './css/20-effects.css', './css/21-home-templates.css', './css/22-edge.css', './css/23-surfaces.css', './css/24-alarm.css', './css/25-pages.css',
+  './css/15-header-variants.css', './css/16-design-system.css', './css/17-nav-variants.css', './css/18-flat-pages.css', './css/19-appearance.css', './css/20-effects.css', './css/21-home-templates.css', './css/22-edge.css', './css/23-surfaces.css', './css/24-alarm.css', './css/25-pages.css', './css/26-pin.css',
   './css/03-nav-legacy.css',
   './css/04-drilldown.css',
   './css/05-nav-simple-fullscreen.css',
@@ -46,6 +46,7 @@ const SHELL=[
   './js/components/trade-modals.js',
   './js/firebase/cloud-sync.js',
   './js/firebase/cloud-ui.js',
+  './js/components/pin-lock.js',
   './js/firebase/firebase-config.js',
   './js/vendor/react-19.2.8.min.js',
   './js/lib/errors.js',

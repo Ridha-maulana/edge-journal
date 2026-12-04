@@ -1,0 +1,53 @@
+/* Kunci PIN (v5.16.1): layar kunci, buat/ubah PIN, halaman pengaturan. Kelas sendiri (pin-*) agar tidak ikut efek permukaan kartu. */
+.pin-lock,.pin-layer{position:fixed;inset:0;z-index:100400;background:var(--c1);color:var(--c0);font-family:var(--font);overflow-y:auto;overscroll-behavior:contain}
+.pin-layer{z-index:100300}
+.pin-lock *,.pin-layer *{box-sizing:border-box}
+.pin-screen{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 24px calc(28px + env(safe-area-inset-bottom,0px))}
+.pin-top{width:100%;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;min-height:48px}
+.pin-x{width:48px;height:48px;display:grid;place-items:center;background:none;border:0;color:var(--c0);border-radius:50%;cursor:pointer}
+.pin-x:active{background:var(--c3)}
+.pin-steps{display:flex;gap:8px;justify-content:center}
+.pin-steps i{width:28px;height:4px;border-radius:2px;background:var(--c4)}.pin-steps i.a{background:var(--c118)}
+.pin-h{font-size:24px;font-weight:700;margin:56px 0 8px;text-align:center;line-height:1.25}
+.pin-top+.pin-h{margin-top:48px}
+.pin-sub{color:var(--c122);font-size:14px;text-align:center;line-height:1.5;margin:0;min-height:22px;max-width:300px}
+.pin-dots{display:flex;gap:18px;margin:32px 0 12px}
+.pin-dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--c122);opacity:.7;transition:background .12s,border-color .12s}
+.pin-dots i.f{background:var(--c0);border-color:var(--c0);opacity:1}
+.pin-dots.err{animation:pinShake .38s}
+.pin-dots.err i{border-color:var(--c173);background:var(--c173);opacity:1}
+@keyframes pinShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pin-msg{min-height:22px;font-size:13.5px;font-weight:600;color:var(--c173);margin:0 0 12px;text-align:center;font-variant-numeric:tabular-nums}
+.pin-msg.ok{color:var(--c118)}
+.pin-rules{width:100%;max-width:330px;margin:4px 0 0;display:grid;gap:8px}
+.pin-rules div{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--c122)}
+.pin-rules svg{flex:none}.pin-rules .ok{color:var(--c0)}.pin-rules .ok svg{color:var(--c118)}.pin-rules .bad{color:var(--c173)}.pin-rules .bad svg{color:var(--c173)}
+.pin-sp{flex:1;min-height:20px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,70px);gap:12px 24px}
+.pin-pad button{width:70px;height:70px;border-radius:50%;background:var(--c3);border:1px solid var(--c4);color:var(--c0);font:600 26px var(--font);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .1s}
+.pin-pad button:active:not(:disabled){background:var(--c4)}
+.pin-pad button.del{background:none;border-color:transparent;color:var(--c122)}
+.pin-pad button:disabled{opacity:.35;cursor:default}
+.pin-ft{min-height:44px;margin-top:12px;display:flex;align-items:center}
+.pin-lnk{background:none;border:0;color:var(--c122);font:inherit;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;padding:10px 12px;cursor:pointer}
+.pin-form{width:100%;max-width:340px;margin-top:28px;display:grid;gap:12px}
+.pin-form input{width:100%;background:var(--c2);border:1px solid var(--c4);color:var(--c0);border-radius:var(--r-md,12px);padding:14px;font:inherit;font-size:16px}
+.pin-form .pin-msg{margin:0}
+.pin-go{background:var(--accg);color:var(--onacc);border:0;border-radius:var(--r-md,12px);padding:14px;font:600 15px var(--font);cursor:pointer}.pin-go:disabled{opacity:.45}
+@media (max-height:640px){.pin-h{margin-top:20px}.pin-dots{margin-top:18px}.pin-pad{gap:8px 20px;grid-template-columns:repeat(3,60px)}.pin-pad button{width:60px;height:60px;font-size:23px}}
+/* halaman pengaturan */
+.pin-lab{font-size:11.5px;letter-spacing:.12em;font-weight:700;color:var(--c122);margin:20px 4px 8px;text-transform:uppercase}
+.pin-grp{border:1px solid var(--c4);border-radius:var(--r-lg,16px);background:var(--c2);overflow:hidden;margin-top:12px}
+.pin-lab+.pin-grp{margin-top:0}
+.pin-row{position:relative;display:flex;align-items:center;gap:12px;padding:14px;min-height:62px;width:100%;background:none;border:0;color:var(--c0);font:inherit;text-align:left}
+button.pin-row{cursor:pointer}.pin-row+.pin-row{border-top:1px solid var(--c4)}
+.pin-ic{width:38px;height:38px;border-radius:12px;background:var(--c3);display:grid;place-items:center;flex:none;color:var(--c122)}
+.pin-tx{flex:1;min-width:0}.pin-tx b{display:block;font-size:15px;font-weight:600}.pin-tx small{display:block;margin-top:2px;font-size:12px;color:var(--c122);line-height:1.35}
+.pin-row>svg{color:var(--c122);flex:none}
+.pin-row.danger .pin-tx b,.pin-row.danger .pin-ic{color:var(--c173)}
+.pin-over{position:absolute;inset:0;opacity:0}.pin-over .tsel{margin:0;height:100%;width:100%}
+.pin-note{font-size:12.5px;color:var(--c122);line-height:1.5;margin:10px 6px 0}
+.pin-sw{width:46px;height:28px;border-radius:14px;background:var(--c4);position:relative;flex:none;border:0;padding:0;cursor:pointer;transition:background .15s}
+.pin-sw:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
+.pin-sw.on{background:var(--c118)}.pin-sw.on:after{left:21px}.pin-sw:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){.pin-dots.err{animation:none}.pin-sw,.pin-sw:after{transition:none}}

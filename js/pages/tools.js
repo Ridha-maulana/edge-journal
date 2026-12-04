@@ -24,6 +24,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     useEffect(() => { const f = e => { if (e.detail !== 'tools') return; setPage(null); setAlarmOpen(false); setQ(''); setAp({ dlg: null, scroll: null }); setMore({}); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
     const MT = window.METODE.useMetode();
     window.CODES.useCodes();
+    const pinS = usePinState();
     const EJ = useAppearance(), al = window.useAlarmSummary ? window.useAlarmSummary() : { on: 0, next: null };
     const needle = q.trim().toLowerCase();
     /* carousel putar: 3 salinan kartu, mulai dari salinan tengah, lompat diam-diam ke salinan tengah saat mendekati ujung */
@@ -44,6 +45,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         return React.createElement(window.MetodePage, { onBack: () => go(null), sec: ap.sec, tab: ap.tab });
     if (page === 'codes')
         return React.createElement(window.CodesPage, { onBack: () => go(null), tab: ap.tab });
+    if (page === 'pin')
+        return React.createElement(window.PinPage, { onBack: () => go(null) });
     if (page === 'risk')
         return React.createElement("section", null,
             React.createElement(SubHead, { title: "Risk calculator", onBack: () => go(null) }),
@@ -62,7 +65,9 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         { id: 'metode', tc: '#eab308', icon: React.createElement(BookOpen, { size: 28 }), cat: 'STRATEGI', title: 'Metode Satu Warna', nm: 'Metode', sb: 'Satu Warna \u00B7 H1', desc: 'SOP H1 Pure Mechanical: zoning Fibonacci, aturan zona terlarang, syarat entry per zona, opsi +1 jam, aturan Skip, jadwal alarm, evaluasi 100 posisi, dan PDF.', key: 'metode satu warna sop strategi h1 murni mekanis retest follow trend skip fibonacci opsi jam sesi asia london new york pdf', open: () => go('metode'),
             sum: { name: 'Metode Satu Warna', value: 'H1 \u00B7 Lot 0.01', color: '#eab308', desc: 'Cek chart H1 di alarm :14:30 tiap sesi. Zona Retest atau Follow Trend terkonfirmasi = entry, beda warna = tunggu opsi +1 jam atau skip.' } },
         { id: 'codes', tc: '#06b6d4', icon: React.createElement(Icon, { name: "FolderPlus", size: 28 }), cat: 'DATA KODE', title: 'Kode & Alasan', nm: 'Kode & Alasan', sb: nCodes + ' kode', desc: 'Ubah daftar kode Entry, TP, SL, dan ERR.', key: 'kode alasan entry tp sl err tambah ubah sembunyikan sinkron cloud daftar kode', open: () => go('codes'),
-            sum: { name: 'Kode & Alasan', value: nCodes + ' kode', color: '#06b6d4', desc: 'Ubah daftar kode Entry, TP, SL, ERR dari sini. Data ikut tersinkron ke cloud.' } }
+            sum: { name: 'Kode & Alasan', value: nCodes + ' kode', color: '#06b6d4', desc: 'Ubah daftar kode Entry, TP, SL, ERR dari sini. Data ikut tersinkron ke cloud.' } },
+        { id: 'pin', tc: '#6366f1', icon: React.createElement(Icon, { name: "Lock", size: 28 }), cat: 'KEAMANAN', title: 'Kunci PIN', nm: 'Kunci PIN', sb: pinS.enabled ? 'Aktif' : 'Nonaktif', desc: 'Minta 6 angka PIN setiap aplikasi dibuka ulang.', key: 'kunci pin keamanan password sandi lock kode ubah hapus otomatis lupa', open: () => go('pin'),
+            sum: { name: 'Kunci PIN', value: pinS.enabled ? 'Aktif' : 'Nonaktif', color: pinS.enabled ? '#6366f1' : undefined, desc: 'PIN 6 angka diminta saat aplikasi dibuka ulang. Salah 5 kali, aplikasi terkunci sementara.' } }
     ];
     const onScroll = e => {
         const el = e.currentTarget, g = carGeom(el); if (!g) return;
@@ -71,7 +76,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         clearTimeout(carT.current);
         carT.current = setTimeout(() => { if (!carRef.current) return; const x = carRef.current.scrollLeft; if (x < g.set * 0.5) carJump(carRef.current, g.set); else if (x > g.set * 1.5) carJump(carRef.current, -g.set); }, 160);
     };
-    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' } };
+    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' } };
     let results = null;
     if (needle) {
         const E = [];
@@ -92,14 +97,16 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         cr('Tambah kode Entry', 'entry zona baru buat sendiri', 'en'); cr('Tambah kode TP', 'take profit baru buat sendiri', 'tp'); cr('Tambah alasan SL', 'stop loss baru buat sendiri', 'sl'); cr('Tambah kode ERR', 'pelanggaran sop baru buat sendiri', 'er');
         cr('Sembunyikan kode', 'hapus sembunyi tampilkan kembali'); cr('Kembalikan ke bawaan', 'reset awal default'); cr('Ganti nama kode', 'ubah edit rename alias');
         ['en', 'tp', 'sl', 'er'].forEach(t => window.CODES.manage(t).forEach(g => g.items.forEach(it => { if (!it.hidden) E.push({ tool: 'codes', title: t === 'sl' ? it.name : it.code, sub: 'Kode & Alasan \u203A ' + window.CODES.TYPE_NAME[t], key: it.code + ' ' + (it.name || '') + ' ' + (it.zname || ''), act: () => go('codes', { dlg: null, scroll: null, tab: t }) }); })));
+        const pr = (title, key, flow) => E.push({ tool: 'pin', title, sub: 'Kunci PIN', key: key || '', act: () => go('pin') });
+        pr('Kunci dengan PIN', 'aktifkan matikan nyalakan keamanan'); pr('Buat PIN', '6 angka baru'); pr('Ubah PIN', 'ganti pin lama'); pr('Hapus PIN', 'matikan nonaktifkan'); pr('Kunci otomatis', 'kapan terkunci latar belakang menit dibuka ulang'); pr('Lupa PIN', 'reset password akun');
         const words = needle.split(/\s+/).filter(Boolean);
         const sc = e => { const t = e.title.toLowerCase(), h = t + ' ' + e.sub.toLowerCase() + ' ' + e.key.toLowerCase(); if (!words.every(w => h.indexOf(w) >= 0)) return -1; return (e.top ? 0 : 10) + (t.indexOf(needle) === 0 ? 0 : t.indexOf(needle) > 0 ? 2 : 5) + (words.every(w => t.indexOf(w) >= 0) ? 0 : 3); };
         const hit = E.map(e => ({ e, s: sc(e) })).filter(x => x.s >= 0);
-        results = ['risk', 'alarm', 'metode', 'codes', 'look'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
+        results = ['risk', 'alarm', 'metode', 'codes', 'pin', 'look'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
     }
     const total = results ? results.reduce((n, g) => n + g.rows.length, 0) : 0;
     return React.createElement("section", { className: "tl" },
-        React.createElement(PageHeading, { title: "Trading Tools", description: "Kalkulator risk, alarm, metode, kode, dan tampilan aplikasi.", className: "relaxed" }),
+        React.createElement(PageHeading, { title: "Trading Tools", description: "Kalkulator risk, alarm, metode, kode, kunci PIN, dan tampilan aplikasi.", className: "relaxed" }),
         React.createElement("div", { className: "search-box tl-search" },
             React.createElement(Search, { size: 15 }),
             React.createElement("input", { value: q, onChange: e => { setQ(e.target.value); setMore({}); }, placeholder: "Cari tool atau pengaturan\u2026", "aria-label": "Cari tool atau pengaturan" }),
