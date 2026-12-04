@@ -1,6 +1,6 @@
 {
   "name": "edge-journal-android",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "private": true,
   "description": "Pembungkus Android (Capacitor) untuk Edge Journal",
   "dependencies": {

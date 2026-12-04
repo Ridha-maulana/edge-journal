@@ -43,6 +43,13 @@ public class MainActivity extends BridgeActivity {
         try {
             if (has && getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().setBackgroundColor(bg);
         } catch (Throwable e) { }
+        /* v5.15.9 / APK 1.7.3: sembunyikan garis scrollbar bawaan Android di sisi kanan layar (CSS tidak bisa menghilangkannya) */
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().setVerticalScrollBarEnabled(false);
+                getBridge().getWebView().setHorizontalScrollBarEnabled(false);
+            }
+        } catch (Throwable e) { }
         try {
             enableEdgeToEdge(has, bg);
         } catch (Throwable e) {
