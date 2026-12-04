@@ -294,13 +294,13 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                 const critRows = [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot / riven = 0', `${R.Vl} posisi`, R.crit[2]]];
                 if (dnaSec === 'dim') {
                     const one = dnaDims.find(x => x.k === dimSel), list = one ? [one] : dnaDims;
-                    return e(React.Fragment, null, list.map(d => { const b = DNA_BAND(d.score); return e("div", { key: d.k, className: `dna-item ${b[1]}` },
+                    return e(React.Fragment, null, list.map(d => { const b = DNA_BAND(d.score); return e("div", { key: d.k, className: `dna-blk ${b[1]}` },
                         e("div", { className: "dna-ihead" },
                             e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
                             e("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
                         e("small", { className: "dna-meta2" }, d.meta),
                         e("p", null, d.desc),
-                        e("p", { className: "dna-src" }, d.src),
+                        one ? e("p", { className: "dna-src" }, d.src) : null,
                         e("p", null, e("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)); }));
                 }
                 if (dnaSec === 'vio') {
