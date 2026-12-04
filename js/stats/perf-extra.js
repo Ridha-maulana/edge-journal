@@ -269,8 +269,9 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                 const e = React.createElement, isAll = !rangeText || rangeText === 'All time', perTxt = isAll ? 'Semua waktu' : rangeText;
                 let lbl = 'Periode', items = [], cur = perTxt;
                 if (dnaOK && dnaSec === 'dim') {
-                    const d = dnaDims.find(x => x.k === dimSel) || weak; lbl = 'Dimensi';
-                    items = dnaDims.map(x => ({ v: x.k, l: DIM_SHORT[x.k], r: String(Math.round(x.score)), on: x.k === d.k, pick: () => setDimSel(x.k) })); cur = `${DIM_SHORT[d.k]} · ${Math.round(d.score)}`;
+                    const d = dnaDims.find(x => x.k === dimSel); lbl = 'Dimensi';
+                    items = [{ v: 'all', l: 'Semua', r: String(Math.round(R.overall)), on: !d, pick: () => setDimSel('all') }].concat(dnaDims.map(x => ({ v: x.k, l: DIM_SHORT[x.k], r: String(Math.round(x.score)), on: !!d && x.k === d.k, pick: () => setDimSel(x.k) })));
+                    cur = d ? `${DIM_SHORT[d.k]} · ${Math.round(d.score)}` : `Semua · ${Math.round(R.overall)}`;
                 } else if (dnaOK && dnaSec === 'vio') {
                     const cnt = {}; R.bad.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
                     const fk = Object.keys(cnt).sort((a, b) => (DNA.SEV[b] - DNA.SEV[a]) || (cnt[b] - cnt[a]));
@@ -292,16 +293,15 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                 const e = React.createElement;
                 const critRows = [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot / riven = 0', `${R.Vl} posisi`, R.crit[2]]];
                 if (dnaSec === 'dim') {
-                    const d = dnaDims.find(x => x.k === dimSel) || weak, b = DNA_BAND(d.score);
-                    return e(React.Fragment, null,
-                        e("div", { key: d.k, className: `dna-item ${b[1]}` },
-                            e("div", { className: "dna-ihead" },
-                                e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
-                                e("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
-                            e("small", { className: "dna-meta2" }, d.meta),
-                            e("p", null, d.desc),
-                            e("p", { className: "dna-src" }, d.src),
-                            e("p", null, e("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)));
+                    const one = dnaDims.find(x => x.k === dimSel), list = one ? [one] : dnaDims;
+                    return e(React.Fragment, null, list.map(d => { const b = DNA_BAND(d.score); return e("div", { key: d.k, className: `dna-item ${b[1]}` },
+                        e("div", { className: "dna-ihead" },
+                            e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
+                            e("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
+                        e("small", { className: "dna-meta2" }, d.meta),
+                        e("p", null, d.desc),
+                        e("p", { className: "dna-src" }, d.src),
+                        e("p", null, e("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)); }));
                 }
                 if (dnaSec === 'vio') {
                     const cnt = {}; R.bad.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
