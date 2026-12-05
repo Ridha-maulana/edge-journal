@@ -110,7 +110,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             React.createElement("div", { className: "tl-list" }, items));
     };
     const [dnaOpen, setDnaOpen] = useState(true);
-    const [dnaSec, setDnaSec] = useState('op'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
+    const [o2w, setO2w] = useState(0), [dnaSec, setDnaSec] = useState('op'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
     /* v5.15.4: satu kontrol di Rapor DNA (menu turun seperti "Lihat per" di Performa Posisi): pilihan bagian + Custom date range */
     const [ddOpen, setDdOpen] = useState(false), ddRef = useRef(null);
     useBackLayer(ddOpen, () => setDdOpen(false));
@@ -345,11 +345,11 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                         e("div", { className: "o2-big", style: { color: col } }, vd[0]),
                         e("p", { className: "o2-say" }, B(say)),
                         O.v === 'data' ? null : e("div", { className: "o2-tri" }, tri.map(t => e("div", { key: t[0] }, e("small", null, t[0]), e("b", { style: t[3] ? { color: t[3] } : null }, t[1]), e("span", null, t[2])))))];
-                    const cap = Math.max(80, Math.ceil(O.dots.length / 5) * 5), scrolls = O.dots.length > 80, hasA = O.cnt.Z || O.cnt.C || O.cnt.M;
+                    const O2G = 4, O2M = 16, cols0 = o2w ? Math.max(1, Math.floor((o2w + O2G) / (O2M + O2G))) : 16, o2s = o2w ? (o2w - (cols0 - 1) * O2G) / cols0 : O2M, need = Math.ceil(O.dots.length / 5), cap = Math.max(cols0, need) * 5, scrolls = need > cols0, hasA = O.cnt.Z || O.cnt.C || O.cnt.M;
                     kids.push(sec(`Jejak ${O.from ? O.dots.length + ' posisi terakhir' : O.N + ' posisimu'}`, 'Satu kotak = satu posisi, dari yang terlama sampai terbaru.', e(React.Fragment, null,
                         e("div", { className: "o2g" },
-                            e("div", { className: "o2gs" + (scrolls ? ' m' : ''), ref: el => { if (el && !el._o2) { el._o2 = 1; el.scrollLeft = el.scrollWidth; } } },
-                                e("div", { className: "o2gc", role: "img", "aria-label": `Jejak ${O.dots.length} posisi: ${O.dots.filter(d => d.v === 0).length} sesuai SOP, ${O.dots.filter(d => d.v === 2).length} melanggar` },
+                            e("div", { className: "o2gs" + (scrolls ? ' m' : ''), ref: el => { if (!el) return; const w = el.clientWidth - 12; if (w > 0 && el._o2w !== w) { el._o2w = w; setO2w(w); } else if (!el._o2) { el._o2 = 1; el.scrollLeft = el.scrollWidth; } } },
+                                e("div", { className: "o2gc", style: { '--o2s': o2s + 'px' }, role: "img", "aria-label": `Jejak ${O.dots.length} posisi: ${O.dots.filter(d => d.v === 0).length} sesuai SOP, ${O.dots.filter(d => d.v === 2).length} melanggar` },
                                     O.dots.map((d, i) => e("i", { key: i, className: d.a ? 'a' : '', style: { background: d.v === 2 ? RD : d.v === 1 ? BL : GN } })),
                                     Array.from({ length: cap - O.dots.length }, (_, i) => e("i", { key: 'e' + i, className: 'e' })))),
                             e("div", { className: "o2gn" }, e("span", null, scrolls ? '← Geser untuk posisi lebih lama' : `Posisi ${O.from + 1}`), e("span", null, `Posisi ${O.N} (terbaru)`)),

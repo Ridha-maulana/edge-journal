@@ -356,7 +356,7 @@ function PinPage({ onBack }) {
     const bioSub = (kind, ok) => !bs ? 'Memeriksa…' : !bs.native ? 'Hanya di aplikasi Android (APK)' : bs.old ? 'Perbarui APK ke versi 1.8.0 atau lebih baru' : bs[kind] ? ok : kind === 'face' ? 'HP ini tidak punya kunci wajah yang aman, atau wajah belum didaftarkan' : 'HP ini belum punya sidik jari terdaftar';
     const bioRow = (kind, icon, name, ok) => row(icon, name, bioSub(kind, ok), sw(cfg[kind], () => toggleBio(kind), name, !cfg[kind] && !(bs && bs.native && bs[kind])));
     const w = lockWord(type);
-    return h("section", null,
+    return h("section", { className: "pin-page" },
         h(SubHead, { title: "Kunci aplikasi", onBack }),
         h("div", { className: "pin-grp" }, row('Lock', 'Kunci aplikasi', enabled ? 'Minta kunci saat aplikasi dibuka' : 'Aplikasi minta PIN atau pola setiap dibuka ulang', sw(enabled, () => enabled ? verifyThen(() => { window.PIN.clear(); close(); }) : setFlow({ k: 'pick' }), 'Kunci aplikasi', !enabled && !(can && cl.hasAcct)))),
         !enabled && !can && h("p", { className: "pin-note" }, "Perangkat atau peramban ini tidak mendukung penyimpanan kunci yang aman (perlu koneksi https)."),
