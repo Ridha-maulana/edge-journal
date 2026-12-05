@@ -34,7 +34,7 @@ function rvTimeline(kind) {
 Object.assign(ICONS, { OpCheck: [["path", { d: "M20 6 9 17l-5-5" }]], OpFlag: [["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" }], ["path", { d: "M4 22v-7" }]], UserCheck: [["circle", { cx: 9, cy: 7, r: 4 }], ["path", { d: "M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" }], ["path", { d: "m16 11 2 2 4-4" }]] });
 try { if (typeof ICON_COLORS === 'object' && !ICON_COLORS.UserCheck) ICON_COLORS.UserCheck = '#f472b6'; } catch (er) { }
 const OP_VD = { data: ['Data belum cukup', '#9aa3b2'], emosi: ['Terpicu emosi', '#ff6b81'], kebiasaan: ['Belum jadi kebiasaan', '#f5b84b'], analisa: ['Masalah analisa atau SOP', '#60a5fa'], hampir: ['Hampir operator', '#34d399'], operator: ['Operator sejati', '#34d399'] };
-const DNA_OPT = [['ring', 'Ringkasan', 'Skor, grade, status Di-SOP-kan', 'Trophy'], ['dim', 'Dimensi', 'Disiplin, Risiko, Ketahanan, Konsistensi', 'Target'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['op', 'Operator', 'Emosi atau SOP: sebab pelanggaranmu', 'UserCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
+const DNA_OPT = [['op', 'Operator', 'Emosi atau SOP: sebab pelanggaranmu', 'UserCheck'], ['ring', 'Ringkasan', 'Skor, grade, status Di-SOP-kan', 'Trophy'], ['dim', 'Dimensi', 'Disiplin, Risiko, Ketahanan, Konsistensi', 'Target'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
 const DIM_SHORT = { disiplin: 'Disiplin', risiko: 'Risiko', ketahanan: 'Ketahanan', konsistensi: 'Konsistensi' };
 const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin' };
 function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack }) {
@@ -110,7 +110,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             React.createElement("div", { className: "tl-list" }, items));
     };
     const [dnaOpen, setDnaOpen] = useState(true);
-    const [dnaSec, setDnaSec] = useState('ring'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
+    const [dnaSec, setDnaSec] = useState('op'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
     /* v5.15.4: satu kontrol di Rapor DNA (menu turun seperti "Lihat per" di Performa Posisi): pilihan bagian + Custom date range */
     const [ddOpen, setDdOpen] = useState(false), ddRef = useRef(null);
     useBackLayer(ddOpen, () => setDdOpen(false));
@@ -334,20 +334,26 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                         hampir: `Perilaku sudah cukup bersih (${f0(O.beh)} / 100), tinggal sedikit kebocoran: ${nv} dari ${O.N} posisi melanggar.`,
                         operator: nv ? `Hampir semua posisi mengikuti SOP (${nv} pelanggaran dari ${O.N} posisi). Kamu bekerja sebagai operator sistem.` : 'Semua posisi mengikuti SOP. Tidak ada pelanggaran, termasuk setelah loss. Kamu bekerja sebagai operator sistem.' }[O.v];
                     const read = O.nA < 5 ? 'Posisi setelah loss belum cukup banyak untuk dibandingkan.'
-                        : O.v === 'emosi' ? 'Titik ber-cincin banyak yang merah. Setiap kali kamu membuka posisi setelah loss, kamu cenderung melanggar.'
-                        : !nv ? 'Semua titik hijau, termasuk yang ber-cincin. Setelah loss pun kamu tetap menjalankan SOP.'
-                        : O.gap < 20 ? 'Titik merah tersebar, tidak menggerombol di titik ber-cincin. Artinya loss bukan pemicunya.' : 'Titik merah lebih banyak di titik ber-cincin.';
+                        : O.v === 'emosi' ? 'Kotak bertanda titik putih banyak yang merah. Setiap kali kamu membuka posisi setelah loss, kamu cenderung melanggar.'
+                        : !nv ? 'Semua kotak hijau, termasuk yang bertanda titik putih. Setelah loss pun kamu tetap menjalankan SOP.'
+                        : O.gap < 20 ? 'Kotak merah tersebar, tidak menggerombol di kotak bertanda titik putih. Artinya loss bukan pemicunya.' : 'Kotak merah lebih banyak di kotak bertanda titik putih.';
                     const begCol = O.beh >= 85 ? GN : O.beh >= 60 ? AM : RD, emo = O.v === 'emosi';
                     const tri = [['Skor perilaku', f0(O.beh), 'dari 100', begCol], ['Setelah loss', O.nA ? f0(O.rA) + '%' : '—', O.nA < 5 ? 'data kurang' : 'melanggar', emo ? RD : O.v === 'operator' ? GN : null], ['Kondisi biasa', O.nN ? f0(O.rN) + '%' : '—', 'melanggar', emo || O.v === 'operator' ? GN : null]];
                     const dateTx = d => { const w = wib(d); return `${w.day.slice(8, 10)}/${w.day.slice(5, 7)}${String(d).length > 10 ? ' ' + String(d).slice(11, 16) : ''}`; };
-                    const kids = [e("div", { key: 'st', className: "o2-stat", style: { borderColor: col + '55', background: col + '0d' } },
+                    const kids = [e("div", { key: 'st', className: "o2-stat" },
                         e("div", { className: "o2-hd" }, e("span", { className: "o2-lbl" }, "Status kamu"), e("span", { className: "o2-pill" }, O.hint ? `Indikasi · ${O.N} posisi` : `${O.N} posisi · hasil sahih`)),
                         e("div", { className: "o2-big", style: { color: col } }, vd[0]),
                         e("p", { className: "o2-say" }, B(say)),
                         O.v === 'data' ? null : e("div", { className: "o2-tri" }, tri.map(t => e("div", { key: t[0] }, e("small", null, t[0]), e("b", { style: t[3] ? { color: t[3] } : null }, t[1]), e("span", null, t[2])))))];
-                    kids.push(sec(`Jejak ${O.N > 120 ? '120 posisi terakhir' : O.N + ' posisimu'}`, 'Satu titik = satu posisi, dari yang terlama sampai terbaru.', e(React.Fragment, null,
-                        e("div", { className: "o2-dots" }, O.dots.map((d, i) => e("i", { key: i, className: d.a ? 'a' : '', style: { background: d.v === 2 ? RD : d.v === 1 ? BL : GN } }))),
-                        e("div", { className: "o2-leg" }, e("span", null, e("i", { style: { background: GN } }), "Sesuai SOP"), e("span", null, e("i", { style: { background: RD } }), "Melanggar"), O.cnt.Z || O.cnt.C || O.cnt.M ? e("span", null, e("i", { style: { background: BL } }), "Salah analisa") : null, e("span", null, e("i", { className: "ring" }), "Dibuka setelah loss")),
+                    const cap = Math.max(80, Math.ceil(O.dots.length / 5) * 5), scrolls = O.dots.length > 80, hasA = O.cnt.Z || O.cnt.C || O.cnt.M;
+                    kids.push(sec(`Jejak ${O.from ? O.dots.length + ' posisi terakhir' : O.N + ' posisimu'}`, 'Satu kotak = satu posisi, dari yang terlama sampai terbaru.', e(React.Fragment, null,
+                        e("div", { className: "o2g" },
+                            e("div", { className: "o2gs" + (scrolls ? ' m' : ''), ref: el => { if (el && !el._o2) { el._o2 = 1; el.scrollLeft = el.scrollWidth; } } },
+                                e("div", { className: "o2gc", role: "img", "aria-label": `Jejak ${O.dots.length} posisi: ${O.dots.filter(d => d.v === 0).length} sesuai SOP, ${O.dots.filter(d => d.v === 2).length} melanggar` },
+                                    O.dots.map((d, i) => e("i", { key: i, className: d.a ? 'a' : '', style: { background: d.v === 2 ? RD : d.v === 1 ? BL : GN } })),
+                                    Array.from({ length: cap - O.dots.length }, (_, i) => e("i", { key: 'e' + i, className: 'e' })))),
+                            e("div", { className: "o2gn" }, e("span", null, scrolls ? '← Geser untuk posisi lebih lama' : `Posisi ${O.from + 1}`), e("span", null, `Posisi ${O.N} (terbaru)`)),
+                            e("div", { className: "o2gl" }, e("span", null, e("i", { style: { background: GN } }), "Sesuai SOP"), e("span", null, e("i", { style: { background: RD } }), "Melanggar"), hasA ? e("span", null, e("i", { style: { background: BL } }), "Salah analisa") : null, e("span", null, e("i", { className: "w" }), "Dibuka setelah loss"))),
                         O.v === 'data' ? null : e("div", { className: "o2-read" }, e("b", null, "Cara baca: "), read))));
                     if (O.v !== 'data') {
                         if (O.v === 'operator' || O.v === 'hampir') {
@@ -376,7 +382,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     e("div", { className: "dh-sec" }, "Skor akhir dan grade"),
                     e("p", { className: "dh-f" }, "Keseluruhan = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi.", e("br"), "Konsistensi = 40% sesi bersih + 30% hari bersih + 30% tren terbaru.", e("br"), "Grade: S ≥ 95 · A ≥ 85 · B ≥ 75 · C ≥ 60 · D di bawah 60."),
                     e("div", { className: "dh-sec" }, "Cara Operator dihitung"),
-                    e("p", { className: "dh-f" }, "Pelanggaran dibagi dua: perilaku (Riven, Overtrade, Exit manual, Lot tak baku, Aturan lain) dan analisa (Zona terlarang, Warna bodi, Target mepet). Posisi yang dibuka dalam 24 jam setelah posisi sebelumnya ditutup rugi disebut setelah loss. Selisih tingkat pelanggaran perilaku setelah loss dan normal 20 poin ke atas berarti terpicu emosi. Halaman Operator juga menampilkan jejak tiap posisi, pemicu tiap jenis pelanggaran (dibaca dari pola datamu: setelah loss, saat rugi, saat untung, posisi ke berapa hari itu), bukti per posisi, dan sasaran perbaikan."),
+                    e("p", { className: "dh-f" }, "Pelanggaran dibagi dua: perilaku (Riven, Overtrade, Exit manual, Lot tak baku, Aturan lain) dan analisa (Zona terlarang, Warna bodi, Target mepet). Posisi yang dibuka dalam 24 jam setelah posisi sebelumnya ditutup rugi disebut setelah loss. Selisih tingkat pelanggaran perilaku setelah loss dan normal 20 poin ke atas berarti terpicu emosi. Halaman Operator juga menampilkan jejak tiap posisi (kotak yang bisa digeser), pemicu tiap jenis pelanggaran (dibaca dari pola datamu: setelah loss, saat rugi, saat untung, posisi ke berapa hari itu), bukti per posisi, dan sasaran perbaikan."),
                     e("div", { className: "dh-sec" }, "Cara Riven dihitung"),
                     e("p", { className: "dh-f" }, "Satu posisi dulu sampai tertutup, baru boleh analisa lagi. Riven dicatat pada posisi yang masuk terlalu cepat, bukan pada posisi sebelumnya."),
                     e("p", { className: "dh-f" }, e("b", null, "Jam jadwal"), " = menit 14 sampai 22 pada jam 09 dan 10 (Asia), 17 dan 18 (London), 21 dan 22 (New York) WIB, sesuai alarm Metode. Masuk di jam jadwal tidak dihitung Riven 1 jam atau Sesi, walau posisi rugi baru ditutup. Batas satu posisi per sesi dijaga Overtrade."),

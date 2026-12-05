@@ -104,8 +104,8 @@ window.DNA = (function () {
             : clean.win >= 55 && clean.avg > 0 && clean.win > viol.win ? 'SOP bekerja saat dipatuhi. Yang rugi adalah posisi hasil pelanggaran, bukan aturannya.'
             : clean.win < 45 || clean.avg <= 0 ? 'Posisi yang mengikuti SOP pun belum menguntungkan. Ini sinyal meninjau SOP di evaluasi 100 posisi, bukan menambah aturan baru.'
             : 'Hasil posisi bersih dan yang melanggar belum jauh berbeda. Tambah data sebelum menyimpulkan, dan jangan ubah SOP dulu.';
-        /* jejak: satu titik per posisi (maks 120 terakhir). v: 0 sesuai, 2 melanggar perilaku, 1 hanya salah analisa */
-        const from = Math.max(0, N - 120), dots = rows.slice(from).map((r, k) => ({ a: aft[from + k] ? 1 : 0, v: isB(r) ? 2 : (ANA.some(x => r.F[x]) ? 1 : 0) }));
+        /* jejak: satu kotak per posisi (maks 400 terakhir, bisa digeser). v: 0 sesuai, 2 melanggar perilaku, 1 hanya salah analisa */
+        const from = Math.max(0, N - 400), dots = rows.slice(from).map((r, k) => ({ a: aft[from + k] ? 1 : 0, v: isB(r) ? 2 : (ANA.some(x => r.F[x]) ? 1 : 0) }));
         let streakB = 0; for (let i = N - 1; i >= 0 && !isB(rows[i]); i--) streakB++;
         const cnt = {}; rows.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
         const types = TYPE_ORDER.filter(k => cnt[k]).map(k => ({ k, name: k === 'V' ? 'Aturan lain' : k === 'R' ? 'Riven (1 jam, sesi, dobel)' : NAME[k], n: cnt[k], beh: BEH.indexOf(k) >= 0 })).sort((a, b) => b.n - a.n);
