@@ -75,20 +75,23 @@ window.DNA = (function () {
        Vonis: selisih >= 20 poin (setelah loss vs normal) = emosi; kebersihan perilaku < 75 = belum jadi kebiasaan; zona/warna/target salah >= 25% atau posisi bersih (>= 10) menang < 45% = analisa;
        selain itu hampir operator (75-84) atau operator sejati (>= 85). Di bawah 100 posisi = indikasi. */
     const BEH = ['R', 'O', 'X', 'L', 'V'], ANA = ['Z', 'C', 'M'];
-    function operator(R) {
+    const TYPE_ORDER = ['X', 'R', 'O', 'L', 'V', 'Z', 'C', 'M', 'P'];
+    function operator(R, fmt) {
         if (!R || !R.rows || !R.rows.length) return null;
         const rows = R.rows, N = rows.length, pct = (a, b) => b ? a / b * 100 : 0;
+        const m$ = fmt || (x => (x >= 0 ? '+' : '-') + '$' + Math.abs(x).toFixed(2)), pnlOf = r => Number(r.t.pnl) || 0, isB = r => BEH.some(k => r.F[k]);
         let nA = 0, vA = 0, nN = 0, vN = 0, nBeh = 0, nAna = 0;
-        const grp = { c: { n: 0, w: 0, s: 0 }, v: { n: 0, w: 0, s: 0 } };
+        const grp = { c: { n: 0, w: 0, s: 0 }, v: { n: 0, w: 0, s: 0 } }, aft = [], dayN = {}, dayFirst = {}, ord = [];
         rows.forEach((r, i) => {
-            const b = BEH.some(k => r.F[k]); if (b) nBeh++; if (ANA.some(k => r.F[k])) nAna++;
+            const b = isB(r); if (b) nBeh++; if (ANA.some(k => r.F[k])) nAna++;
             let after = false; const prev = i ? rows[i - 1].t : null;
             if (prev && isLoss(prev)) { const ref = hasT(prev.closeDate) ? tsOf(prev.closeDate) : tsOf(prev.date), cur = tsOf(r.t.date); after = isFinite(ref) && isFinite(cur) && cur >= ref && cur - ref <= 24 * HOUR; }
-            if (after) { nA++; if (b) vA++; } else { nN++; if (b) vN++; }
-            const g = r.bad ? grp.v : grp.c, pnl = Number(r.t.pnl) || 0; g.n++; if (pnl > 0) g.w++; g.s += pnl;
+            aft.push(after); if (after) { nA++; if (b) vA++; } else { nN++; if (b) vN++; }
+            const g = r.bad ? grp.v : grp.c, pnl = pnlOf(r); g.n++; if (pnl > 0) g.w++; g.s += pnl;
+            dayN[r.day] = (dayN[r.day] || 0) + 1; ord.push(dayN[r.day]); if (!(r.day in dayFirst)) dayFirst[r.day] = i;
         });
         const rA = pct(vA, nA), rN = pct(vN, nN), gap = rA - rN, beh = pct(N - nBeh, N), anaRate = pct(nAna, N);
-        const fin = g => ({ n: g.n, win: pct(g.w, g.n), avg: g.n ? g.s / g.n : 0 });
+        const fin = g => ({ n: g.n, win: pct(g.w, g.n), avg: g.n ? g.s / g.n : 0, sum: g.s });
         const clean = fin(grp.c), viol = fin(grp.v), enough = nA >= 5 && nN >= 5;
         let v;
         if (N < 10) v = 'data';
@@ -98,10 +101,89 @@ window.DNA = (function () {
         else v = beh >= 85 ? 'operator' : 'hampir';
         const ratio = rN > 0 ? rA / rN : 0;
         const sop = clean.n < 10 ? 'Posisi bersih baru ' + clean.n + '. Belum cukup untuk menilai SOP.'
-            : clean.win >= 55 && clean.avg > 0 && clean.win > viol.win ? 'SOP bekerja saat dipatuhi. Yang perlu dibenahi adalah disiplin, bukan aturannya.'
+            : clean.win >= 55 && clean.avg > 0 && clean.win > viol.win ? 'SOP bekerja saat dipatuhi. Yang rugi adalah posisi hasil pelanggaran, bukan aturannya.'
             : clean.win < 45 || clean.avg <= 0 ? 'Posisi yang mengikuti SOP pun belum menguntungkan. Ini sinyal meninjau SOP di evaluasi 100 posisi, bukan menambah aturan baru.'
-            : 'Hasil posisi bersih dan yang melanggar belum jauh berbeda. Tambah data sebelum menyimpulkan.';
-        return { N, v, beh, nBeh, nA, vA, nN, vN, rA, rN, gap, ratio, enough, anaRate, nAna, clean, viol, sop, hint: N < 100 };
+            : 'Hasil posisi bersih dan yang melanggar belum jauh berbeda. Tambah data sebelum menyimpulkan, dan jangan ubah SOP dulu.';
+        /* jejak: satu titik per posisi (maks 120 terakhir). v: 0 sesuai, 2 melanggar perilaku, 1 hanya salah analisa */
+        const from = Math.max(0, N - 120), dots = rows.slice(from).map((r, k) => ({ a: aft[from + k] ? 1 : 0, v: isB(r) ? 2 : (ANA.some(x => r.F[x]) ? 1 : 0) }));
+        let streakB = 0; for (let i = N - 1; i >= 0 && !isB(rows[i]); i--) streakB++;
+        const cnt = {}; rows.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
+        const types = TYPE_ORDER.filter(k => cnt[k]).map(k => ({ k, name: k === 'V' ? 'Aturan lain' : k === 'R' ? 'Riven (1 jam, sesi, dobel)' : NAME[k], n: cnt[k], beh: BEH.indexOf(k) >= 0 })).sort((a, b) => b.n - a.n);
+        /* pemicu: dibaca dari data, tiap pola diberi bukti angka */
+        const F = k => rows.map((r, i) => ({ r, i })).filter(x => x.r.F[k]), pats = [], bd = (a, b) => b ? a / b : 0;
+        const X = F('X'); if (X.length) {
+            const l = X.filter(x => pnlOf(x.r) < 0).length, w = X.filter(x => pnlOf(x.r) > 0).length, n = X.length;
+            if (bd(l, n) >= .6) pats.push({ k: 'X', t: 'Exit manual', n, ev: `**${l} dari ${n}** dilakukan saat posisi sedang rugi, sebelum SL kena.`, why: 'takut rugi membesar', tone: 'emosi' });
+            else if (bd(w, n) >= .6) pats.push({ k: 'X', t: 'Exit manual', n, ev: `**${w} kali saat posisi untung** dan ${l} kali saat rugi. Kamu menutup sebelum TP atau SL kena.`, why: 'tidak sabar menunggu TP atau SL', tone: 'kebiasaan' });
+            else pats.push({ k: 'X', t: 'Exit manual', n, ev: `${w} kali saat untung, ${l} kali saat rugi, ${n - w - l} kali impas. Tidak ada satu pola tunggal.`, why: 'aturan exit belum melekat', tone: 'kebiasaan' });
+        }
+        const Rr = F('R'); if (Rr.length) {
+            const n = Rr.length, nl = Rr.filter(x => x.r.rvs.indexOf('jam') >= 0 || x.r.rvs.indexOf('sesi') >= 0).length, nd = Rr.filter(x => x.r.rvs.indexOf('dobel') >= 0).length, gs = Rr.filter(x => x.r.rg !== null).map(x => x.r.rg), avg = gs.length ? Math.round(gs.reduce((a, b) => a + b, 0) / gs.length) : 0;
+            if (bd(nl, n) >= .6) pats.push({ k: 'R', t: 'Riven', n, ev: `**${nl} dari ${n}** terjadi setelah loss${avg ? `. Rata-rata kamu masuk lagi **${avg} menit** setelah posisi rugi tertutup` : ''}.`, why: 'ingin membalas loss', tone: 'emosi' });
+            else if (bd(nd, n) >= .5) pats.push({ k: 'R', t: 'Riven', n, ev: `Hanya ${nl} dari ${n} setelah loss. **${nd} lainnya posisi dobel**: posisi baru dibuka saat posisi lain masih berjalan.`, why: 'aturan satu posisi belum melekat', tone: 'kebiasaan' });
+            else pats.push({ k: 'R', t: 'Riven', n, ev: `${nl} setelah loss di luar jam jadwal dan ${nd} posisi dobel.`, why: 'masuk di luar jam jadwal', tone: 'kebiasaan' });
+        }
+        const Oo = F('O'); if (Oo.length) {
+            const n = Oo.length, ds = Oo.filter(x => { const f = rows[dayFirst[x.r.day]]; return f && isLoss(f.t); }).length, pw = Oo.filter(x => x.i && pnlOf(rows[x.i - 1]) > 0).length;
+            if (bd(ds, n) >= .6) pats.push({ k: 'O', t: 'Overtrade', n, ev: `**${ds} dari ${n}** terjadi di hari yang diawali loss.`, why: 'mengejar kerugian', tone: 'emosi' });
+            else if (bd(pw, n) >= .6) pats.push({ k: 'O', t: 'Overtrade', n, ev: `**${pw} dari ${n}** dibuka tepat setelah posisi menang, saat hari itu sedang lancar.`, why: 'ingin menambah saat sedang lancar', tone: 'kebiasaan' });
+            else pats.push({ k: 'O', t: 'Overtrade', n, ev: `Melebihi batas 1 posisi per sesi atau 3 posisi per hari.`, why: 'batas harian belum jadi kebiasaan', tone: 'kebiasaan' });
+        }
+        const Ll = F('L'); if (Ll.length) {
+            const n = Ll.length, aw = Ll.filter(x => x.i && pnlOf(rows[x.i - 1]) > 0).length, al = Ll.filter(x => aft[x.i]).length, big = Ll.filter(x => Number(x.r.t.lots) > .01).length;
+            if (bd(al, n) >= .6) pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `**${al} dari ${n}** dibuka setelah loss${big ? `, ${big} kali dengan lot lebih besar` : ''}.`, why: 'ingin menutup loss lebih cepat', tone: 'emosi' });
+            else if (bd(aw, n) >= .6) pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `**${aw} dari ${n}** dibuka setelah posisi menang${big ? `, ${big} kali dengan lot lebih besar` : ''}.`, why: 'percaya diri setelah menang', tone: 'kebiasaan' });
+            else pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `Lot bukan 0.01 sebanyak ${n} kali, tidak mengikuti hasil posisi sebelumnya.`, why: 'lot baku belum jadi kebiasaan', tone: 'kebiasaan' });
+        }
+        const Vv = F('V'); if (Vv.length) {
+            const c = {}; Vv.forEach(x => x.r.vn.forEach(nm => { c[nm] = (c[nm] || 0) + 1; })); const top = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 3);
+            pats.push({ k: 'V', t: 'Aturan lain', n: Vv.length, ev: top.length ? `Aturan buatanmu yang dilanggar: **${top.map(x => x + ' (' + c[x] + 'x)').join(', ')}**.` : `Melanggar aturan buatanmu sendiri ${Vv.length} kali.`, why: 'aturan belum jadi kebiasaan', tone: 'kebiasaan' });
+        }
+        [['Z', 'Zona terlarang', 'menilai zona entry'], ['C', 'Warna bodi', 'membaca warna bodi H1'], ['M', 'Target mepet', 'menilai jarak target']].forEach(a => {
+            const A = F(a[0]); if (!A.length) return; const w = A.filter(x => pnlOf(x.r) > 0).length, sum = A.reduce((t, x) => t + pnlOf(x.r), 0);
+            pats.push({ k: a[0], t: a[1], n: A.length, ev: `**${A.length} posisi**, menang ${Math.round(bd(w, A.length) * 100)}% dengan total ${m$(sum)}.`, why: a[2] + ' (analisa / SOP)', tone: 'sop' });
+        });
+        pats.sort((a, b) => b.n - a.n);
+        /* bukti: pelanggaran terbaru beserta keadaan saat itu */
+        const evid = rows.filter(r => r.bad).slice(-4).reverse().map(r => {
+            const chips = [], cx = [], pnl = pnlOf(r);
+            Object.keys(r.F).forEach(k => {
+                if (k === 'R') (r.rvs && r.rvs.length ? r.rvs : [r.rv]).forEach(x => chips.push([RIV[x] || NAME.R, 1]));
+                else if (k === 'V' && r.vn.length) r.vn.forEach(nm => chips.push([nm, 1]));
+                else chips.push([NAME[k], BEH.indexOf(k) >= 0 ? 1 : 0]);
+            });
+            if (r.F.R) {
+                if (r.rg !== null) cx.push(`Dibuka ${r.rg} menit setelah loss ${m$(r.rgp)}, bukan di jam jadwal.`);
+                if (r.rvs.indexOf('dobel') >= 0) cx.push('Dibuka saat posisi lain masih berjalan.' + (r.rvs.indexOf('luar') >= 0 ? ' Juga di luar jam jadwal.' : ''));
+            }
+            if (r.F.O) cx.push(`Posisi ke-${ord[r.i]} hari itu.`);
+            if (r.F.X) cx.push(exitMethodOf(r.t) === 'BE' ? 'Ditutup di titik impas (BE), bukan oleh SL atau TP.' : `Ditutup manual di ${m$(pnl)}. ${pnl > 0 ? 'TP' : 'SL'} belum kena, kamu keluar sendiri.`);
+            if (r.F.L) cx.push(`Lot ${r.t.lots}, aturan baku 0.01.`);
+            if (r.F.Z) cx.push(r.t.zone === 'balik' ? 'Entry di Zona Pembalikan, dilarang.' : 'Entry di Zona Jenuh, dilarang.');
+            if (r.F.C) cx.push('Warna bodi H1 tidak searah.'); if (r.F.M) cx.push('Jarak target mepet.'); if (r.F.P) cx.push('SL atau TP tidak terpasang.');
+            return { date: String(r.t.date), id: r.i + 1, chips, text: cx.join(' ') };
+        });
+        /* sasaran */
+        const thr = beh < 75 ? 75 : 85, need = Math.max(0, Math.ceil((thr / 100 * N - (N - nBeh)) / (1 - thr / 100)));
+        const goal = v === 'data' ? null
+            : v === 'emosi' ? { t: 'Sasaran: selisih di bawah 10 poin', d: `Sekarang ${Math.round(gap)} poin. Setelah loss, kamu harus sepatuh saat kondisi biasa.` }
+            : v === 'kebiasaan' || v === 'hampir' ? { t: `Sasaran: ${need} posisi bersih berturut-turut`, d: `Skor naik ke ${thr} dan status menjadi ${thr === 75 ? 'Hampir operator' : 'Operator sejati'}. Bersih beruntun sekarang: ${streakB} posisi.` }
+            : v === 'analisa' ? { t: 'Sasaran: tinjau SOP di evaluasi 100 posisi', d: N < 100 ? `Kurang ${100 - N} posisi lagi. Ubah SOP hanya di titik evaluasi, bukan setelah beberapa loss beruntun.` : `Datamu sudah ${N} posisi. Ini titik yang tepat untuk meninjau zona, warna bodi, dan target.` }
+            : { t: 'Pertahankan dan evaluasi SOP', d: N >= 100 ? 'Datamu sudah lebih dari 100 posisi. Ini titik yang tepat untuk meninjau SOP atau mencoba perbaikan seperti M30. Ubah satu hal, lalu uji 100 posisi berikutnya.' : `Jangan ubah aturan di tengah jalan. Tinjau SOP di 100 posisi, kurang ${100 - N} lagi.` };
+        /* cara memperbaiki: dari pola teratas */
+        const FIX = { X: ['Setelah entry, jangan sentuh posisi', 'Tutup MT5 sampai TP atau SL kena. Sasaran: 0 exit manual dalam 20 posisi.'],
+            R: ['Satu posisi saja', 'Posisi kedua baru boleh dibuka setelah yang pertama tertutup, dan hanya di jam jadwal.'],
+            O: ['Berhenti di batas harian', 'Setelah posisi ke-3 hari itu (atau 1 per sesi), tutup MT5 dan tunggu besok.'],
+            L: ['Kunci lot di 0.01', 'Jadikan 0.01 lot default di MT5 supaya tidak perlu mengetik lot tiap entry.'],
+            V: ['Tempel aturan buatanmu di dekat chart', 'Baca aturan itu sebelum menekan tombol entry.'],
+            Z: ['Bekukan analisa di zona terlarang', 'Tunggu S&R baru terbentuk utuh atau reset candle ekstrem terpenuhi.'],
+            C: ['Cek warna bodi H1 sebelum entry', 'Bodi beda warna? Pakai Opsi +1 Jam, jangan paksa entry.'],
+            M: ['Lewati target mepet', 'Bila jarak target kurang dari 150 pips, jangan entry.'] };
+        const fixes = []; const addFx = f => { if (f && !fixes.some(x => x[0] === f[0])) fixes.push(f); };
+        if (v === 'emosi') { addFx(['Aturan jika-maka, ditulis sebelum loss', 'Jika posisi rugi, tutup MT5 dan tunggu alarm jadwal berikutnya. Jangan buka chart.']); addFx(['Dua loss beruntun, selesai hari itu', 'Hentikan hari itu sebelum emosi sempat bekerja.']); }
+        if (v === 'analisa') addFx(['Catat level S&R tiap entry', 'Tinjau catatan itu di evaluasi 100 posisi. Ubah SOP hanya di titik evaluasi.']);
+        pats.forEach(p => addFx(p.k === 'R' && p.tone === 'emosi' ? ['Aturan jika-maka, ditulis sebelum loss', 'Jika posisi rugi, tutup MT5 dan tunggu alarm jadwal berikutnya. Jangan buka chart.'] : FIX[p.k]));
+        return { N, v, beh, nBeh, nA, vA, nN, vN, rA, rN, gap, ratio, enough, anaRate, nAna, clean, viol, sop, hint: N < 100, dots, from, streakB, cnt, types, pats: pats.slice(0, 4), evid, nViol: R.bad.length, goal, fixes: fixes.slice(0, 3), need, thr };
     }
     const sortedAll = trades => (trades || []).filter(t => t && t.date).slice().sort(byDateAsc);
     const num = v => (v === null || v === undefined || v === '') ? null : Number(v);
@@ -115,8 +197,8 @@ window.DNA = (function () {
             /* v5.15.0: jenis pelanggaran dibaca dari tiap kode (flag dna di katalog, bisa diubah lewat Kode & Alasan), bukan dari tulisan kodenya */
             const fl = (window.RVC ? window.RVC.flagsOf(t) : []).concat(window.ENC ? [window.ENC.flagOf(t)] : []);
             fl.forEach(k => { if (k && SEV[k]) F[k] = 1; });
-            let rv = '', rvs = [];
-            if (hasTime) { const rr = rivenAt(P, ts); if (rr) { F.R = 1; rv = rr.k; rvs = rr.ks.concat(rr.off && rr.k === 'dobel' ? ['luar'] : []); } }
+            let rv = '', rvs = [], rg = null, rgp = null;
+            if (hasTime) { const rr = rivenAt(P, ts); if (rr) { F.R = 1; rv = rr.k; rvs = rr.ks.concat(rr.off && rr.k === 'dobel' ? ['luar'] : []); if (rr.k === 'jam' || rr.k === 'sesi') { rg = rr.gap; rgp = Number(rr.a && rr.a.pnl) || 0; } } }
             const vn = (window.RVC ? window.RVC.codesOf(t).filter(c => (window.RVC.get(c) || {}).dna === 'V').map(c => window.RVC.get(c).name) : []);
             if (t.zone === 'balik' || t.zone === 'jenuh') F.Z = 1;
             /* otomatis dari data posisi */
@@ -128,7 +210,7 @@ window.DNA = (function () {
             perDay[day] = (perDay[day] || 0) + 1;
             if (ses) perSes[sk] = (perSes[sk] || 0) + 1;
             if (perDay[day] > 3 || (ses && perSes[sk] > 1)) F.O = 1;
-            rows.push({ t, i, F, ses, day, sk, rv, rvs, vn, bad: Object.keys(F).length > 0 });
+            rows.push({ t, i, F, ses, day, sk, rv, rvs, rg, rgp, vn, bad: Object.keys(F).length > 0 });
         });
         const count = {}; rows.forEach(r => Object.keys(r.F).forEach(k => { count[k] = (count[k] || 0) + 1; }));
         const dim = {};
