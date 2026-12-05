@@ -68,6 +68,41 @@ window.DNA = (function () {
         best.ks = ks.sort((a, b) => RANK[b] - RANK[a]); best.off = off;
         return best;
     }
+
+    /* v5.16.4: Operator. Apakah pelanggaran datang dari emosi (terpicu loss) atau dari SOP / analisa?
+       Perilaku = Riven, Overtrade, Exit manual, Lot tak baku, Aturan lain (termasuk entry di luar jadwal). Analisa = Zona terlarang, Warna bodi, Target mepet.
+       "Setelah loss" = posisi yang dibuka dalam 24 jam setelah posisi tepat sebelumnya ditutup rugi (BE tidak dihitung rugi). Selain itu = normal.
+       Vonis: selisih >= 20 poin (setelah loss vs normal) = emosi; kebersihan perilaku < 75 = belum jadi kebiasaan; zona/warna/target salah >= 25% atau posisi bersih (>= 10) menang < 45% = analisa;
+       selain itu hampir operator (75-84) atau operator sejati (>= 85). Di bawah 100 posisi = indikasi. */
+    const BEH = ['R', 'O', 'X', 'L', 'V'], ANA = ['Z', 'C', 'M'];
+    function operator(R) {
+        if (!R || !R.rows || !R.rows.length) return null;
+        const rows = R.rows, N = rows.length, pct = (a, b) => b ? a / b * 100 : 0;
+        let nA = 0, vA = 0, nN = 0, vN = 0, nBeh = 0, nAna = 0;
+        const grp = { c: { n: 0, w: 0, s: 0 }, v: { n: 0, w: 0, s: 0 } };
+        rows.forEach((r, i) => {
+            const b = BEH.some(k => r.F[k]); if (b) nBeh++; if (ANA.some(k => r.F[k])) nAna++;
+            let after = false; const prev = i ? rows[i - 1].t : null;
+            if (prev && isLoss(prev)) { const ref = hasT(prev.closeDate) ? tsOf(prev.closeDate) : tsOf(prev.date), cur = tsOf(r.t.date); after = isFinite(ref) && isFinite(cur) && cur >= ref && cur - ref <= 24 * HOUR; }
+            if (after) { nA++; if (b) vA++; } else { nN++; if (b) vN++; }
+            const g = r.bad ? grp.v : grp.c, pnl = Number(r.t.pnl) || 0; g.n++; if (pnl > 0) g.w++; g.s += pnl;
+        });
+        const rA = pct(vA, nA), rN = pct(vN, nN), gap = rA - rN, beh = pct(N - nBeh, N), anaRate = pct(nAna, N);
+        const fin = g => ({ n: g.n, win: pct(g.w, g.n), avg: g.n ? g.s / g.n : 0 });
+        const clean = fin(grp.c), viol = fin(grp.v), enough = nA >= 5 && nN >= 5;
+        let v;
+        if (N < 10) v = 'data';
+        else if (enough && gap >= 20 && vA >= 2) v = 'emosi';
+        else if (beh < 75) v = 'kebiasaan';
+        else if (anaRate >= 25 || (clean.n >= 10 && clean.win < 45)) v = 'analisa';
+        else v = beh >= 85 ? 'operator' : 'hampir';
+        const ratio = rN > 0 ? rA / rN : 0;
+        const sop = clean.n < 10 ? 'Posisi bersih baru ' + clean.n + '. Belum cukup untuk menilai SOP.'
+            : clean.win >= 55 && clean.avg > 0 && clean.win > viol.win ? 'SOP bekerja saat dipatuhi. Yang perlu dibenahi adalah disiplin, bukan aturannya.'
+            : clean.win < 45 || clean.avg <= 0 ? 'Posisi yang mengikuti SOP pun belum menguntungkan. Ini sinyal meninjau SOP di evaluasi 100 posisi, bukan menambah aturan baru.'
+            : 'Hasil posisi bersih dan yang melanggar belum jauh berbeda. Tambah data sebelum menyimpulkan.';
+        return { N, v, beh, nBeh, nA, vA, nN, vN, rA, rN, gap, ratio, enough, anaRate, nAna, clean, viol, sop, hint: N < 100 };
+    }
     const sortedAll = trades => (trades || []).filter(t => t && t.date).slice().sort(byDateAsc);
     const num = v => (v === null || v === undefined || v === '') ? null : Number(v);
     const maxSev = (F, ks) => Math.max(0, ...ks.filter(k => F[k]).map(k => SEV[k]));
@@ -122,5 +157,5 @@ window.DNA = (function () {
             luckyN: rows.filter(r => r.F.Z && (Number(r.t.pnl) || 0) > 0).length
         };
     }
-    return { calc, NAME, GRADE, WEIGHT, SEV, RIV, rivenAt, onSlot, sortedAll };
+    return { calc, operator, NAME, GRADE, WEIGHT, SEV, RIV, rivenAt, onSlot, sortedAll };
 })();

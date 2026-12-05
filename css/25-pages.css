@@ -706,3 +706,16 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 /* v5.15.8: tanpa garis scrollbar di sisi kanan, di semua halaman dan panel */
 html,body,*{scrollbar-width:none;-ms-overflow-style:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;background:transparent}
+
+/* v5.16.4: halaman Operator di Rapor DNA */
+.op-v{padding:6px 0 18px}.op-vh{display:flex;align-items:center;justify-content:space-between;gap:10px}.op-vh strong{font-size:22px;font-weight:700}
+.op-pill{font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px;background:var(--c3);color:var(--c122);white-space:nowrap}
+.op-v p{margin:10px 0 0;font-size:14.5px;line-height:1.55}
+.op-blk{border-top:1px solid var(--c4);padding:18px 0}.op-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}.op-hd strong{font-size:17px;font-weight:700}.op-hd span{font-size:13px;font-weight:700}
+.op-bar{height:9px;border-radius:5px;background:var(--c4);margin-top:12px;overflow:hidden}.op-bar i{display:block;height:100%;border-radius:5px;background:var(--c118)}
+.op-sm{display:block;margin-top:10px;font-size:12.5px;line-height:1.5;color:var(--c122)}
+.op-cmp{margin-top:14px;display:grid;gap:14px}.op-cmp>div>div:first-child{display:flex;justify-content:space-between;font-size:14px}.op-cmp b{font-weight:600}.op-cmp em{font-style:normal;color:var(--c122);font-size:13px}
+.op-cmp .op-bar{margin-top:7px}.op-cmp .l .op-bar i{background:var(--c173)}
+.op-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.op-two small{display:block;font-size:12px;color:var(--c122)}.op-two b{display:block;font-size:26px;margin:4px 0 2px;font-weight:700}.op-two .g b{color:var(--c118)}.op-two .r b{color:var(--c173)}.op-two span{font-size:12px;color:var(--c122)}
+.op-blk p{margin:10px 0 0;font-size:14px;line-height:1.55}
+.op-vd{margin-top:8px}.op-vd>div{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--c4);opacity:.65}.op-vd>div:first-child{border-top:0}.op-vd>div.on{opacity:1}.op-vd i{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}.op-vd b{display:block;font-size:14.5px}.op-vd span{display:block;font-size:12.5px;color:var(--c122);margin-top:2px;line-height:1.45}
