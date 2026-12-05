@@ -1,4 +1,4 @@
-/* Kunci PIN (v5.16.1): layar kunci, buat/ubah PIN, halaman pengaturan. Kelas sendiri (pin-*) agar tidak ikut efek permukaan kartu. */
+/* Kunci aplikasi (v5.16.2): layar kunci, buat/ubah PIN atau pola, sidik jari/wajah, halaman pengaturan. Kelas sendiri (pin-*) agar tidak ikut efek permukaan kartu. */
 .pin-lock,.pin-layer{position:fixed;inset:0;z-index:100400;background:var(--c1);color:var(--c0);font-family:var(--font);overflow-y:auto;overscroll-behavior:contain}
 .pin-layer{z-index:100300}
 .pin-lock *,.pin-layer *{box-sizing:border-box}
@@ -51,3 +51,31 @@ button.pin-row{cursor:pointer}.pin-row+.pin-row{border-top:1px solid var(--c4)}
 .pin-sw:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
 .pin-sw.on{background:var(--c118)}.pin-sw.on:after{left:21px}.pin-sw:disabled{opacity:.45;cursor:default}
 @media (prefers-reduced-motion:reduce){.pin-dots.err{animation:none}.pin-sw,.pin-sw:after{transition:none}}
+/* v5.16.2: pola, sidik jari / wajah, pilih kunci utama */
+.pin-pad button.bio{color:var(--c118)}
+.pin-pg{position:relative;width:260px;height:260px;margin:18px 0 0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.pin-pg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.pin-pg i{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;display:grid;place-items:center;pointer-events:none;transition:background .12s}
+.pin-pg i:after{content:"";width:14px;height:14px;border-radius:50%;background:var(--c122);opacity:.7}
+.pin-pg i.on{background:rgba(var(--r2),.14)}.pin-pg i.on:after{width:16px;height:16px;background:var(--c0);opacity:1}
+.pin-pg.err i.on{background:rgba(255,80,80,.14)}.pin-pg.err i.on:after{background:var(--c173)}
+.pin-pl{stroke:var(--c0);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.85}.pin-pg.err .pin-pl{stroke:var(--c173)}
+.pin-pg.off{opacity:.35;pointer-events:none}
+.pin-pg.err{animation:pinShake .38s}
+.pin-msg.pat{margin-top:20px}
+.pin-bio{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:48px;padding:12px 18px;border-radius:999px;background:var(--c3);border:1px solid var(--c4);color:var(--c0);font:600 14px var(--font);cursor:pointer}
+.pin-bio svg{color:var(--c118)}.pin-bio:active{background:var(--c4)}
+.pin-val{font-size:13px;color:var(--c122);white-space:nowrap}
+.pin-row .pin-val+svg{margin-left:-6px}
+.pin-warn{color:var(--c173)}
+.pin-pick{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.pin-pick .pin-top{grid-template-columns:48px 1fr 48px}
+.pin-tt{text-align:center;font-size:17px;font-weight:700}
+.pin-pick .pin-rg{width:100%;margin-top:20px}
+.pin-pick .pin-note{align-self:flex-start}
+.pin-opt{display:flex;align-items:center;gap:12px;width:100%;padding:16px 14px;min-height:72px;background:none;border:0;color:var(--c0);font:inherit;text-align:left;cursor:pointer}
+.pin-opt+.pin-opt{border-top:1px solid var(--c4)}
+.pin-rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--c122);flex:none}
+.pin-opt.on .pin-rd{border-color:var(--c118);box-shadow:inset 0 0 0 4px var(--c2),inset 0 0 0 20px var(--c118)}
+.pin-wide{width:100%;min-height:48px}
+@media (max-height:700px){.pin-pg{width:210px;height:210px;margin-top:8px}.pin-msg.pat{margin-top:12px}}

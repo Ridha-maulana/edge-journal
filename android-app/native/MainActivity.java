@@ -29,6 +29,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(EjThemePlugin.class);
         registerPlugin(EjAlarmPlugin.class);
+        registerPlugin(EjBiometricPlugin.class);
         int bg = 0;
         boolean has = false;
         try {

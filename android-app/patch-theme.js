@@ -51,7 +51,7 @@ try {
   const M = 'android/app/src/main/AndroidManifest.xml';
   if (fs.existsSync(M)) {
     let m = fs.readFileSync(M, 'utf8');
-    for (const perm of ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'USE_FULL_SCREEN_INTENT', 'WAKE_LOCK', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK']) {
+    for (const perm of ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'USE_FULL_SCREEN_INTENT', 'WAKE_LOCK', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'USE_BIOMETRIC']) {
       if (!m.includes('android.permission.' + perm + '"')) m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.' + perm + '" />\n</manifest>');
     }
     if (!m.includes('EjAlarmService')) {
@@ -70,7 +70,7 @@ try {
   }
   const javaDir = path.join('android', 'app', 'src', 'main', 'java', 'com', 'ridha', 'edgejournal');
   if (fs.existsSync(javaDir)) {
-    for (const f of ['EjAlarmCore.java', 'EjAlarmService.java', 'EjAlarmReceiver.java', 'EjAlarmPlugin.java', 'EjBootReceiver.java', 'MainActivity.java']) fs.copyFileSync(path.join('native', f), path.join(javaDir, f));
+    for (const f of ['EjAlarmCore.java', 'EjAlarmService.java', 'EjAlarmReceiver.java', 'EjAlarmPlugin.java', 'EjBootReceiver.java', 'EjBiometricPlugin.java', 'MainActivity.java']) fs.copyFileSync(path.join('native', f), path.join(javaDir, f));
     console.log('patch-theme: kode alarm native terpasang');
   } else console.log('patch-theme: folder java belum ada, kode alarm native dilewati');
   const TONES = {
@@ -105,3 +105,16 @@ try {
     console.log('patch-theme: nada alarm dibuat: ' + Object.keys(TONES).join(', '));
   }
 } catch (e) { console.log('patch-theme: alarm dilewati: ' + e.message); }
+
+/* Kunci aplikasi (v5.16.2 / APK 1.8.0): pustaka AndroidX Biometric untuk plugin EjBiometric (sidik jari / wajah). Aman dijalankan berulang kali. */
+try {
+  const g = 'android/app/build.gradle';
+  if (fs.existsSync(g)) {
+    let b = fs.readFileSync(g, 'utf8');
+    if (!b.includes('androidx.biometric')) {
+      b = b.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.biometric:biometric:1.1.0"');
+      fs.writeFileSync(g, b);
+    }
+    console.log('patch-theme: pustaka biometrik ' + (b.includes('androidx.biometric') ? 'terpasang' : 'GAGAL dipasang'));
+  }
+} catch (e) { console.log('patch-theme: biometrik dilewati: ' + e.message); }
