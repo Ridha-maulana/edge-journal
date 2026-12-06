@@ -1,10 +1,14 @@
-/* Analisa sebelum entry (v5.16.9). Setelah alarm sesi berbunyi (jam 09, 10, 17, 18, 21, 22 menit :14 sampai :59), analisa wajib dicentang sebelum posisi ditambah.
+/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10). Setelah alarm sesi berbunyi (jam 09, 10, 17, 18, 21, 22 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
+   Alur: 4 pertanyaan berurutan (S&R dikonfirmasi M30, sedang tren, area Fibonacci, candle searah tren). Jawaban "Tidak" tetap lanjut sampai akhir.
    Aturan:
-   - Hasil analisa (kode ENTRY-FT/RET/LANJ-H1/H2) tersimpan sampai satu posisi ditambah (manual atau upload screenshot MT5) atau ada analisa baru. Hangus saat sesi baru dimulai.
+   - Hasil analisa tersimpan sampai satu posisi ditambah (manual atau upload screenshot MT5) atau ada analisa baru. Hangus saat sesi baru dimulai.
+     ok = semua Ya dan area Follow Trend / Retest / Lanjutan: kode ENTRY-FT/RET/LANJ-H1/H2. Area Pembalikan / Zona Jenuh = terlarang (kode terlarang terisi, tercatat pelanggaran Zona).
+     Ada jawaban Tidak = tanpa kode, posisi tetap bisa ditambah dengan peringatan dan tercatat Tidak sesuai analisa.
    - Posisi baru dicap trade.an: objek { i, t, z, h, ok } bila ada analisa, 0 bila tanpa analisa. Rapor DNA membaca cap ini (flag A tanpa analisa, S tidak sesuai analisa).
      Cap hanya dipasang untuk posisi yang dibuka dalam 3 jam terakhir (bukan isi ulang data lama).
    - Setelah posisi disimpan: "Sesi diambil di alarm ini?" Ya = sisa alarm susulan sesi itu (opsi +1 jam) dilewati hari ini.
    - Alarm sesi baru: "Posisi sesi sebelumnya masih running?" Ya = analisa dibatalkan (bukan pelanggaran), ditanya lagi di alarm +1 jam.
+   - Berlaku untuk semua akun atau akun terpilih. Mode uji: slot alarm dipalsukan supaya alur bisa dicoba kapan saja (tidak dihitung pelanggaran, tidak mematikan alarm).
    Pengaturan dan status disimpan di HP ini (localStorage). */
 "use strict";
 window.ANA = (function () {
@@ -13,32 +17,52 @@ window.ANA = (function () {
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
     const pad = n => String(n).padStart(2, '0');
     const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    /* zona: urutan tampil di pertanyaan 3. ZK = zona yang boleh entry */
     const ZK = ['follow', 'retest', 'lanjut'];
-    const ZN = { follow: ['Follow Trend', '0 – 100%'], retest: ['Retest', '100 – 38.2%'], lanjut: ['Lanjutan', '100 – 161.8%'] };
+    const ZALL = ['balik', 'follow', 'retest', 'lanjut', 'jenuh'];
+    const ZN = { balik: ['Pembalikan', '< 0%'], follow: ['Follow Trend', '0 – 100%'], retest: ['Retest / Koreksi', '100 – 38.2%'], lanjut: ['Lanjutan Follow Trend', '100 – 161.8%'], jenuh: ['Zona Jenuh', '> 161.8%'] };
+    const ZSUB = { balik: 'Fibonacci 0 ke bawah', follow: 'Fibonacci 0 ke 100%', retest: 'Fibonacci 100 ke 38.2%', lanjut: 'Fibonacci 100 ke 161.8%', jenuh: 'Fibonacci di atas 161.8%' };
+    const isForb = z => z === 'balik' || z === 'jenuh';
     const SS = [['asia', 'Asia', 9 * 60 + 14], ['london', 'London', 17 * 60 + 14], ['ny', 'New York', 21 * 60 + 14]];
     const PREV = { asia: 'New York', london: 'Asia', ny: 'London' };
     const SH = [9, 10, 17, 18, 21, 22], SID = ['asia', 'asia', 'london', 'london', 'ny', 'ny'];
-    const SNR = ['Area S&R sudah ditentukan', 'Candle area S&R sudah dipastikan di M30'], TRN = ['Tren sekarang benar-benar tren', 'Bukan sideways atau baru berbalik'], CLR = ['Warna candle H1 satu warna dengan tren', 'Bodi H1 searah tren, bukan wick'];
-    const DEF = {
-        follow: [SNR, TRN, CLR, ['Angka Fibonacci sudah benar', 'Harga di area 0.0% ke 100%']],
-        retest: [SNR, TRN, ['Koreksi sudah selesai', 'Harga di area 100% ke 38.2%'], CLR],
-        lanjut: [SNR, TRN, ['Ada 1 candle ekstrem dan 1 break level 100%', 'Harga di area 100% ke 161.8%'], CLR]
+    const TS = ['asia|1', 'asia|2', 'london|1', 'london|2', 'ny|1', 'ny|2'];
+    /* pertanyaan: urutan tetap, teks boleh diubah di Tools */
+    const QK = ['sr', 'tr', 'zone', 'cd'];
+    const QL = { sr: 'S&R dikonfirmasi M30', tr: 'Sedang tren', zone: 'Area posisi', cd: 'Candle searah tren' };
+    const QD = {
+        sr: { t: 'Apakah kamu sudah menentukan area Support dan Resistance, dan sudah dikonfirmasi di timeframe M30?', s: 'Candle area S&R dipastikan di M30, bukan hanya di H1.' },
+        tr: { t: 'Apakah sekarang sedang tren?', s: 'Bukan sideways dan bukan baru berbalik.' },
+        zone: { t: 'Di mana area posisi harga sekarang?', s: '' },
+        cd: { t: 'Apakah warna candle searah dengan tren?', s: 'Bodi H1 searah tren, bukan wick.' }
     };
     const subs = []; let ui = null;
-    const cfg0 = () => Object.assign({ on: true, askTaken: true, muteH2: true, askPrev: true, items: null }, rd(KC, {}));
+    const cfg0 = () => Object.assign({ on: true, askTaken: true, muteH2: true, askPrev: true, qs: null, scope: 'all', accs: [], test: false, ts: 'asia|1' }, rd(KC, {}));
     let CFG = cfg0();
     let S = Object.assign({ cur: null, dec: {}, dr: null }, rd(KS, {}));
     function prune() { const lim = ymd(new Date(Date.now() - 4 * 86400000)); Object.keys(S.dec).forEach(k => { const d = k.split('|')[1]; if (d && d < lim) delete S.dec[k]; }); }
     prune();
+    const K = (t, sk, h) => (CFG.test ? '~' : '') + t + '|' + sk + (h ? '|' + h : '');
     function notify() { subs.slice().forEach(f => { try { f(); } catch (e) { } }); try { window.dispatchEvent(new Event('ej-ana-change')); } catch (e) { } }
     function save() { wr(KS, S); notify(); }
-    function setCfg(p) { CFG = Object.assign({}, CFG, p); wr(KC, CFG); notify(); }
+    function clearTest() { if (S.cur && S.cur.test) S.cur = null; S.dr = null; Object.keys(S.dec).forEach(k => { if (k[0] === '~') delete S.dec[k]; }); }
+    function setCfg(p) {
+        const was = CFG.test, ts = CFG.ts; CFG = Object.assign({}, CFG, p); wr(KC, CFG);
+        if (was !== CFG.test || (CFG.test && ts !== CFG.ts)) { clearTest(); ui = null; wr(KS, S); }
+        notify();
+    }
 
-    /* ===== Syarat per setup ===== */
-    const items = z => ((CFG.items && Array.isArray(CFG.items[z]) && CFG.items[z].length) ? CFG.items[z] : DEF[z].map(x => ({ t: x[0], s: x[1] }))).map(x => Array.isArray(x) ? { t: x[0], s: x[1] } : x);
-    function setItems(z, list) { const all = Object.assign({}, CFG.items || {}); all[z] = list.filter(x => x && String(x.t || '').trim()).map(x => ({ t: String(x.t).trim().slice(0, 90), s: String(x.s || '').trim().slice(0, 120) })).slice(0, 10); if (!all[z].length) delete all[z]; setCfg({ items: all }); resetDraft(); }
-    function resetItems(z) { const all = Object.assign({}, CFG.items || {}); delete all[z]; setCfg({ items: all }); resetDraft(); }
-    const isDefault = z => !(CFG.items && CFG.items[z]);
+    /* ===== Teks pertanyaan ===== */
+    const qs = k => { const o = CFG.qs && CFG.qs[k]; return { t: (o && String(o.t || '').trim()) || QD[k].t, s: o && o.t ? String(o.s || '') : QD[k].s }; };
+    function setQ(k, v) { const all = Object.assign({}, CFG.qs || {}); all[k] = { t: String(v.t || '').trim().slice(0, 140), s: String(v.s || '').trim().slice(0, 140) }; if (!all[k].t) delete all[k]; setCfg({ qs: all }); }
+    function resetQs() { setCfg({ qs: null }); }
+    const qsDefault = () => !CFG.qs || !Object.keys(CFG.qs).length;
+
+    /* ===== Akun ===== */
+    function store() { try { return JSON.parse(localStorage.getItem('edge-journal-v3') || '{}'); } catch (e) { return {}; } }
+    function accounts() { const s = store(); return (s.accounts || []).map(a => ({ id: a.id, name: a.name || 'Akun', n: (a.trades || []).length })); }
+    function activeId() { const s = store(); return s.activeAccountId || ((s.accounts || [])[0] || {}).id || ''; }
+    const applies = () => CFG.test || CFG.scope !== 'sel' || (CFG.accs || []).indexOf(activeId()) >= 0;
 
     /* ===== Waktu: sesi dan slot alarm ===== */
     function sessOf(ts) {
@@ -48,13 +72,14 @@ window.ANA = (function () {
         const p = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 21, 14);
         return { id: 'ny', name: 'New York', sk: ymd(p) + '|ny', start: p.getTime() };
     }
-    function slotAt(ts) {
-        const d = new Date(ts), i = SH.indexOf(d.getHours()); if (i < 0 || d.getMinutes() < 14) return null;
-        const id = SID[i], sn = SS.find(x => x[0] === id)[1];
-        return { id, name: sn, sk: ymd(d) + '|' + id, h: i % 2 ? 2 : 1, hour: d.getHours(), time: pad(d.getHours()) + ':14' };
-    }
     const slotTime = (sid, h) => { const i = SID.indexOf(sid); return i < 0 ? '' : pad(SH[i + (h === 2 ? 1 : 0)]) + ':14'; };
     const sessName = id => (SS.find(x => x[0] === id) || [])[1] || '';
+    function slotAt(ts) {
+        if (CFG.test) { const p = String(CFG.ts || 'asia|1').split('|'), id = p[0], h = +p[1] === 2 ? 2 : 1, i = SID.indexOf(id); if (i < 0) return null; return { id, name: sessName(id), sk: sessOf(ts).sk, h, hour: SH[i + (h === 2 ? 1 : 0)], time: slotTime(id, h), test: 1 }; }
+        const d = new Date(ts), i = SH.indexOf(d.getHours()); if (i < 0 || d.getMinutes() < 14) return null;
+        const id = SID[i];
+        return { id, name: sessName(id), sk: ymd(d) + '|' + id, h: i % 2 ? 2 : 1, hour: d.getHours(), time: pad(d.getHours()) + ':14' };
+    }
 
     /* ===== Kode hasil analisa ===== */
     function codeFor(z, h) {
@@ -64,68 +89,92 @@ window.ANA = (function () {
     const zoneOfCode = c => (window.ENC && window.ENC.zoneOf) ? window.ENC.zoneOf(c) : '';
 
     /* ===== Status ===== */
-    function cur(now) { const c = S.cur; if (!c || c.used) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
+    function cur(now) { const c = S.cur; if (!c || c.used || !!c.test !== !!CFG.test) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
     function banner(now) {
-        if (!CFG.on) return null;
+        if (!CFG.on || !applies()) return null;
         const ss = sessOf(now), sl = slotAt(now);
-        if (S.dec['T|' + ss.sk]) return null;
+        if (S.dec[K('T', ss.sk)]) return null;
         const c = cur(now);
-        if (c && c.ok) return { k: 'ready', code: c.code, cur: c };
-        if (sl && S.dec['R|' + sl.sk + '|' + sl.h]) return null;
-        if (sl && c && !c.ok && c.h === sl.h) return { k: 'bad', slot: sl };
+        if (c) return c.ok ? { k: 'ready', code: c.code, cur: c } : { k: 'bad', cur: c };
+        if (sl && S.dec[K('R', sl.sk, sl.h)]) return null;
         if (sl) return { k: 'pending', slot: sl };
         return null;
     }
     function openPositions() {
-        try { const s = JSON.parse(localStorage.getItem('edge-journal-v3') || '{}'); const a = (s.accounts || []).find(x => x.id === s.activeAccountId) || (s.accounts || [])[0]; return ((a && a.trades) || []).filter(t => t.status === 'open').sort((x, y) => String(y.date).localeCompare(String(x.date))); } catch (e) { return []; }
+        try { const s = store(); const a = (s.accounts || []).find(x => x.id === s.activeAccountId) || (s.accounts || [])[0]; return ((a && a.trades) || []).filter(t => t.status === 'open').sort((x, y) => String(y.date).localeCompare(String(x.date))); } catch (e) { return []; }
     }
 
     /* ===== Alur sheet ===== */
     const getUi = () => ui;
     function setUi(v) { ui = v; notify(); }
     function close() { if (ui && ui.v === 'taken') { ui = null; notify(); return; } setUi(null); }
-    function needPrev(sl) { return CFG.askPrev && !S.dec['P|' + sl.sk + '|' + sl.h] && (sl.h === 1 || !!S.dec['R|' + sl.sk + '|1']); }
+    function needPrev(sl) { return CFG.askPrev && !S.dec[K('P', sl.sk, sl.h)] && (sl.h === 1 || !!S.dec[K('R', sl.sk, 1)]); }
     function start() {
         const now = Date.now(), sl = slotAt(now); if (!sl) return;
         if (needPrev(sl)) { setUi({ v: 'prev', sl, open: openPositions() }); return; }
         openAna(sl);
     }
-    function openAna(sl) { if (!S.dr) S.dr = { zone: 'follow', ck: items('follow').map(() => false) }; save(); setUi({ v: 'ana', sl }); }
+    const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null });
+    function openAna(sl) { if (!S.dr) S.dr = blankDr(); save(); setUi({ v: 'ana', sl }); }
     function resetDraft() { S.dr = null; save(); }
     function answerPrev(running) {
         const sl = ui && ui.sl; if (!sl) return;
-        if (running) { S.dec['R|' + sl.sk + '|' + sl.h] = 1; save(); setUi({ v: 'run', sl }); }
-        else { S.dec['P|' + sl.sk + '|' + sl.h] = 1; delete S.dec['R|' + sl.sk + '|' + sl.h]; openAna(sl); }
+        if (running) { S.dec[K('R', sl.sk, sl.h)] = 1; save(); setUi({ v: 'run', sl }); }
+        else { S.dec[K('P', sl.sk, sl.h)] = 1; delete S.dec[K('R', sl.sk, sl.h)]; openAna(sl); }
     }
-    function setZone(z) { S.dr = { zone: z, ck: items(z).map(() => false) }; save(); }
-    function toggle(i) { if (!S.dr) return; S.dr = Object.assign({}, S.dr, { ck: S.dr.ck.map((v, n) => n === i ? !v : v) }); save(); }
-    function finish(force) {
+    /* jawaban: sr / tr / cd = true atau false, zone = id zona. Setelah pertanyaan ke-4 dijawab, hasil langsung dibuat */
+    const step = () => { const d = S.dr || blankDr(); const i = QK.findIndex(k => d[k] == null); return i < 0 ? QK.length : i; };
+    function answer(k, v) {
+        if (!S.dr) S.dr = blankDr();
+        S.dr = Object.assign({}, S.dr, { [k]: v });
+        if (step() >= QK.length) { finish(); return; }
+        save();
+    }
+    function back() {
+        if (!S.dr) return; const i = step(); if (i <= 0) return;
+        S.dr = Object.assign({}, S.dr, { [QK[i - 1]]: null }); save();
+    }
+    function finish() {
         const now = Date.now(), d = S.dr, sl = ui && ui.sl; if (!d || !sl) return;
-        const n = d.ck.filter(Boolean).length, ok = !force && n === d.ck.length;
-        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, n, tot: d.ck.length, code: ok ? codeFor(d.zone, sl.h) : '', used: false };
-        S.cur = c; S.dr = null; delete S.dec['R|' + sl.sk + '|' + sl.h]; save(); setUi({ v: 'result', sl, c });
+        const forb = isForb(d.zone), no = [];
+        if (d.sr === false) no.push(QL.sr); if (d.tr === false) no.push(QL.tr); if (forb) no.push('Area ' + ZN[d.zone][0]); if (d.cd === false) no.push(QL.cd);
+        const ok = no.length === 0;
+        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
+        if (CFG.test) c.test = 1;
+        S.cur = c; S.dr = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
     }
 
     /* ===== Posisi baru ===== */
     const tsOf2 = s => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN; };
     function recent(ots, now) { return isFinite(ots) && ots >= now - 3 * HR && ots <= now + 15 * MIN; }
     function matchCur(ots, now) { const c = cur(now); return c && sessOf(ots).sk === c.sk && c.t <= ots + MIN ? c : null; }
-    /* kode yang diisi otomatis ke form posisi baru (kosong bila tidak ada analisa yang lolos) */
+    /* kode yang diisi otomatis ke form posisi baru (kosong bila tidak ada analisa yang cocok atau jawabannya Tidak) */
     function prefillEn(dateStr) {
-        if (!CFG.on) return ''; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now;
-        if (!recent(ots, now)) return ''; const c = matchCur(ots, now); return c && c.ok ? c.code : '';
+        if (!CFG.on || !applies()) return ''; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now;
+        if (!recent(ots, now)) return ''; const c = matchCur(ots, now); return c ? c.code : '';
+    }
+    /* peringatan di form posisi bila hasil analisa tidak memenuhi aturan */
+    function warn(dateStr) {
+        if (!CFG.on || !applies()) return null; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now;
+        if (!recent(ots, now)) return null; const c = matchCur(ots, now);
+        return c && !c.ok ? { forb: !!c.forb, zone: c.zone, no: c.no || [], t: c.t, test: !!c.test } : null;
     }
     /* cap analisa untuk posisi baru: objek, 0 (tanpa analisa), atau undefined (tidak dinilai) */
     function tag(d) {
-        if (!CFG.on || !d) return undefined; const now = Date.now(), ots = tsOf2(d.date);
+        if (!CFG.on || !d || CFG.test || !applies()) return undefined; const now = Date.now(), ots = tsOf2(d.date);
         if (!recent(ots, now)) return undefined;
         const c = matchCur(ots, now);
-        return c ? { i: c.id, t: c.t, z: c.zone, h: c.h, ok: c.ok } : 0;
+        return c ? { i: c.id, t: c.t, z: c.zone, h: c.h, ok: c.ok || !!c.forb } : 0;
     }
     /* dipanggil setelah posisi baru tersimpan */
     function saved(d) {
-        if (!d || d.an === undefined) return;
+        if (!d || !CFG.on || !applies()) return;
         const now = Date.now();
+        if (CFG.test) {
+            if (!CFG.askTaken) return; const sl = slotAt(now); if (!sl) return;
+            setUi({ v: 'taken', test: 1, ss: Object.assign({}, sessOf(now), { name: sl.name }), sid: sl.id, h: sl.h, time: sl.time, code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' ') }); return;
+        }
+        if (d.an === undefined) return;
         if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = Object.assign({}, S.cur, { used: true }); }
         save();
         if (!CFG.askTaken) return;
@@ -134,7 +183,8 @@ window.ANA = (function () {
     }
     function answerTaken(yes) {
         const t = ui; if (!t || t.v !== 'taken') return;
-        if (yes) { S.dec['T|' + t.ss.sk] = 1; save(); if (CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now()); } catch (e) { } } }
+        if (t.test) { setUi(null); return; }
+        if (yes) { S.dec[K('T', t.ss.sk)] = 1; save(); if (CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now()); } catch (e) { } } }
         setUi(null);
     }
     function useAna() {
@@ -143,7 +193,7 @@ window.ANA = (function () {
         return { cfg: CFG, st: S };
     }
     return {
-        ZK, ZN, SS, PREV, DEF, cfg: () => CFG, setCfg, items, setItems, resetItems, isDefault, state: () => S, draft: () => S.dr, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        ui: getUi, close, start, answerPrev, setZone, toggle, finish, prefillEn, tag, saved, answerTaken, useAna, openAna, setUi
+        ZK, ZALL, ZN, ZSUB, isForb, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi
     };
 })();

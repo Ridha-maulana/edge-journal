@@ -809,3 +809,32 @@ body:has(.modal-backdrop) .an-bn,body:has(.pin-lock) .an-bn,body:has(.al-ring) .
 .an-edt button,.an-ask button{min-height:44px;border-radius:12px;border:1px solid var(--c4);background:none;color:var(--c0);font:700 13px inherit;font-family:inherit}.an-edt button.p,.an-ask button.p{background:var(--c0);color:var(--c1);border-color:transparent}.an-edt button:disabled{opacity:.4}
 .an-rs{display:block;margin:12px auto 0;min-height:44px;padding:0 12px;border:0;background:none;color:var(--c122);font:600 13px inherit;font-family:inherit;text-decoration:underline}
 .an-ask{margin-top:12px;padding:14px;border:1px solid var(--c4);border-radius:14px;background:var(--c3)}.an-ask p{margin:0 0 10px;font-size:13.5px}
+
+/* v5.16.10: Analisa tanya-jawab, pilihan akun, mode uji, peringatan di form */
+.an-tst{display:inline-block;margin:0 6px 0 0;padding:2px 7px;border-radius:999px;font:700 10px/1.4 inherit;font-style:normal;letter-spacing:.04em;background:#f0b429;color:#2a1c00;vertical-align:middle}
+.an-seg{display:flex;gap:6px;margin:14px 0 4px}.an-seg i{flex:1;height:4px;border-radius:2px;background:var(--c4)}.an-seg i.d{background:var(--c118)}.an-seg i.n{background:var(--c0)}
+.an-dn{display:flex;flex-direction:column;margin-top:10px;border:1px solid var(--c4);border-radius:14px;background:var(--c3)}
+.an-dn div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--c4);font-size:13px}.an-dn div:first-child{border-top:0}
+.an-c2{flex:none;width:22px;height:22px;border-radius:7px;background:var(--c118);color:#06130d;display:grid;place-items:center}
+.an-dn span:nth-child(2){flex:1;min-width:0;color:var(--c122)}.an-dn b{font-weight:700;color:var(--c0);text-align:right}
+.an-dn div.x .an-c2{background:var(--c173);color:#2a0a10}.an-dn div.x b{color:var(--c173)}
+.an-cap{margin:14px 0 0;font-size:12.5px;color:var(--c122)}
+.an-q2{margin:6px 0 0;font-size:18px;font-weight:700;line-height:1.35}
+.an-hn{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--c122)}
+.an-yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.an-yn button{min-height:56px;border-radius:14px;border:1px solid var(--c4);background:none;color:var(--c0);font:700 16px inherit;font-family:inherit}
+.an-yn button.y{border:1.5px solid var(--c118);background:rgba(34,181,115,.14);color:var(--c118)}
+.an-zl{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.an-zl button{display:flex;align-items:center;gap:12px;text-align:left;min-height:60px;padding:10px 14px;border-radius:14px;border:1px solid var(--c4);background:none;color:var(--c0);font-family:inherit}
+.an-zl button>span{flex:1;min-width:0}.an-zl b{display:block;font-size:14.5px}.an-zl small{display:block;font-size:12px;color:var(--c122);margin-top:2px}
+.an-zl em{flex:none;font:700 12.5px ui-monospace,Menlo,monospace;font-style:normal;color:var(--c122);white-space:nowrap}
+.an-zl button.r b,.an-zl button.r em{color:var(--c173)}
+.an-bk{display:block;margin:12px auto 0;min-height:44px;padding:0 12px;border:0;background:none;color:var(--c122);font:600 13px inherit;font-family:inherit;text-decoration:underline}
+.an-rd .an-cd{border-color:var(--c173)}
+.an-ac{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;min-height:60px;border:0;border-top:1px solid var(--c4);background:none;color:var(--c0);font-family:inherit}.an-ac:first-child{border-top:0}
+.an-r2{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--c122);display:grid;place-items:center}.an-k{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--c122);display:grid;place-items:center}
+.an-ac.on .an-r2,.an-ac.on .an-k{background:var(--c118);border-color:var(--c118);color:#06130d}
+.an-act b{display:block;font-size:14.5px}.an-act small{display:block;font-size:12px;color:var(--c122);margin-top:2px}
+.an-wn{margin:10px 0 4px;padding:14px;border-radius:14px;border:1px solid var(--c173);background:rgba(255,107,129,.10);color:var(--c0)}
+.an-wn b{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--c173)}.an-wn p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--c122)}
+.an-slot .an-tst{margin:0 0 0 6px}

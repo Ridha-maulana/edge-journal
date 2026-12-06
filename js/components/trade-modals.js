@@ -26,6 +26,8 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const dist = Number(form.entry) && Number(form.sl) ? Math.abs(Number(form.entry) - Number(form.sl)) : 0;
     const adjRisk = baseBal * (Number(adjPct) || 0) / 100;
     const adjLots = dist ? Math.max(0.01, Math.floor(adjRisk / (dist * contractSize(form.symbol)) * 100) / 100) : 0;
+    const anaW = !initial && window.ANA && window.ANA.warn ? window.ANA.warn(form.date) : null; /* v5.16.10: peringatan bila analisa tidak memenuhi aturan */
+    const anaWarn = anaW ? { forb: anaW.forb, no: anaW.no, zn: (window.ANA.ZN[anaW.zone] || [''])[0] + ' ' + ((window.ANA.ZN[anaW.zone] || [, ''])[1] || ''), hm: String(new Date(anaW.t).getHours()).padStart(2, '0') + ':' + String(new Date(anaW.t).getMinutes()).padStart(2, '0') } : null;
     const MAXSHOT = 3;
     async function addShots(files) { const urls = await Promise.all([...files].map(fileToDataUrl)); setForm(f => ({ ...f, screenshots: [...f.screenshots, ...urls.filter(Boolean)].slice(0, MAXSHOT) })); }
     function handlePaste(e) { const items = [...((e.clipboardData && e.clipboardData.items) || [])].filter(x => x.type.startsWith('image/')); if (items.length) { e.preventDefault(); addShots(items.map(x => x.getAsFile()).filter(Boolean)); } }
@@ -142,6 +144,8 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
                     h("p", { className: "eyebrow" }, initial ? 'Edit eksekusi' : step ? step : pf ? 'Eksekusi baru · dari screenshot' : 'Eksekusi baru · input manual'),
                     h("h2", null, initial ? 'Ubah eksekusi' : 'Tambah eksekusi')),
                 h("button", { className: "icon-btn", type: "button", "aria-label": "Tutup", onClick: onClose }, h(X, { size: 19 }))),
+            anaWarn && h("div", { className: "an-wn", role: "alert" }, h("b", null, h(Icon, { name: "AlertCircle", size: 18 }), anaWarn.forb ? "Analisa: area terlarang" : "Analisa belum memenuhi aturan"),
+                h("p", null, anaWarn.forb ? "Analisa " + anaWarn.hm + " menunjukkan harga di " + anaWarn.zn + ". Menurut SOP jangan entry. Kalau disimpan, posisi ini tercatat pelanggaran." : "Analisa " + anaWarn.hm + ": " + anaWarn.no.join(", ") + " tidak terpenuhi. Kalau disimpan, posisi ini tercatat Tidak sesuai analisa.")),
             formEl));
 }
 function AddTradeModal(props) { return React.createElement(AddTradeForm, props); }
