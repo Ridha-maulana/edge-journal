@@ -98,6 +98,9 @@ function App() {
     function openCalcTrade(d) { setEditingTrade(null); setClosingTrade(null); setPrefill({ calc: true, ...d }); setShowAdd(true); }
     function openAdd() { setEditingTrade(null); setClosingTrade(null); setPrefill(null); setShowAdd(true); }
     useEffect(() => { const f = () => openAdd(); window.addEventListener('ej-open-add', f); return () => window.removeEventListener('ej-open-add', f); }, []); /* v5.16.9: tombol Tambah di banner analisa */
+    /* v5.16.11: tombol Upload file di hasil analisa -> langsung buka pemilih screenshot MT5 (sama dengan menu tambah di My Journal) */
+    const scanRef = useRef(null); scanRef.current = scanScreenshot;
+    useEffect(() => { const f = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.style.display = 'none'; i.onchange = () => { const fl = i.files ? [...i.files] : []; i.remove(); if (fl.length) scanRef.current(fl); }; document.body.appendChild(i); i.click(); }; window.addEventListener('ej-open-upload', f); return () => window.removeEventListener('ej-open-upload', f); }, []);
     async function scanScreenshot(files) { files = [].concat(files || []).filter(Boolean); if (!files.length) return; setScan({ p: 0, t: 'Menyiapkan\u2026' }); try {
         const texts = await ocrImageFiles(files, (p, t) => setScan({ p, t }));
         // gabungkan semua gambar; posisi dengan tiket sama (screenshot tumpang tindih) hanya dihitung sekali

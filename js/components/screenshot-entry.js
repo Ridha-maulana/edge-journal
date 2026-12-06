@@ -1,6 +1,8 @@
 /* Menu tombol + (Manual / Screenshot) dan layar tunggu saat screenshot dibaca */
 "use strict";
 function AddMenu({ onManual, onScreenshot, onClose }) {
+    if (window.ANA && window.ANA.useAna) window.ANA.useAna();
+    const pu = window.ANA && window.ANA.pending ? window.ANA.pending() : null; /* v5.16.11: analisa menunggu upload */
     return React.createElement(React.Fragment, null,
         React.createElement("div", { className: "add-menu-backdrop", onClick: onClose }),
         React.createElement("div", { className: "add-menu", role: "menu" },
@@ -9,7 +11,7 @@ function AddMenu({ onManual, onScreenshot, onClose }) {
                 React.createElement("span", null, "Manual Eksekusi Entry")),
             React.createElement("button", { type: "button", className: "add-menu-item", role: "menuitem", onClick: onScreenshot },
                 React.createElement("span", { className: "add-menu-ico" }, React.createElement(Camera, { size: 17 })),
-                React.createElement("span", null, "Screenshot Eksekusi Entry ", React.createElement("em", { className: "beta-tag" }, "Pro"), React.createElement("small", { className: "add-menu-sub" }, "Riwayat MT5 atau chart posisi open")))));
+                React.createElement("span", null, "Screenshot Eksekusi Entry ", React.createElement("em", { className: "beta-tag" }, "Pro"), React.createElement("small", { className: "add-menu-sub" }, "Riwayat MT5 atau chart posisi open"), pu && React.createElement("span", { className: "pd-tag" }, React.createElement(Icon, { name: "Clock", size: 13 }), "Menunggu upload ", pu.code ? React.createElement("i", null, pu.code) : null)))));
 }
 function ScanOverlay({ progress, text }) {
     const pct = Math.max(0, Math.min(100, Math.round((progress || 0) * 100)));

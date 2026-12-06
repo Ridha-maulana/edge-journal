@@ -393,7 +393,7 @@
     }
     function RingView({ list }) {
         useNow(1000);
-        const r = list[list.length - 1], d = new Date();
+        const r = list[list.length - 1], d = new Date(), gate = window.ANA && window.ANA.ringGate ? window.ANA.ringGate(r) : null; /* v5.16.11: alarm sesi entry -> tombol Mulai analisa */
         return h("div", { className: "al-ring", role: "alertdialog", "aria-modal": "true", "aria-label": "Alarm berbunyi" },
             h(Dial, null),
             h("small", { className: "al-rs" }, r.sub),
@@ -402,8 +402,9 @@
             list.length > 1 && h("small", { className: "al-ro" }, (list.length - 1) + " alarm lain ikut berbunyi"),
             h("div", { className: "al-rbtn" },
                 h("div", { className: "al-bw" }, h("button", { type: "button", className: "snz", "aria-label": "Tunda 5 menit", onClick: () => A.snooze(r.key, 5) }, ic("AlZz", 30, 1.8)), h("span", null, "Tunda 5 menit")),
-                h("div", { className: "al-bw" }, h("button", { type: "button", className: "stp", "aria-label": "Matikan", onClick: () => A.dismiss(r.key) }, ic("AlClose", 30, 1.9)), h("span", null, "Matikan"))),
-            h("small", { className: "al-rn" }, "Berbunyi dan bergetar sampai dimatikan"));
+                gate ? h("div", { className: "al-bw" }, h("button", { type: "button", className: "stp", "aria-label": "Mulai analisa", onClick: () => { A.dismiss(r.key); window.ANA.start(); } }, ic("ClipboardCheck", 30, 1.8)), h("span", null, "Mulai analisa"))
+                    : h("div", { className: "al-bw" }, h("button", { type: "button", className: "stp", "aria-label": "Matikan", onClick: () => A.dismiss(r.key) }, ic("AlClose", 30, 1.9)), h("span", null, "Matikan"))),
+            h("small", { className: "al-rn" }, gate ? "Berbunyi dan bergetar sampai analisa dimulai" : "Berbunyi dan bergetar sampai dimatikan"));
     }
     try {
         const el = document.createElement('div'); el.id = 'alarm-ring-root';

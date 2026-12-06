@@ -189,7 +189,7 @@ window.DNA = (function () {
             O: ['Berhenti di batas harian', 'Setelah posisi ke-3 hari itu (atau 1 per sesi), tutup MT5 dan tunggu besok.'],
             L: ['Kunci lot di 0.01', 'Jadikan 0.01 lot default di MT5 supaya tidak perlu mengetik lot tiap entry.'],
             V: ['Tempel aturan buatanmu di dekat chart', 'Baca aturan itu sebelum menekan tombol entry.'],
-            A: ['Isi analisa tiap alarm', 'Jawab pertanyaan di banner Analisa sebelum membuka form posisi. Tanpa analisa, jangan entry.'],
+            A: ['Isi analisa tiap alarm', 'Jawab pertanyaan Analisa sebelum entry (muncul dari layar alarm) sebelum membuka form posisi. Tanpa analisa, jangan entry.'],
             S: ['Entry hanya dengan hasil analisa', 'Syarat belum lengkap berarti tunggu alarm +1 jam atau lewati. Pakai kode yang sama dengan hasil analisa.'],
             Z: ['Bekukan analisa di zona terlarang', 'Tunggu S&R baru terbentuk utuh atau reset candle ekstrem terpenuhi.'],
             C: ['Cek warna bodi H1 sebelum entry', 'Bodi beda warna? Pakai Opsi +1 Jam, jangan paksa entry.'],

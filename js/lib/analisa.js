@@ -1,4 +1,4 @@
-/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10). Setelah alarm sesi berbunyi (jam 09, 10, 17, 18, 21, 22 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
+/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, alarm + popup tetap v5.16.11). Setelah alarm sesi berbunyi (jam 09, 10, 17, 18, 21, 22 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
    Alur: 4 pertanyaan berurutan (S&R dikonfirmasi M30, sedang tren, area Fibonacci, candle searah tren). Jawaban "Tidak" tetap lanjut sampai akhir.
    Aturan:
    - Hasil analisa tersimpan sampai satu posisi ditambah (manual atau upload screenshot MT5) atau ada analisa baru. Hangus saat sesi baru dimulai.
@@ -9,6 +9,9 @@
    - Setelah posisi disimpan: "Sesi diambil di alarm ini?" Ya = sisa alarm susulan sesi itu (opsi +1 jam) dilewati hari ini.
    - Alarm sesi baru: "Posisi sesi sebelumnya masih running?" Ya = analisa dibatalkan (bukan pelanggaran), ditanya lagi di alarm +1 jam.
    - Berlaku untuk semua akun atau akun terpilih. Mode uji: slot alarm dipalsukan supaya alur bisa dicoba kapan saja (tidak dihitung pelanggaran, tidak mematikan alarm).
+   - v5.16.11: popup pertanyaan tidak bisa ditutup (S.open disimpan, muncul lagi di pertanyaan yang belum dijawab saat aplikasi dibuka ulang, sampai selesai atau sesi berganti).
+     Dibuka dari layar alarm (tombol Mulai analisa, ringGate) atau tombol Buat analisa di form. Hasil: Tambah posisi / upload file (tanya sekarang atau nanti) / hapus.
+     Upload nanti: S.pu menyimpan hasil analisa sampai screenshot MT5 di-upload dan posisinya disimpan (status Menunggu upload di menu tambah dan form).
    Pengaturan dan status disimpan di HP ini (localStorage). */
 "use strict";
 window.ANA = (function () {
@@ -39,13 +42,14 @@ window.ANA = (function () {
     const subs = []; let ui = null;
     const cfg0 = () => Object.assign({ on: true, askTaken: true, muteH2: true, askPrev: true, qs: null, scope: 'all', accs: [], test: false, ts: 'asia|1' }, rd(KC, {}));
     let CFG = cfg0();
-    let S = Object.assign({ cur: null, dec: {}, dr: null }, rd(KS, {}));
+    let S = Object.assign({ cur: null, dec: {}, dr: null, open: null, pu: null }, rd(KS, {}));
     function prune() { const lim = ymd(new Date(Date.now() - 4 * 86400000)); Object.keys(S.dec).forEach(k => { const d = k.split('|')[1]; if (d && d < lim) delete S.dec[k]; }); }
     prune();
+    if (S.pu && S.pu.t < Date.now() - 3 * 86400000) S.pu = null;
     const K = (t, sk, h) => (CFG.test ? '~' : '') + t + '|' + sk + (h ? '|' + h : '');
     function notify() { subs.slice().forEach(f => { try { f(); } catch (e) { } }); try { window.dispatchEvent(new Event('ej-ana-change')); } catch (e) { } }
     function save() { wr(KS, S); notify(); }
-    function clearTest() { if (S.cur && S.cur.test) S.cur = null; S.dr = null; Object.keys(S.dec).forEach(k => { if (k[0] === '~') delete S.dec[k]; }); }
+    function clearTest() { if (S.cur && S.cur.test) S.cur = null; S.dr = null; S.open = null; Object.keys(S.dec).forEach(k => { if (k[0] === '~') delete S.dec[k]; }); }
     function setCfg(p) {
         const was = CFG.test, ts = CFG.ts; CFG = Object.assign({}, CFG, p); wr(KC, CFG);
         if (was !== CFG.test || (CFG.test && ts !== CFG.ts)) { clearTest(); ui = null; wr(KS, S); }
@@ -110,16 +114,17 @@ window.ANA = (function () {
     function close() { if (ui && ui.v === 'taken') { ui = null; notify(); return; } setUi(null); }
     function needPrev(sl) { return CFG.askPrev && !S.dec[K('P', sl.sk, sl.h)] && (sl.h === 1 || !!S.dec[K('R', sl.sk, 1)]); }
     function start() {
-        const now = Date.now(), sl = slotAt(now); if (!sl) return;
-        if (needPrev(sl)) { setUi({ v: 'prev', sl, open: openPositions() }); return; }
+        const now = Date.now(), sl = slotAt(now); if (!sl || ui) return;
+        const c = cur(now); if (c && c.h === sl.h && !CFG.test) { setUi({ v: 'result', sl, c }); return; }
+        if (needPrev(sl)) { S.open = { v: 'prev', sl, test: CFG.test ? 1 : 0 }; wr(KS, S); setUi({ v: 'prev', sl, open: openPositions() }); return; }
         openAna(sl);
     }
     const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null });
-    function openAna(sl) { if (!S.dr) S.dr = blankDr(); save(); setUi({ v: 'ana', sl }); }
+    function openAna(sl) { if (!S.dr) S.dr = blankDr(); S.open = { v: 'ana', sl, test: CFG.test ? 1 : 0 }; save(); setUi({ v: 'ana', sl }); }
     function resetDraft() { S.dr = null; save(); }
     function answerPrev(running) {
         const sl = ui && ui.sl; if (!sl) return;
-        if (running) { S.dec[K('R', sl.sk, sl.h)] = 1; save(); setUi({ v: 'run', sl }); }
+        if (running) { S.dec[K('R', sl.sk, sl.h)] = 1; S.open = null; save(); setUi({ v: 'run', sl }); }
         else { S.dec[K('P', sl.sk, sl.h)] = 1; delete S.dec[K('R', sl.sk, sl.h)]; openAna(sl); }
     }
     /* jawaban: sr / tr / cd = true atau false, zone = id zona. Setelah pertanyaan ke-4 dijawab, hasil langsung dibuat */
@@ -141,7 +146,47 @@ window.ANA = (function () {
         const ok = no.length === 0;
         const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
         if (CFG.test) c.test = 1;
-        S.cur = c; S.dr = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
+        S.cur = c; S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
+    }
+
+    /* ===== v5.16.11: hasil analisa > upload (sekarang / nanti), hapus, layar alarm, info di form ===== */
+    function askUpload() { const c = ui && ui.c; if (c) setUi({ v: 'up', sl: ui.sl, c }); }
+    function backResult() { const c = ui && ui.c; if (c) setUi({ v: 'result', sl: ui.sl, c }); }
+    function toUpload(go) {
+        const c = ui && ui.c; if (!c) return;
+        if (!CFG.test) { S.pu = { id: c.id, t: c.t, sk: c.sk, sid: c.sid, h: c.h, zone: c.zone, ok: c.ok, forb: c.forb, no: c.no || [], code: c.code || '' }; save(); }
+        setUi(null);
+        if (go) { try { window.dispatchEvent(new Event('ej-open-upload')); } catch (e) { } }
+    }
+    function del() {
+        const c = ui && ui.c; if (!c) return;
+        if (S.cur && S.cur.id === c.id) S.cur = null; if (S.pu && S.pu.id === c.id) S.pu = null;
+        save(); setUi(null);
+    }
+    const pending = () => (S.pu && !CFG.test && CFG.on) ? S.pu : null;
+    /* layar alarm: bila alarm berbunyi di jam sesi dan sesi belum diambil, tombol Matikan jadi Mulai analisa */
+    function ringGate(r) {
+        if (CFG.test || !CFG.on || !applies()) return null;
+        const sl = slotAt(Date.now()); if (!sl || S.dec[K('T', sl.sk)] || S.dec[K('R', sl.sk, sl.h)]) return null;
+        return sl;
+    }
+    /* kartu info di form Tambah posisi: ok / bad (analisa ada), pd (menunggu upload), none (belum ada analisa). up = posisi dari screenshot */
+    function info(dateStr, up) {
+        if (!CFG.on || !applies()) return null;
+        const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now, pu = pending();
+        let c = null;
+        if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) c = pu;
+        else if (recent(ots, now)) c = matchCur(ots, now);
+        if (c) return { k: c.ok ? 'ok' : 'bad', c: { t: c.t, code: c.code, zone: c.zone, forb: !!c.forb, no: c.no || [], test: !!c.test }, pend: !!(pu && pu.id === c.id) };
+        if (pu) return { k: 'pd', c: { t: pu.t, code: pu.code, zone: pu.zone, forb: !!pu.forb, no: pu.no || [] }, pend: true };
+        if (!up && recent(ots, now)) { const sl = slotAt(now); if (sl && !S.dec[K('T', sl.sk)] && !S.dec[K('R', sl.sk, sl.h)]) return { k: 'none', slot: sl }; }
+        return null;
+    }
+    function restore() {
+        const o = S.open; if (!o) return;
+        const ok = CFG.on && applies() && !!o.test === !!CFG.test && (CFG.test || sessOf(Date.now()).sk === o.sl.sk);
+        if (!ok) { S.open = null; wr(KS, S); return; }
+        ui = { v: o.v, sl: o.sl, open: o.v === 'prev' ? openPositions() : undefined };
     }
 
     /* ===== Posisi baru ===== */
@@ -149,8 +194,9 @@ window.ANA = (function () {
     function recent(ots, now) { return isFinite(ots) && ots >= now - 3 * HR && ots <= now + 15 * MIN; }
     function matchCur(ots, now) { const c = cur(now); return c && sessOf(ots).sk === c.sk && c.t <= ots + MIN ? c : null; }
     /* kode yang diisi otomatis ke form posisi baru (kosong bila tidak ada analisa yang cocok atau jawabannya Tidak) */
-    function prefillEn(dateStr) {
-        if (!CFG.on || !applies()) return ''; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now;
+    function prefillEn(dateStr, up) {
+        if (!CFG.on || !applies()) return ''; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now, pu = pending();
+        if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) return pu.code || '';
         if (!recent(ots, now)) return ''; const c = matchCur(ots, now); return c ? c.code : '';
     }
     /* peringatan di form posisi bila hasil analisa tidak memenuhi aturan */
@@ -160,16 +206,18 @@ window.ANA = (function () {
         return c && !c.ok ? { forb: !!c.forb, zone: c.zone, no: c.no || [], t: c.t, test: !!c.test } : null;
     }
     /* cap analisa untuk posisi baru: objek, 0 (tanpa analisa), atau undefined (tidak dinilai) */
-    function tag(d) {
-        if (!CFG.on || !d || CFG.test || !applies()) return undefined; const now = Date.now(), ots = tsOf2(d.date);
+    function tag(d, up) {
+        if (!CFG.on || !d || CFG.test || !applies()) return undefined; const now = Date.now(), ots = tsOf2(d.date), pu = pending();
+        if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) return { i: pu.id, t: pu.t, z: pu.zone, h: pu.h, ok: pu.ok || !!pu.forb };
         if (!recent(ots, now)) return undefined;
         const c = matchCur(ots, now);
         return c ? { i: c.id, t: c.t, z: c.zone, h: c.h, ok: c.ok || !!c.forb } : 0;
     }
     /* dipanggil setelah posisi baru tersimpan */
-    function saved(d) {
+    function saved(d, up) {
         if (!d || !CFG.on || !applies()) return;
         const now = Date.now();
+        if (up && S.pu && !CFG.test) { S.pu = null; save(); }
         if (CFG.test) {
             if (!CFG.askTaken) return; const sl = slotAt(now); if (!sl) return;
             setUi({ v: 'taken', test: 1, ss: Object.assign({}, sessOf(now), { name: sl.name }), sid: sl.id, h: sl.h, time: sl.time, code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' ') }); return;
@@ -192,8 +240,9 @@ window.ANA = (function () {
         React.useEffect(() => { const f = () => tk(n => n + 1); subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; }, []);
         return { cfg: CFG, st: S };
     }
+    restore();
     return {
         ZK, ZALL, ZN, ZSUB, isForb, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi
+        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, info
     };
 })();

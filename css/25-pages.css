@@ -757,13 +757,6 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!imp
 .vc.vS{background:rgba(56,189,248,.12);color:#7dd3fc;box-shadow:inset 0 0 0 1px rgba(56,189,248,.35)}
 
 /* v5.16.9: Analisa sebelum entry (banner, sheet, halaman pengaturan) */
-.an-bn{position:fixed;left:8px;right:8px;bottom:calc(var(--nav-h,75px) + 12px + env(safe-area-inset-bottom,0px));z-index:99500;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:16px;background:var(--c2);border:1px solid #f0b429;color:var(--c0);box-shadow:0 6px 22px rgba(0,0,0,.28)}
-body.nav-is-hidden .an-bn{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
-.an-bn.ready{border-color:var(--c118)}.an-bn.bad{border-color:var(--c173)}
-.an-bi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(240,180,41,.16);color:#f0b429}.an-bn.ready .an-bi{background:rgba(34,181,115,.16);color:var(--c118)}.an-bn.bad .an-bi{background:rgba(255,107,129,.16);color:var(--c173)}
-.an-bt{flex:1;min-width:0}.an-bt b{display:block;font-size:14px;font-weight:700;line-height:1.3}.an-bt small{display:block;font-size:12px;color:var(--c122);margin-top:2px;line-height:1.35}
-.an-bn>button{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--c0);color:var(--c1);font:700 13px/1 inherit;font-family:inherit}
-body:has(.modal-backdrop) .an-bn,body:has(.pin-lock) .an-bn,body:has(.al-ring) .an-bn,body:has(.al-page) .an-bn{display:none}
 .an-bd{position:fixed;inset:0;z-index:100200;background:rgba(4,8,14,.62);display:flex;align-items:flex-end;color:var(--c0)}
 .an-sh{width:100%;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;background:var(--c2);border:1px solid var(--c4);border-bottom:0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .an-gr{width:40px;height:4px;border-radius:2px;background:var(--c4);margin:0 auto 12px}
@@ -835,6 +828,32 @@ body:has(.modal-backdrop) .an-bn,body:has(.pin-lock) .an-bn,body:has(.al-ring) .
 .an-r2{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--c122);display:grid;place-items:center}.an-k{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--c122);display:grid;place-items:center}
 .an-ac.on .an-r2,.an-ac.on .an-k{background:var(--c118);border-color:var(--c118);color:#06130d}
 .an-act b{display:block;font-size:14.5px}.an-act small{display:block;font-size:12px;color:var(--c122);margin-top:2px}
-.an-wn{margin:10px 0 4px;padding:14px;border-radius:14px;border:1px solid var(--c173);background:rgba(255,107,129,.10);color:var(--c0)}
+.an-wn{margin:10px 0 14px;padding:14px;border-radius:14px;border:1px solid var(--c173);background:rgba(255,107,129,.10);color:var(--c0)}
 .an-wn b{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--c173)}.an-wn p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--c122)}
 .an-slot .an-tst{margin:0 0 0 6px}
+/* v5.16.11: popup ukuran tetap, tiga tombol hasil, tanya upload, info di form */
+.an-sh.fx{height:max(79dvh,690px);max-height:94dvh;display:flex;flex-direction:column;overflow:hidden}
+.an-sh .an-sc{flex:1;min-height:0;overflow-y:auto}.an-sh:not(.fx) .an-sc{flex:none;overflow:visible}
+.an-ft{flex:none;padding-top:10px}.an-ft .an-yn{margin-top:0}
+.an-3{display:flex;gap:10px}
+.an-3 .m{flex:1;min-width:0;height:60px;border-radius:14px;border:0;background:var(--c0);color:var(--c1);font:700 16px inherit;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px}.an-3 .m svg{color:var(--c118)}
+.an-3 .i{flex:none;width:64px;height:60px;border-radius:14px;border:1px solid var(--c4);background:var(--c3);display:grid;place-items:center;color:var(--c118)}.an-3 .i.d{color:var(--c173)}
+.an-3 button:active,.an-2b button:active{opacity:.8}
+.an-cf{padding:14px;border:1px solid var(--c4);border-radius:14px;background:var(--c3)}.an-cf p{margin:0 0 10px;font-size:13.5px;color:var(--c0)}.an-cf>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.an-cf button{min-height:48px;border-radius:12px;border:1px solid var(--c4);background:none;color:var(--c0);font:700 14px inherit;font-family:inherit}.an-cf button.p{background:var(--c173);color:#fff;border-color:transparent}
+.an-q3{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 6px 0}
+.an-q3 .ic{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;background:rgba(34,181,115,.12);color:var(--c118);margin-bottom:16px}
+.an-q3 h4{margin:0 0 8px;font-size:21px;line-height:1.25;color:var(--c0)}
+.an-q3 p{margin:0;color:var(--c122);font-size:14.5px;line-height:1.5;max-width:320px}
+.an-q3 .cd{margin-top:16px;padding:7px 12px;border-radius:10px;background:var(--c1);border:1px solid var(--c4);font:700 14px ui-monospace,Menlo,monospace;color:var(--c0)}
+.an-2b{display:flex;flex-direction:column;gap:10px}
+.an-2b button{height:56px;border-radius:14px;font:700 16px inherit;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--c4);background:var(--c3);color:var(--c0)}
+.an-2b .p{background:var(--c0);color:var(--c1);border:0}.an-2b .p svg{color:var(--c118)}
+.an-wn.ok{border-color:var(--c118);background:rgba(34,181,115,.10)}.an-wn.ok b{color:var(--c118)}
+.an-wn.pd{border-color:#5b8def;background:rgba(91,141,239,.10)}.an-wn.pd b{color:#7aa2ff}
+.an-wn.am{border-color:#f0b429;background:rgba(240,180,41,.10)}.an-wn.am b{color:#f0b429}
+.an-wn .cd{display:inline-block;margin-top:10px;padding:6px 10px;border-radius:9px;background:var(--c1);border:1px solid var(--c4);font:700 14px ui-monospace,Menlo,monospace;color:var(--c0)}
+.an-wn .go{margin-top:10px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #f0b429;background:none;color:#f0b429;font:700 13.5px inherit;font-family:inherit}
+.an-wn .pdl{display:block;margin-top:8px;font-size:12.5px;font-weight:700;color:#7aa2ff}
+.pd-tag{display:flex;align-items:center;gap:6px;margin-top:6px;padding:4px 9px;border-radius:8px;background:rgba(91,141,239,.14);color:#7aa2ff;font:700 11.5px inherit;font-family:inherit;width:fit-content;max-width:100%}
+.pd-tag i{font-style:normal;font-family:ui-monospace,Menlo,monospace}

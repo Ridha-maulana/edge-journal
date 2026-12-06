@@ -1,4 +1,4 @@
-/* Tampilan Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10): banner di atas menu bawah, sheet analisa / hasil / sesi diambil / posisi masih running, dan halaman pengaturan di Tools. Logika ada di js/lib/analisa.js */
+/* Tampilan Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, popup tetap v5.16.11): sheet analisa / hasil / tanya upload / sesi diambil / posisi masih running, dan halaman pengaturan di Tools. Banner dihapus (v5.16.11): pemicunya tombol Mulai analisa di layar alarm. Logika ada di js/lib/analisa.js */
 "use strict";
 Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 8v4" }], ["path", { d: "M12 16h.01" }]] });
 (function () {
@@ -8,24 +8,15 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     const openAdd = () => { A.setUi(null); try { window.dispatchEvent(new Event('ej-open-add')); } catch (e) { } };
     const Tick = () => h(Icon, { name: 'Check', size: 16, strokeWidth: 3 });
 
-    function Banner({ b }) {
-        const k = b.k, tst = (b.slot && b.slot.test) || (b.cur && b.cur.test), zn = b.cur && A.ZN[b.cur.zone] ? A.ZN[b.cur.zone][0] : '',
-            t = k === 'ready' ? 'Analisa siap · ' + b.code : k === 'bad' ? (b.cur.forb ? 'Analisa: area terlarang' : 'Analisa belum memenuhi aturan') : 'Analisa ' + b.slot.time + ' belum diisi',
-            s = k === 'ready' ? 'Tersimpan sampai kamu tambah posisi (manual atau upload MT5).' : k === 'bad' ? (b.cur.forb ? zn + ' dilarang entry. Posisi yang ditambah tercatat pelanggaran.' : 'Posisi yang ditambah diberi peringatan dan tercatat tidak sesuai analisa.') : 'Isi dulu sebelum entry.';
-        return h('div', { className: 'an-bn ' + k, role: 'status' },
-            h('span', { className: 'an-bi' }, Ic(k === 'bad' ? 'AlertCircle' : 'ClipboardCheck', 20)),
-            h('div', { className: 'an-bt' }, h('b', null, t), h('small', null, tst ? h('em', { className: 'an-tst' }, 'MODE UJI') : null, s)),
-            h('button', { type: 'button', onClick: k === 'ready' ? openAdd : A.start }, k === 'ready' ? 'Tambah' : k === 'bad' ? 'Ulangi' : 'Mulai'));
-    }
-
-    function Frame({ title, sub, onClose, children }) {
-        useBackLayer(true, onClose);
-        return h('div', { className: 'an-bd', onClick: e => { if (e.target === e.currentTarget) onClose(); } },
-            h('div', { className: 'an-sh', role: 'dialog', 'aria-label': title },
+    function Frame({ title, sub, onClose, lock, fx, foot, children }) {
+        useBackLayer(true, lock ? () => { } : onClose);
+        return h('div', { className: 'an-bd', onClick: e => { if (!lock && e.target === e.currentTarget) onClose(); } },
+            h('div', { className: 'an-sh' + (fx ? ' fx' : ''), role: 'dialog', 'aria-label': title },
                 h('div', { className: 'an-gr' }),
                 h('div', { className: 'an-hd' }, h('div', null, h('h3', null, title), sub ? h('small', null, sub) : null),
-                    h('button', { type: 'button', className: 'an-x', 'aria-label': 'Tutup', onClick: onClose }, Ic('X', 20))),
-                children));
+                    lock ? null : h('button', { type: 'button', className: 'an-x', 'aria-label': 'Tutup', onClick: onClose }, Ic('X', 20))),
+                h('div', { className: 'an-sc' }, children),
+                foot ? h('div', { className: 'an-ft' }, foot) : null));
     }
     const slotChip = sl => h('span', { className: 'an-slot' }, Ic('AlAlarm', 14), h('span', null, 'Alarm ', h('b', null, sl.time), ' · Sesi ', sl.name, ' · ', h('b', null, 'Jam ' + sl.h + ' (H' + sl.h + ')'), sl.test ? h('em', { className: 'an-tst' }, 'MODE UJI') : null));
     const sm = rows => h('div', { className: 'an-sm' }, rows.map((r, i) => h('div', { key: i }, h('span', null, r[0]), h('b', null, r[1]))));
@@ -35,23 +26,27 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         const close = () => A.close();
         const v = ui.v, sl = ui.sl;
         if (v === 'ana') {
-            const d = A.draft() || {}, st = A.step(), k = A.QK[Math.min(st, A.QK.length - 1)], q = A.qs(k);
-            return h(Frame, { title: 'Analisa sebelum entry', sub: 'Jawab satu per satu. Jujur pada chart.', onClose: close },
+            const d = A.draft() || {}, st = A.step(), k = A.QK[Math.min(st, A.QK.length - 1)], q = A.qs(k), lock = !A.cfg().test;
+            const bk = st > 0 && h('button', { type: 'button', className: 'an-bk', onClick: A.back }, 'Ubah jawaban sebelumnya');
+            return h(Frame, { title: 'Analisa sebelum entry', sub: 'Jawab satu per satu. Jujur pada chart.', onClose: close, lock, fx: true,
+                foot: k === 'zone' ? bk : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
                 slotChip(sl),
                 h('div', { className: 'an-seg' }, A.QK.map((x, i) => h('i', { key: x, className: i < st ? 'd' : i === st ? 'n' : '' }))),
-                st > 0 && h('div', { className: 'an-dn' }, A.QK.slice(0, st).map(x => { const bad = x === 'zone' ? A.isForb(d.zone) : d[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, x === 'zone' ? A.ZN[d.zone][0] + ' ' + A.ZN[d.zone][1] : d[x] ? 'Ya' : 'Tidak')); })),
+                st > 0 && h('div', { className: 'an-dn' }, A.QK.slice(0, st).map(x => { const bad = x === 'zone' ? A.isForb(d.zone) : d[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, x === 'zone' ? A.ZN[d.zone][0] : d[x] ? 'Ya' : 'Tidak')); })),
                 h('p', { className: 'an-cap' }, 'Pertanyaan ' + (st + 1) + ' dari ' + A.QK.length),
                 h('h4', { className: 'an-q2' }, q.t), q.s ? h('p', { className: 'an-hn' }, q.s) : null,
-                k === 'zone'
-                    ? h('div', { className: 'an-zl' }, A.ZALL.map(z => h('button', { type: 'button', key: z, className: A.isForb(z) ? 'r' : '', onClick: () => A.answer('zone', z) }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1]))))
-                    : h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')),
-                st > 0 && h('button', { type: 'button', className: 'an-bk', onClick: A.back }, 'Ubah jawaban sebelumnya'));
+                k === 'zone' ? h('div', { className: 'an-zl' }, A.ZALL.map(z => h('button', { type: 'button', key: z, className: A.isForb(z) ? 'r' : '', onClick: () => A.answer('zone', z) }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1])))) : null);
         }
         if (v === 'result') {
             const c = ui.c, zn = A.ZN[c.zone][0], rg = A.ZN[c.zone][1], nTdk = (c.no || []).length;
             const rows = h('div', { className: 'an-dn' }, A.QK.map(x => { const bad = x === 'zone' ? c.forb : c.a[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, x === 'zone' ? zn + ' ' + rg : c.a[x] ? 'Ya' : 'Tidak')); }));
             const sub = 'Selesai ' + hhmm(c.t) + ' WIB' + (c.test ? ' · MODE UJI' : '');
-            return h(Frame, { title: 'Analisa sebelum entry', sub, onClose: close },
+            const tools = ui.conf ? h('div', { className: 'an-cf' }, h('p', null, 'Hapus analisa ini? Kode dan status analisa hilang.'), h('div', null, h('button', { type: 'button', onClick: () => A.setUi(Object.assign({}, ui, { conf: false })) }, 'Batal'), h('button', { type: 'button', className: 'p', onClick: A.del }, 'Hapus')))
+                : h('div', { className: 'an-3' },
+                    h('button', { type: 'button', className: 'm', onClick: openAdd }, Ic('Plus', 22), 'Tambah posisi'),
+                    h('button', { type: 'button', className: 'i', 'aria-label': 'Upload file', onClick: A.askUpload }, Ic('Upload', 26)),
+                    h('button', { type: 'button', className: 'i d', 'aria-label': 'Hapus analisa', onClick: () => A.setUi(Object.assign({}, ui, { conf: true })) }, Ic('Trash2', 26)));
+            return h(Frame, { title: 'Analisa sebelum entry', sub, onClose: close, fx: true, foot: tools },
                 h('div', { className: 'an-seg' }, A.QK.map(x => h('i', { key: x, className: 'd' }))),
                 c.ok ? h('div', { className: 'an-ok' }, h('div', { className: 'an-h' }, h(Icon, { name: 'Check', size: 22, strokeWidth: 3 }), 'Boleh ambil posisi ' + zn),
                     h('span', { className: 'an-cd' }, c.code || 'Kode belum ada'),
@@ -60,13 +55,20 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                         c.forb ? h(React.Fragment, null, h('span', { className: 'an-cd' }, c.code || '-'),
                             h('p', null, 'Harga di ' + zn + ' (' + rg + '). Menurut SOP jangan entry. Kalau tetap menambah posisi, kode ' + (c.code || 'zona terlarang') + ' terisi otomatis dan tercatat pelanggaran Zona terlarang.' + (nTdk > 1 ? ' Ada juga jawaban Tidak lain.' : '')))
                             : h('p', null, 'Ada ' + nTdk + ' jawaban Tidak. Tidak ada kode entry. Kamu tetap bisa menambah posisi, tapi akan ada peringatan dan posisi tercatat sebagai Tidak sesuai analisa di Disiplin.')),
-                rows,
-                h('button', { type: 'button', className: 'an-cta on', onClick: openAdd }, 'Tambah posisi'),
-                h('button', { type: 'button', className: 'an-cta ghost', onClick: c.ok ? close : () => A.openAna(sl) }, c.ok ? 'Tutup' : 'Ulangi analisa'));
+                rows);
+        }
+        if (v === 'up') {
+            const c = ui.c;
+            return h(Frame, { title: 'Analisa sebelum entry', sub: 'Selesai ' + hhmm(c.t) + ' WIB' + (c.test ? ' \u00b7 MODE UJI' : ''), onClose: A.backResult, fx: true,
+                foot: h('div', { className: 'an-2b' }, h('button', { type: 'button', className: 'p', onClick: () => A.toUpload(true) }, Ic('Upload', 22), 'Upload sekarang'), h('button', { type: 'button', onClick: () => A.toUpload(false) }, Ic('Clock', 18), 'Nanti saja')) },
+                h('div', { className: 'an-seg' }, A.QK.map(x => h('i', { key: x, className: 'd' }))),
+                h('div', { className: 'an-q3' }, h('div', { className: 'ic' }, Ic('Upload', 30)), h('h4', null, 'Upload screenshot MT5 sekarang?'),
+                    h('p', null, 'Pilih sekarang untuk langsung memilih file. Pilih nanti, hasil analisa tetap tersimpan dan bisa di-upload dari My Journal.'),
+                    c.code ? h('span', { className: 'cd' }, c.code) : null));
         }
         if (v === 'prev') {
             const pos = ui.open || [], p0 = pos[0], on = ui.run == null ? pos.length > 0 : ui.run;
-            return h(Frame, { title: 'Sesi ' + sl.name + ' dimulai', sub: 'Alarm ' + sl.time + ' · sebelum analisa', onClose: close },
+            return h(Frame, { title: 'Sesi ' + sl.name + ' dimulai', sub: 'Alarm ' + sl.time + ' · sebelum analisa', onClose: close, lock: !A.cfg().test },
                 p0 ? h('div', { className: 'an-pos' }, h('span', { className: 'an-d' }), h('div', null, h('b', null, [p0.symbol, p0.side, p0.lots].filter(Boolean).join(' ')), h('small', null, 'Dibuka ' + String(p0.date).slice(11, 16) + ' · masih terbuka' + (pos.length > 1 ? ' · +' + (pos.length - 1) + ' lagi' : ''))))
                     : h('div', { className: 'an-pos none' }, h('div', null, h('b', null, 'Tidak ada posisi terbuka di aplikasi'), h('small', null, 'Kalau di MT5 masih ada yang berjalan, pilih "Masih running".'))),
                 h('div', { className: 'an-q' }, 'Posisi sesi ' + (A.PREV[sl.id]) + ' masih running?'),
@@ -79,7 +81,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
             return h(Frame, { title: 'Analisa sesi ' + sl.name + ' dibatalkan', sub: 'Posisi sesi sebelumnya masih berjalan', onClose: close },
                 h('div', { className: 'an-inf' }, h('div', { className: 'an-h' }, Ic('AlertCircle', 22), 'Satu posisi dulu sampai tertutup'),
                     h('p', null, 'Kamu memakai sistem satu posisi. Selama posisi sebelumnya belum tertutup, analisa baru tidak diminta dan tidak dicatat pelanggaran. Kalau tetap membuka posisi baru, dicatat Riven posisi dobel dan tanpa analisa.')),
-                sm([['Ditanya lagi', nxt ? 'Alarm ' + nxt + ' (+1 jam)' : 'Sesi berikutnya'], ['Banner analisa', 'Disembunyikan']]),
+                sm([['Ditanya lagi', nxt ? 'Alarm ' + nxt + ' (+1 jam)' : 'Sesi berikutnya'], ['Analisa sesi ini', 'Dilewati']]),
                 h('button', { type: 'button', className: 'an-cta on', onClick: close }, 'Mengerti'));
         }
         if (v === 'taken') {
@@ -102,9 +104,9 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
             window.addEventListener('ej-ana-change', f); window.addEventListener('focus', f); document.addEventListener('visibilitychange', f);
             return () => { clearInterval(iv); document.removeEventListener('click', ck, true); window.removeEventListener('ej-ana-change', f); window.removeEventListener('focus', f); document.removeEventListener('visibilitychange', f); };
         }, []);
-        const ui = A.ui(), b = ui ? null : A.banner(Date.now());
+        const ui = A.ui();
         React.useEffect(() => { document.body.classList.toggle('an-sheet', !!ui); return () => document.body.classList.remove('an-sheet'); }, [!!ui]);
-        return h(React.Fragment, null, b ? h(Banner, { b }) : null, ui ? h(Sheet, { ui, key: ui.v }) : null);
+        return ui ? h(Sheet, { ui, key: ui.v }) : null;
     }
     const mount = () => { const el = document.createElement('div'); el.id = 'ana-root'; document.body.appendChild(el); ReactDOM.createRoot(el).render(h(AnaRoot)); };
     if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
@@ -146,11 +148,12 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
             !A.qsDefault() && (ask ? h('div', { className: 'an-ask' }, h('p', null, 'Semua pertanyaan kembali ke kalimat bawaan. Lanjutkan?'), h('div', null, h('button', { type: 'button', onClick: () => setAsk(false) }, 'Batal'), h('button', { type: 'button', className: 'p', onClick: () => { A.resetQs(); setAsk(false); } }, 'Kembalikan')))
                 : h('button', { type: 'button', className: 'an-rs', onClick: () => setAsk(true) }, 'Kembalikan ke bawaan')),
             h('div', { className: 'an-lb', style: { marginTop: 22 } }, 'Mode uji'),
-            h('div', { className: 'pin-grp' }, sw('test', 'Mode uji', 'Banner dan analisa muncul kapan saja, tanpa menunggu jam alarm')),
+            h('div', { className: 'pin-grp' }, sw('test', 'Mode uji', 'Analisa bisa dimulai kapan saja, tanpa menunggu jam alarm')),
             cfg.test && h(React.Fragment, null,
                 h('div', { className: 'an-lb' }, 'Pura-pura sekarang jam'),
                 h('div', { className: 'an-ty' }, A.TS.map(t => { const p = t.split('|'); return h('button', { type: 'button', key: t, className: cfg.ts === t ? 'on' : '', onClick: () => A.setCfg({ ts: t }) }, A.sessName(p[0]) + ' H' + p[1], h('small', null, A.slotTime(p[0], +p[1]))); }))),
-            h('p', { className: 'pin-note' }, cfg.test ? 'Mode uji aktif: hasil analisa tidak dihitung sebagai pelanggaran dan tidak mematikan alarm. Posisi yang kamu simpan tetap masuk jurnal, hapus sendiri kalau tidak perlu. Matikan setelah selesai mencoba.' : 'Dipakai untuk mencoba alurnya di luar jam alarm. Selama aktif ada label MODE UJI di banner.'),
+            cfg.test && h('button', { type: 'button', className: 'an-cta on', onClick: A.start }, 'Mulai analisa uji'),
+            h('p', { className: 'pin-note' }, cfg.test ? 'Mode uji aktif: hasil analisa tidak dihitung sebagai pelanggaran dan tidak mematikan alarm. Posisi yang kamu simpan tetap masuk jurnal, hapus sendiri kalau tidak perlu. Matikan setelah selesai mencoba.' : 'Dipakai untuk mencoba alurnya di luar jam alarm. Selama aktif ada label MODE UJI di popup.'),
             h('p', { className: 'pin-note' }, 'Kode hasil analisa (ENTRY-FT-H1, ENTRY-RET-H2, dan seterusnya) memakai daftar di Kode & Alasan, dan H1 atau H2 ditentukan dari jam alarm. Pengaturan ini tersimpan di HP ini.'));
     }
     function Editor({ v, set, ok, no }) {

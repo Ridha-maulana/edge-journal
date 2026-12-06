@@ -8,7 +8,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const cf = prefill && prefill.calc ? prefill : null;
     const str = v => v == null ? '' : String(v);
     const [tzMode, setTzMode] = useState(mt5GetTz());
-    const anaEn = !initial && window.ANA ? window.ANA.prefillEn(pf ? pf.date : '') : ''; /* v5.16.9: kode dari analisa sebelum entry */
+    const anaEn = !initial && window.ANA ? window.ANA.prefillEn(pf ? pf.date : '', !!pf) : ''; /* v5.16.9: kode dari analisa sebelum entry */
     const [form, setForm] = useState(pf ? { symbol: pf.symbol, side: pf.side, date: pf.date, closeDate: pf.closeDate || '', entry: str(pf.entry), exit: str(pf.exit), lots: String(pf.lots), sl: str(pf.sl), tp: str(pf.tp), fees: String(pf.fees || 0), exitMethod: pf.exitMethod || '', setup: '', zone: '', en: anaEn, review: '', rv: '', rvT: rvTypeInit('', pf.exitMethod), brokerPnl: pf.net != null ? String(pf.net) : '', screenshots: pf.shot ? [pf.shot] : [] }
         : cf ? { symbol: cf.symbol, side: cf.side, date: isoNow(), closeDate: '', entry: str(cf.entry), exit: '', lots: String(cf.lots), sl: str(cf.sl), tp: str(cf.tp), fees: '0', exitMethod: '', setup: '', zone: '', en: anaEn, review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] }
             : initial ? { ...initial, entry: str(initial.entry), exit: str(initial.exit), lots: str(initial.lots), sl: str(initial.sl), tp: str(initial.tp), fees: str(initial.fees || 0), closeDate: initial.closeDate || '', exitMethod: initial.exitMethod || '', setup: initial.setup || '', zone: initial.zone || '', en: window.ENC.canon(initial.en), review: initial.review || '', rv: window.RVC.canon(initial.rv) || '', rvs: window.RVC.get(initial.rv) && Array.isArray(initial.rvs) ? window.RVC.codesOf(initial) : [], rvT: rvTypeInit(initial.rv, initial.exitMethod), brokerPnl: '', screenshots: initial.screenshots || [] }
@@ -26,8 +26,20 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const dist = Number(form.entry) && Number(form.sl) ? Math.abs(Number(form.entry) - Number(form.sl)) : 0;
     const adjRisk = baseBal * (Number(adjPct) || 0) / 100;
     const adjLots = dist ? Math.max(0.01, Math.floor(adjRisk / (dist * contractSize(form.symbol)) * 100) / 100) : 0;
-    const anaW = !initial && window.ANA && window.ANA.warn ? window.ANA.warn(form.date) : null; /* v5.16.10: peringatan bila analisa tidak memenuhi aturan */
-    const anaWarn = anaW ? { forb: anaW.forb, no: anaW.no, zn: (window.ANA.ZN[anaW.zone] || [''])[0] + ' ' + ((window.ANA.ZN[anaW.zone] || [, ''])[1] || ''), hm: String(new Date(anaW.t).getHours()).padStart(2, '0') + ':' + String(new Date(anaW.t).getMinutes()).padStart(2, '0') } : null;
+    if (window.ANA && window.ANA.useAna) window.ANA.useAna(); /* v5.16.11: kartu info ikut berubah saat analisa berganti */
+    const anaI = !initial && window.ANA && window.ANA.info ? window.ANA.info(form.date, !!pf) : null; /* kartu info analisa: ok / bad / pd (menunggu upload) / none */
+    const anaHm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const zlab = z => (window.ANA.ZN[z] || [''])[0] + ' ' + ((window.ANA.ZN[z] || [, ''])[1] || '');
+    const anaCard = !anaI ? null : anaI.k === 'ok' ? h("div", { className: "an-wn ok", role: "status" }, h("b", null, h(Icon, { name: "Check", size: 18, strokeWidth: 3 }), "Analisa terakhir \u00b7 " + anaHm(anaI.c.t) + (anaI.c.test ? " \u00b7 MODE UJI" : "")), anaI.c.code ? h("span", { className: "cd" }, anaI.c.code) : null,
+            h("p", null, "Semua jawaban sesuai aturan, area " + zlab(anaI.c.zone) + ". Kode terisi otomatis di form."), anaI.pend && h("span", { className: "pdl" }, "Menunggu upload screenshot MT5"))
+        : anaI.k === 'bad' ? h("div", { className: "an-wn", role: "alert" }, h("b", null, h(Icon, { name: "AlertCircle", size: 18 }), anaI.c.forb ? "Analisa: area terlarang" : "Analisa belum memenuhi aturan"),
+            anaI.c.forb && anaI.c.code ? h("span", { className: "cd" }, anaI.c.code) : null,
+            h("p", null, anaI.c.forb ? "Analisa " + anaHm(anaI.c.t) + " menunjukkan harga di " + zlab(anaI.c.zone) + ". Menurut SOP jangan entry. Kalau disimpan, posisi ini tercatat pelanggaran." : "Analisa " + anaHm(anaI.c.t) + ": " + anaI.c.no.join(", ") + " tidak terpenuhi. Kalau disimpan, posisi ini tercatat Tidak sesuai analisa."), anaI.pend && h("span", { className: "pdl" }, "Menunggu upload screenshot MT5"))
+        : anaI.k === 'pd' ? h("div", { className: "an-wn pd", role: "status" }, h("b", null, h(Icon, { name: "Clock", size: 18 }), "Analisa menunggu upload \u00b7 " + anaHm(anaI.c.t)), anaI.c.code ? h("span", { className: "cd" }, anaI.c.code) : null,
+            h("p", null, "Status ini hilang setelah kamu upload screenshot MT5 dan posisinya disimpan."))
+        : h("div", { className: "an-wn am", role: "alert" }, h("b", null, h(Icon, { name: "AlertCircle", size: 18 }), "Belum ada analisa sesi ini"),
+            h("p", null, "Posisi tanpa analisa setelah alarm dicatat pelanggaran. Buat analisa dulu sebelum menyimpan."),
+            h("button", { type: "button", className: "go", onClick: () => { onClose(); window.ANA.start(); } }, "Buat analisa"));
     const MAXSHOT = 3;
     async function addShots(files) { const urls = await Promise.all([...files].map(fileToDataUrl)); setForm(f => ({ ...f, screenshots: [...f.screenshots, ...urls.filter(Boolean)].slice(0, MAXSHOT) })); }
     function handlePaste(e) { const items = [...((e.clipboardData && e.clipboardData.items) || [])].filter(x => x.type.startsWith('image/')); if (items.length) { e.preventDefault(); addShots(items.map(x => x.getAsFile()).filter(Boolean)); } }
@@ -52,9 +64,9 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         if (window.ENC.get(data.en)) data.zone = window.ENC.zoneOf(data.en); else delete data.en;
         if (!data.zone) delete data.zone;
         data.pnl = closed && data.exit !== '' ? (hasBroker ? Number(form.brokerPnl) : pnlFor(data, data.exit)) : 0;
-        if (!initial && window.ANA) { const an = window.ANA.tag(data); if (an !== undefined) data.an = an; } /* v5.16.9: cap analisa sebelum entry (objek = ada analisa, 0 = tanpa analisa) */
+        if (!initial && window.ANA) { const an = window.ANA.tag(data, !!pf); if (an !== undefined) data.an = an; } /* v5.16.9: cap analisa sebelum entry (objek = ada analisa, 0 = tanpa analisa) */
         onSave(data);
-        if (!initial && window.ANA) window.ANA.saved(data);
+        if (!initial && window.ANA) window.ANA.saved(data, !!pf);
     }
     const cn = (pf && pf.notes) || [];
     const scanBox = pf && (pf.chart ? h("div", { className: "scan-result" },
@@ -144,8 +156,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
                     h("p", { className: "eyebrow" }, initial ? 'Edit eksekusi' : step ? step : pf ? 'Eksekusi baru · dari screenshot' : 'Eksekusi baru · input manual'),
                     h("h2", null, initial ? 'Ubah eksekusi' : 'Tambah eksekusi')),
                 h("button", { className: "icon-btn", type: "button", "aria-label": "Tutup", onClick: onClose }, h(X, { size: 19 }))),
-            anaWarn && h("div", { className: "an-wn", role: "alert" }, h("b", null, h(Icon, { name: "AlertCircle", size: 18 }), anaWarn.forb ? "Analisa: area terlarang" : "Analisa belum memenuhi aturan"),
-                h("p", null, anaWarn.forb ? "Analisa " + anaWarn.hm + " menunjukkan harga di " + anaWarn.zn + ". Menurut SOP jangan entry. Kalau disimpan, posisi ini tercatat pelanggaran." : "Analisa " + anaWarn.hm + ": " + anaWarn.no.join(", ") + " tidak terpenuhi. Kalau disimpan, posisi ini tercatat Tidak sesuai analisa.")),
+            anaCard,
             formEl));
 }
 function AddTradeModal(props) { return React.createElement(AddTradeForm, props); }
