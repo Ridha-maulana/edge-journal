@@ -97,6 +97,7 @@ function App() {
         setTab(t); try { window.scrollTo({ top: 0, behavior: t === tab ? 'smooth' : 'auto' }); } catch (e) { window.scrollTo(0, 0); } }
     function openCalcTrade(d) { setEditingTrade(null); setClosingTrade(null); setPrefill({ calc: true, ...d }); setShowAdd(true); }
     function openAdd() { setEditingTrade(null); setClosingTrade(null); setPrefill(null); setShowAdd(true); }
+    useEffect(() => { const f = () => openAdd(); window.addEventListener('ej-open-add', f); return () => window.removeEventListener('ej-open-add', f); }, []); /* v5.16.9: tombol Tambah di banner analisa */
     async function scanScreenshot(files) { files = [].concat(files || []).filter(Boolean); if (!files.length) return; setScan({ p: 0, t: 'Menyiapkan\u2026' }); try {
         const texts = await ocrImageFiles(files, (p, t) => setScan({ p, t }));
         // gabungkan semua gambar; posisi dengan tiket sama (screenshot tumpang tindih) hanya dihitung sekali

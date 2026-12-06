@@ -1,6 +1,6 @@
 /* Rumus Trader DNA (v5.14.5, v5.14.6: alasan SL ikut dibaca, v5.15.0: pelanggaran dibaca dari flag kode di katalog, v5.15.2: Riven): murni kepatuhan SOP Metode Satu Warna H1, bukan hasil profit.
    Semua posisi closed yang ada dihitung (tanpa syarat jumlah minimal, tanpa koreksi sampel kecil).
-   Sembilan jenis pelanggaran (flag), tiap flag punya bobot keparahan:
+   Sebelas jenis pelanggaran (flag), tiap flag punya bobot keparahan:
      Z zona terlarang (entry di Zona Pembalikan < 0.0% / Zona Jenuh > 161.8%)  1.0  -> Ketahanan Zona
      O overtrade (> 1 posisi per sesi atau > 3 per hari WIB)                   1.0  -> Risiko
      R riven (satu posisi saja: posisi baru dibuka saat posisi lain masih terbuka (dobel, kapan pun),
@@ -13,15 +13,17 @@
      C warna bodi tidak searah (ERR-NOCOLOR)                                   0.6  -> Disiplin
      X exit manual (bukan kena SL / TP, termasuk BE)                           0.6  -> Disiplin
      V pelanggaran aturan lain (kode buatan sendiri di kelompok Pelanggaran SOP)  0.6  -> Disiplin
+     A tanpa analisa (v5.16.9: posisi baru tanpa analisa sebelum entry setelah alarm, cap trade.an = 0)  1.0  -> Disiplin
+     S tidak sesuai analisa (v5.16.9: syarat belum lengkap saat entry, atau zona kode entry beda dari hasil analisa)  0.6  -> Disiplin
    Skor dimensi = 100 x (N - jumlah bobot terbesar per posisi) / N.
    Konsistensi = 100 x (0.4 sesi bersih + 0.3 hari bersih + 0.3 EWMA kepatuhan, lambda 0.15).
    Skor akhir = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi. Grade S>=95, A>=85, B>=75, C>=60, D. */
 "use strict";
 window.DNA = (function () {
-    const SEV = { Z: 1, O: 1, R: 1, L: 1, C: .6, M: .6, P: .6, X: .6, V: .6 };
-    const DIM = { disiplin: ['C', 'X', 'V'], risiko: ['O', 'R', 'L', 'M', 'P'], ketahanan: ['Z'] };
+    const SEV = { Z: 1, O: 1, R: 1, L: 1, A: 1, C: .6, M: .6, P: .6, X: .6, V: .6, S: .6 };
+    const DIM = { disiplin: ['C', 'X', 'V', 'A', 'S'], risiko: ['O', 'R', 'L', 'M', 'P'], ketahanan: ['Z'] };
     const WEIGHT = { disiplin: .30, risiko: .30, ketahanan: .25, konsistensi: .15 };
-    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', R: 'Riven', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain' };
+    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', R: 'Riven', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain', A: 'Tanpa analisa', S: 'Tidak sesuai analisa' };
     const GRADE = {
         S: ['SOP Automaton', 'Eksekusi mekanis sempurna.'],
         A: ['SOP Disciplined', 'Sangat patuh, deviasi minimal.'],
@@ -74,8 +76,8 @@ window.DNA = (function () {
        "Setelah loss" = posisi yang dibuka dalam 24 jam setelah posisi tepat sebelumnya ditutup rugi (BE tidak dihitung rugi). Selain itu = normal.
        Vonis: selisih >= 20 poin (setelah loss vs normal) = emosi; kebersihan perilaku < 75 = belum jadi kebiasaan; zona/warna/target salah >= 25% atau posisi bersih (>= 10) menang < 45% = analisa;
        selain itu hampir operator (75-84) atau operator sejati (>= 85). Di bawah 100 posisi = indikasi. */
-    const BEH = ['R', 'O', 'X', 'L', 'V'], ANA = ['Z', 'C', 'M'];
-    const TYPE_ORDER = ['X', 'R', 'O', 'L', 'V', 'Z', 'C', 'M', 'P'];
+    const BEH = ['R', 'O', 'X', 'L', 'V', 'A', 'S'], ANA = ['Z', 'C', 'M'];
+    const TYPE_ORDER = ['X', 'R', 'O', 'L', 'V', 'A', 'S', 'Z', 'C', 'M', 'P'];
     function operator(R, fmt) {
         if (!R || !R.rows || !R.rows.length) return null;
         const rows = R.rows, N = rows.length, pct = (a, b) => b ? a / b * 100 : 0;
@@ -135,6 +137,15 @@ window.DNA = (function () {
             else if (bd(aw, n) >= .6) pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `**${aw} dari ${n}** dibuka setelah posisi menang${big ? `, ${big} kali dengan lot lebih besar` : ''}.`, why: 'percaya diri setelah menang', tone: 'kebiasaan' });
             else pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `Lot bukan 0.01 sebanyak ${n} kali, tidak mengikuti hasil posisi sebelumnya.`, why: 'lot baku belum jadi kebiasaan', tone: 'kebiasaan' });
         }
+        const Aa = F('A'); if (Aa.length) {
+            const n = Aa.length, al = Aa.filter(x => aft[x.i]).length;
+            if (bd(al, n) >= .6) pats.push({ k: 'A', t: 'Tanpa analisa', n, ev: `**${al} dari ${n}** dibuka setelah loss tanpa mengisi analisa.`, why: 'ingin cepat masuk setelah loss', tone: 'emosi' });
+            else pats.push({ k: 'A', t: 'Tanpa analisa', n, ev: `**${n} posisi** dibuka tanpa mengisi analisa setelah alarm.`, why: 'langsung entry tanpa membaca chart', tone: 'kebiasaan' });
+        }
+        const Ss = F('S'); if (Ss.length) {
+            const n = Ss.length, nb = Ss.filter(x => x.r.t.an && x.r.t.an.ok === false).length;
+            pats.push({ k: 'S', t: 'Tidak sesuai analisa', n, ev: `**${nb} posisi** dibuka padahal syarat belum lengkap, ${n - nb} posisi memakai kode yang beda dari hasil analisa.`, why: 'mengabaikan hasil analisa sendiri', tone: 'kebiasaan' });
+        }
         const Vv = F('V'); if (Vv.length) {
             const c = {}; Vv.forEach(x => x.r.vn.forEach(nm => { c[nm] = (c[nm] || 0) + 1; })); const top = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 3);
             pats.push({ k: 'V', t: 'Aturan lain', n: Vv.length, ev: top.length ? `Aturan buatanmu yang dilanggar: **${top.map(x => x + ' (' + c[x] + 'x)').join(', ')}**.` : `Melanggar aturan buatanmu sendiri ${Vv.length} kali.`, why: 'aturan belum jadi kebiasaan', tone: 'kebiasaan' });
@@ -160,6 +171,8 @@ window.DNA = (function () {
             if (r.F.X) cx.push(exitMethodOf(r.t) === 'BE' ? 'Ditutup di titik impas (BE), bukan oleh SL atau TP.' : `Ditutup manual di ${m$(pnl)}. ${pnl > 0 ? 'TP' : 'SL'} belum kena, kamu keluar sendiri.`);
             if (r.F.L) cx.push(`Lot ${r.t.lots}, aturan baku 0.01.`);
             if (r.F.Z) cx.push(r.t.zone === 'balik' ? 'Entry di Zona Pembalikan, dilarang.' : 'Entry di Zona Jenuh, dilarang.');
+            if (r.F.A) cx.push('Dibuka tanpa analisa setelah alarm.');
+            if (r.F.S) cx.push(r.t.an && r.t.an.ok === false ? 'Syarat analisa belum lengkap saat entry.' : 'Kode entry beda dari hasil analisa.');
             if (r.F.C) cx.push('Warna bodi H1 tidak searah.'); if (r.F.M) cx.push('Jarak target mepet.'); if (r.F.P) cx.push('SL atau TP tidak terpasang.');
             return { date: String(r.t.date), id: r.i + 1, chips, text: cx.join(' ') };
         });
@@ -176,6 +189,8 @@ window.DNA = (function () {
             O: ['Berhenti di batas harian', 'Setelah posisi ke-3 hari itu (atau 1 per sesi), tutup MT5 dan tunggu besok.'],
             L: ['Kunci lot di 0.01', 'Jadikan 0.01 lot default di MT5 supaya tidak perlu mengetik lot tiap entry.'],
             V: ['Tempel aturan buatanmu di dekat chart', 'Baca aturan itu sebelum menekan tombol entry.'],
+            A: ['Isi analisa tiap alarm', 'Centang syarat di banner Analisa sebelum membuka form posisi. Tanpa analisa, jangan entry.'],
+            S: ['Entry hanya dengan hasil analisa', 'Syarat belum lengkap berarti tunggu alarm +1 jam atau lewati. Pakai kode yang sama dengan hasil analisa.'],
             Z: ['Bekukan analisa di zona terlarang', 'Tunggu S&R baru terbentuk utuh atau reset candle ekstrem terpenuhi.'],
             C: ['Cek warna bodi H1 sebelum entry', 'Bodi beda warna? Pakai Opsi +1 Jam, jangan paksa entry.'],
             M: ['Lewati target mepet', 'Bila jarak target kurang dari 150 pips, jangan entry.'] };
@@ -201,6 +216,8 @@ window.DNA = (function () {
             if (hasTime) { const rr = rivenAt(P, ts); if (rr) { F.R = 1; rv = rr.k; rvs = rr.ks.concat(rr.off && rr.k === 'dobel' ? ['luar'] : []); if (rr.k === 'jam' || rr.k === 'sesi') { rg = rr.gap; rgp = Number(rr.a && rr.a.pnl) || 0; } } }
             const vn = (window.RVC ? window.RVC.codesOf(t).filter(c => (window.RVC.get(c) || {}).dna === 'V').map(c => window.RVC.get(c).name) : []);
             if (t.zone === 'balik' || t.zone === 'jenuh') F.Z = 1;
+            /* v5.16.9: cap analisa sebelum entry. an = 0 tanpa analisa; an objek: syarat belum lengkap atau zona beda dari hasil analisa */
+            if (t.an === 0) F.A = 1; else if (t.an && typeof t.an === 'object' && (t.an.ok === false || (t.an.z && t.zone && t.an.z !== t.zone))) F.S = 1;
             /* otomatis dari data posisi */
             if (Math.abs((Number(t.lots) || 0) - .01) > 1e-9) F.L = 1;
             if (num(t.sl) === null || num(t.tp) === null || !Number(t.sl) || !Number(t.tp)) F.P = 1;

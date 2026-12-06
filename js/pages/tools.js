@@ -25,6 +25,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     const MT = window.METODE.useMetode();
     window.CODES.useCodes();
     const pinS = usePinState();
+    const anaS = window.ANA ? window.ANA.useAna() : { cfg: { on: false } };
     const EJ = useAppearance(), al = window.useAlarmSummary ? window.useAlarmSummary() : { on: 0, next: null };
     const needle = q.trim().toLowerCase();
     /* carousel putar: 3 salinan kartu, mulai dari salinan tengah, lompat diam-diam ke salinan tengah saat mendekati ujung */
@@ -47,6 +48,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         return React.createElement(window.CodesPage, { onBack: () => go(null), tab: ap.tab });
     if (page === 'pin')
         return React.createElement(window.PinPage, { onBack: () => go(null) });
+    if (page === 'ana')
+        return React.createElement(window.AnaPage, { onBack: () => go(null) });
     if (page === 'risk')
         return React.createElement("section", null,
             React.createElement(SubHead, { title: "Risk calculator", onBack: () => go(null) }),
@@ -68,6 +71,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
             sum: { name: 'Kode & Alasan', value: nCodes + ' kode', color: '#06b6d4', desc: 'Ubah daftar kode Entry, TP, SL, ERR dari sini. Data ikut tersinkron ke cloud.' } },
         { id: 'pin', tc: '#6366f1', icon: React.createElement(Icon, { name: "Lock", size: 28 }), cat: 'KEAMANAN', title: 'Kunci aplikasi', nm: 'Kunci app', sb: pinS.enabled ? (pinS.type === 'pat' ? 'Pola' : 'PIN') + (pinS.cfg.fp || pinS.cfg.face ? ' + bio' : '') : 'Nonaktif', desc: 'PIN atau pola, ditambah sidik jari dan wajah, diminta setiap aplikasi dibuka ulang.', key: 'kunci aplikasi pin pola sidik jari wajah biometrik fingerprint face keamanan password sandi lock kode ubah hapus otomatis lupa', open: () => go('pin'),
             sum: { name: 'Kunci aplikasi', value: pinS.enabled ? (pinS.type === 'pat' ? 'Pola' : 'PIN') : 'Nonaktif', color: pinS.enabled ? '#6366f1' : undefined, desc: 'PIN atau pola diminta saat aplikasi dibuka ulang, bisa dibantu sidik jari atau wajah. Salah 5 kali, aplikasi terkunci sementara.' } }
+        ,{ id: 'ana', tc: '#22b573', icon: React.createElement(Icon, { name: "ClipboardCheck", size: 28 }), cat: 'DISIPLIN', title: 'Analisa entry', nm: 'Analisa', sb: anaS.cfg.on ? 'Wajib' : 'Nonaktif', desc: 'Centang syarat analisa setelah alarm sebelum entry.', key: 'analisa entry checklist centang syarat sebelum alarm sesi wajib kode h1 h2 pelanggaran tanpa analisa', open: () => go('ana'),
+            sum: { name: 'Analisa entry', value: anaS.cfg.on ? 'Wajib' : 'Nonaktif', color: anaS.cfg.on ? '#22b573' : undefined, desc: 'Setelah alarm sesi, centang syarat analisa dulu. Hasilnya jadi kode entry otomatis. Posisi tanpa analisa dicatat pelanggaran di Rapor DNA.' } }
     ];
     const onScroll = e => {
         const el = e.currentTarget, g = carGeom(el); if (!g) return;
@@ -76,7 +81,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         clearTimeout(carT.current);
         carT.current = setTimeout(() => { if (!carRef.current) return; const x = carRef.current.scrollLeft; if (x < g.set * 0.5) carJump(carRef.current, g.set); else if (x > g.set * 1.5) carJump(carRef.current, -g.set); }, 160);
     };
-    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' } };
+    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' } };
     let results = null;
     if (needle) {
         const E = [];
@@ -101,14 +106,16 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         pr('Kunci aplikasi', 'aktifkan matikan nyalakan keamanan pin pola'); pr('Buat PIN', '6 angka baru'); pr('Buat pola', 'gambar titik sembilan'); pr('Kunci utama', 'ganti pin pola metode');
         pr('Sidik jari', 'fingerprint biometrik buka cepat'); pr('Wajah', 'face scan kunci wajah biometrik'); pr('Ubah PIN', 'ganti pin lama'); pr('Ubah pola', 'ganti pola lama'); pr('Hapus kunci', 'matikan nonaktifkan hapus pin pola');
         pr('Kunci otomatis', 'kapan terkunci latar belakang menit dibuka ulang'); pr('Lupa PIN atau pola', 'reset password akun');
+        const an = (title, key) => E.push({ tool: 'ana', title, sub: 'Analisa entry', key: key || '', act: () => go('ana') });
+        an('Wajib analisa sebelum entry', 'aktifkan matikan checklist'); an('Syarat per setup', 'follow trend retest lanjutan tambah ubah urutan'); an('Tanya sesi diambil', 'alarm susulan opsi kedua mati otomatis'); an('Tanya posisi sesi lalu', 'masih running analisa dibatalkan satu posisi');
         const words = needle.split(/\s+/).filter(Boolean);
         const sc = e => { const t = e.title.toLowerCase(), h = t + ' ' + e.sub.toLowerCase() + ' ' + e.key.toLowerCase(); if (!words.every(w => h.indexOf(w) >= 0)) return -1; return (e.top ? 0 : 10) + (t.indexOf(needle) === 0 ? 0 : t.indexOf(needle) > 0 ? 2 : 5) + (words.every(w => t.indexOf(w) >= 0) ? 0 : 3); };
         const hit = E.map(e => ({ e, s: sc(e) })).filter(x => x.s >= 0);
-        results = ['risk', 'alarm', 'metode', 'codes', 'pin', 'look'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
+        results = ['risk', 'alarm', 'metode', 'codes', 'ana', 'pin', 'look'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
     }
     const total = results ? results.reduce((n, g) => n + g.rows.length, 0) : 0;
     return React.createElement("section", { className: "tl" },
-        React.createElement(PageHeading, { title: "Trading Tools", description: "Kalkulator risk, alarm, metode, kode, kunci PIN, dan tampilan aplikasi.", className: "relaxed" }),
+        React.createElement(PageHeading, { title: "Trading Tools", description: "Kalkulator risk, alarm, metode, kode, analisa entry, kunci PIN, dan tampilan aplikasi.", className: "relaxed" }),
         React.createElement("div", { className: "search-box tl-search" },
             React.createElement(Search, { size: 15 }),
             React.createElement("input", { value: q, onChange: e => { setQ(e.target.value); setMore({}); }, placeholder: "Cari tool atau pengaturan\u2026", "aria-label": "Cari tool atau pengaturan" }),

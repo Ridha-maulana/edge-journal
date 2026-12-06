@@ -1,4 +1,4 @@
-/* Alarm (v5.16.8): penyimpanan lokal, jadwal, alarm susulan, nada dering, bunyi di dalam aplikasi, dan alarm native di APK.
+/* Alarm (v5.16.9): penyimpanan lokal, jadwal, alarm susulan, nada dering, bunyi di dalam aplikasi, dan alarm native di APK.
    - Data hanya di HP ini (localStorage "ej-alarms-v1"), tidak ikut sinkron online.
    - Aplikasi terbuka (web/PWA): jam dicek tiap detik, layar alarm + nada + getar.
    - APK 1.4.0+ (plugin EjAlarm): jadwal dikirim ke AlarmManager Android, jadi alarm berbunyi walau aplikasi tertutup atau HP terkunci,
@@ -100,8 +100,9 @@
         for (; d.getTime() <= to; d.setDate(d.getDate() + 1)) {
             if (!matchDay(a, d)) continue;
             if (a.skip && a.skip === ymd(d)) continue; /* "matikan hari ini": kejadian pada tanggal ini dilewati */
-            const base = baseOfDate(a, d);
+            const base = baseOfDate(a, d), cutMin = a.cut && a.cut.day === ymd(d) ? a.cut.min : -1;
             steps.forEach(s => {
+                if (cutMin >= 0 && s.min > cutMin) return; /* v5.16.9: sesi sudah diambil, sisa alarm susulan hari ini dilewati */
                 const t = base + s.min * 60000;
                 if (t > from && t <= to) out.push({ alarm: a, aid: a.id, t, step: s.s, msg: s.msg, key: a.id + '|' + base + '|' + s.s });
             });
@@ -443,16 +444,30 @@
         const o = Object.assign({}, a, { dur: durOf(a), s: Math.max(0, Math.min(59, +a.s || 0)), tone: (a.tone === 'sistem' || (a.tone === 'hp' && a.tu) || TONES[a.tone]) ? a.tone : 'klasik', tu: String(a.tu || '').slice(0, 400), tt: String(a.tt || '').slice(0, 80), follows: (a.follows || []).map(f => ({ min: Math.max(1, Math.min(720, +f.min || 5)), msg: String(f.msg || '').slice(0, 80) })).sort((x, y) => x.min - y.min), label: String(a.label || '').slice(0, 60) });
         if (o.repeat !== 'once' && !(o.days && o.days.length)) o.repeat = 'once';
         if (o.repeat === 'once') o.date = ymd(new Date(nextAt(o.h, o.m, o.s)));
-        o.on = true; o.skip = '';
+        o.on = true; o.skip = ''; o.cut = '';
         if (!o.id) { o.id = 'al' + Date.now().toString(36) + (++st.seq); o.n = (st.list.reduce((m, x) => Math.max(m, x.n | 0), 0)) + 1; st.list.push(o); }
         else st.list = st.list.map(x => x.id === o.id ? Object.assign({}, x, o) : x);
         persist();
         return o;
     }
+    /* v5.16.9: sesi diambil. Alarm sesi (jam 09, 17, 21 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
+    function cutRest(now) {
+        let best = null; const d = new Date(now);
+        st.list.forEach(a => {
+            if (!a.on || !matchDay(a, d) || [9, 17, 21].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
+            const base = baseOfDate(a, d); if (base > now || now > base + 6 * 3600000) return;
+            if (!best || base > best.base) best = { a, base };
+        });
+        if (!best) return null;
+        const min = Math.max(0, Math.floor((now - best.base) / 60000)), day = ymd(d), id = best.a.id;
+        st.list = st.list.map(x => x.id === id ? Object.assign({}, x, { cut: { day, min } }) : x);
+        persist();
+        return { id, time: hm(best.a.h, best.a.m, 0) };
+    }
     function toggle(id, on) {
         st.list = st.list.map(a => {
             if (a.id !== id) return a;
-            const b = Object.assign({}, a, { on, skip: '' });
+            const b = Object.assign({}, a, { on, skip: '', cut: '' });
             if (on && b.repeat === 'once') b.date = ymd(new Date(nextAt(b.h, b.m, b.s || 0)));
             return b;
         });
@@ -483,7 +498,7 @@
     }
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
     window.EJAlarm = {
-        DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, dayLabel, ensurePermission, openSettings, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, dayLabel, ensurePermission, openSettings, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },

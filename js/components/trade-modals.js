@@ -8,10 +8,11 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const cf = prefill && prefill.calc ? prefill : null;
     const str = v => v == null ? '' : String(v);
     const [tzMode, setTzMode] = useState(mt5GetTz());
-    const [form, setForm] = useState(pf ? { symbol: pf.symbol, side: pf.side, date: pf.date, closeDate: pf.closeDate || '', entry: str(pf.entry), exit: str(pf.exit), lots: String(pf.lots), sl: str(pf.sl), tp: str(pf.tp), fees: String(pf.fees || 0), exitMethod: pf.exitMethod || '', setup: '', zone: '', en: '', review: '', rv: '', rvT: rvTypeInit('', pf.exitMethod), brokerPnl: pf.net != null ? String(pf.net) : '', screenshots: pf.shot ? [pf.shot] : [] }
-        : cf ? { symbol: cf.symbol, side: cf.side, date: isoNow(), closeDate: '', entry: str(cf.entry), exit: '', lots: String(cf.lots), sl: str(cf.sl), tp: str(cf.tp), fees: '0', exitMethod: '', setup: '', zone: '', en: '', review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] }
+    const anaEn = !initial && window.ANA ? window.ANA.prefillEn(pf ? pf.date : '') : ''; /* v5.16.9: kode dari analisa sebelum entry */
+    const [form, setForm] = useState(pf ? { symbol: pf.symbol, side: pf.side, date: pf.date, closeDate: pf.closeDate || '', entry: str(pf.entry), exit: str(pf.exit), lots: String(pf.lots), sl: str(pf.sl), tp: str(pf.tp), fees: String(pf.fees || 0), exitMethod: pf.exitMethod || '', setup: '', zone: '', en: anaEn, review: '', rv: '', rvT: rvTypeInit('', pf.exitMethod), brokerPnl: pf.net != null ? String(pf.net) : '', screenshots: pf.shot ? [pf.shot] : [] }
+        : cf ? { symbol: cf.symbol, side: cf.side, date: isoNow(), closeDate: '', entry: str(cf.entry), exit: '', lots: String(cf.lots), sl: str(cf.sl), tp: str(cf.tp), fees: '0', exitMethod: '', setup: '', zone: '', en: anaEn, review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] }
             : initial ? { ...initial, entry: str(initial.entry), exit: str(initial.exit), lots: str(initial.lots), sl: str(initial.sl), tp: str(initial.tp), fees: str(initial.fees || 0), closeDate: initial.closeDate || '', exitMethod: initial.exitMethod || '', setup: initial.setup || '', zone: initial.zone || '', en: window.ENC.canon(initial.en), review: initial.review || '', rv: window.RVC.canon(initial.rv) || '', rvs: window.RVC.get(initial.rv) && Array.isArray(initial.rvs) ? window.RVC.codesOf(initial) : [], rvT: rvTypeInit(initial.rv, initial.exitMethod), brokerPnl: '', screenshots: initial.screenshots || [] }
-                : { symbol: 'XAUUSD', side: 'Long', date: isoNow(), closeDate: '', entry: '', exit: '', lots: '0.01', sl: '', tp: '', fees: '0', exitMethod: '', setup: '', zone: '', en: '', review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] });
+                : { symbol: 'XAUUSD', side: 'Long', date: isoNow(), closeDate: '', entry: '', exit: '', lots: '0.01', sl: '', tp: '', fees: '0', exitMethod: '', setup: '', zone: '', en: anaEn, review: '', rv: '', rvT: '', brokerPnl: '', screenshots: [] });
     const [closed, setClosed] = useState(!!(pf ? (!pf.chart && pf.exit != null) : initial ? initial.status === 'closed' : false));
     const symOpts = React.useMemo(() => symbolOptions(pf && pf.symbol), []);
     const [adjOpen, setAdjOpen] = useState(false);
@@ -49,7 +50,9 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         if (window.ENC.get(data.en)) data.zone = window.ENC.zoneOf(data.en); else delete data.en;
         if (!data.zone) delete data.zone;
         data.pnl = closed && data.exit !== '' ? (hasBroker ? Number(form.brokerPnl) : pnlFor(data, data.exit)) : 0;
+        if (!initial && window.ANA) { const an = window.ANA.tag(data); if (an !== undefined) data.an = an; } /* v5.16.9: cap analisa sebelum entry (objek = ada analisa, 0 = tanpa analisa) */
         onSave(data);
+        if (!initial && window.ANA) window.ANA.saved(data);
     }
     const cn = (pf && pf.notes) || [];
     const scanBox = pf && (pf.chart ? h("div", { className: "scan-result" },
