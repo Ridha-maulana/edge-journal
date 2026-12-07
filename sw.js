@@ -1,4 +1,4 @@
-const C='ej3-5.17.1';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.17.2';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -46,7 +46,7 @@ const SHELL=[
   './js/components/trade-modals.js',
   './js/firebase/cloud-sync.js',
   './js/firebase/cloud-ui.js',
-  './js/components/pin-lock.js', './js/components/ana-ui.js', './js/lib/analisa.js',
+  './js/components/pin-lock.js', './js/components/ana-ui.js', './js/components/prefs-ui.js', './js/lib/prefs-sync.js', './js/lib/analisa.js',
   './js/firebase/firebase-config.js',
   './js/vendor/react-19.2.8.min.js',
   './js/lib/errors.js',

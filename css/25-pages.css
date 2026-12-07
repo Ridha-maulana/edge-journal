@@ -910,13 +910,43 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!imp
 .o2-sec{padding-top:20px;margin-top:20px}.o2-sec h4{font-size:16px;font-weight:500}
 .o2-read{background:none;border-radius:0;padding:0 0 0 12px;border-left:2px solid var(--c4);font-size:13px}.o2-read b{font-weight:500}
 .o2-t b{font-weight:500}.o2-t em{font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.o2-bar{height:4px;margin-top:8px;border-radius:2px}.o2-bar i{border-radius:2px;background:var(--c122)!important}
 .o2-pat>b{font-weight:500}.o2-ev b{font-weight:500;color:var(--c0)}
-.o2-why{background:none!important;padding:0;border-radius:0;font-weight:400;font-size:12.5px;color:var(--c122)!important;margin-top:8px}
-.o2-cc span{background:none!important;border:1px solid var(--c4);color:var(--c0)!important;font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border-radius:6px;padding:2px 8px}
 .o2-more{font-weight:500}
 .o2-two{gap:0;margin-top:16px}.o2-two>div{border:0;border-radius:0;padding:0 0 0 16px;border-left:1px solid var(--c4)}.o2-two>div:first-child{border-left:0;padding-left:0}
-.o2-two b{font:500 28px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--c0)!important}
 .o2-fx b,.o2-ck b{font-weight:500}.o2-n{font-weight:500;background:none;border:1px solid var(--c4)}
 .o2-goal{background:none;border:0;border-left:2px solid var(--c4);border-radius:0;padding:0 0 0 12px}
+/* v5.17.2: DNA berwarna dan judul tebal lagi (warna dari style inline: hijau, merah, kuning) */
+.o2-lbl{font-weight:600}.o2-big{font-size:28px;font-weight:800}
+.o2-say b{font-weight:700;color:var(--c0)}.o2-tri b{font-weight:800}
+.o2-sec h4{font-size:18px;font-weight:700}.o2-sub+.o2-pat{margin-top:12px}
+.o2-t b{font-weight:600}.o2-bar{height:8px;border-radius:4px}.o2-bar i{border-radius:4px}
+.o2-pat>b,.o2-ev b{font-weight:700}
+.o2-why{font-weight:700;font-size:12px;padding:5px 10px;border-radius:999px;margin-top:10px}
+.o2-cc span{font-weight:700;font-size:12px;border-radius:999px;padding:3px 9px}
+.o2-fx b,.o2-ck b{font-weight:700}.o2-n{font-weight:800;border:0}.o2-more{font-weight:700}.o2-two b{font-weight:800}
+/* v5.17.2: pilihan sesi per akun (Tools > Analisa entry) */
+.ss-grp{border:1px solid var(--c4);border-radius:14px;overflow:hidden}
+.ss-ac{padding:16px;border-top:1px solid var(--c4)}.ss-ac:first-child{border-top:0}
+.ss-hd{display:flex;align-items:baseline;gap:12px}.ss-hd b{font-size:16px;font-weight:600;color:var(--c0)}.ss-hd small{font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122)}
+.ss-all{margin-left:auto;background:none;border:0;color:var(--c122);font-family:inherit;font-size:13px;font-weight:500;padding:8px 0 8px 12px;margin-top:-8px;margin-bottom:-8px}
+.ss-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ss-c{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:60px;padding:10px 12px;border-radius:12px;border:1px solid var(--c4);background:none;color:var(--c122);text-align:left;font-family:inherit;position:relative}
+.ss-c b{font-size:14px;font-weight:500;color:var(--c122)}.ss-c small{font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122)}
+.ss-c i{position:absolute;right:10px;bottom:10px;width:18px;height:18px;border-radius:6px;border:1.5px solid var(--c122);display:grid;place-items:center;color:var(--c1)}
+.ss-c.on{border-color:var(--c0);background:var(--c2)}.ss-c.on b{color:var(--c0)}.ss-c.on i{background:var(--c0);border-color:var(--c0)}
+.ss-ct{margin:10px 0 0;font-size:12.5px;line-height:1.5;color:var(--c122)}.ss-ct u{text-decoration:none;color:var(--c0);font-weight:500}
+/* v5.17.2: halaman Pengaturan tersimpan */
+.sv-top{display:flex;align-items:center;gap:10px;padding:4px 0 16px;font-size:14px;color:var(--c122)}.sv-top i{width:8px;height:8px;border-radius:50%;background:var(--c118)}.sv-top b{color:var(--c0);font-weight:600}.sv-top span{margin-left:auto;font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sv-g{border:1px solid var(--c4);border-radius:14px;overflow:hidden}
+.sv-r{display:flex;align-items:center;gap:12px;padding:14px 16px;border-top:1px solid var(--c4)}.sv-r:first-child{border-top:0}
+.sv-r b{display:block;font-size:15px;font-weight:600;color:var(--c0)}.sv-r small{display:block;font-size:12.5px;color:var(--c122);margin-top:2px;line-height:1.4}
+.sv-r em{margin-left:auto;font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122);font-style:normal;white-space:nowrap}
+.sv-bt{width:100%;margin-top:16px;height:52px;border-radius:12px;border:1px solid var(--c4);background:none;color:var(--c0);font-family:inherit;font-size:15px;font-weight:500}
+/* v5.17.2: status analisa di layar alarm */
+.rs-st{display:flex;align-items:center;gap:8px;margin-top:16px;font:400 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:rgba(255,255,255,.62)}.rs-st i{width:6px;height:6px;border-radius:50%;background:var(--d)}
+.rs-bar{display:flex;gap:4px;margin-top:12px;width:200px}.rs-bar i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.16)}.rs-bar i.d{background:rgba(255,255,255,.7)}.rs-bar i.n{background:#fff}
+/* v5.17.2: menu bawah ikut hilang saat form Tambah posisi di-scroll ke bawah */
+body.nav-is-hidden.popup-open .bottom-nav{transform:translateY(120%)!important}
+body.nav-is-hidden .modal-backdrop.fs{bottom:0!important}
+body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
 

@@ -36,6 +36,8 @@ function App() {
             if (mt) saved.metode = mt;
             const cd = (d.codes && typeof d.codes === 'object') ? d.codes : currentCodesData();
             if (cd) saved.codes = cd;
+            const pf = (d.prefs && typeof d.prefs === 'object') ? d.prefs : currentPrefsData();
+            if (pf) saved.prefs = pf;
             localStorage.setItem('edge-journal-v3', JSON.stringify(saved));
             setAccounts(next); setActiveAccountId(active);
             return true;
@@ -55,7 +57,7 @@ function App() {
     useEffect(() => { const g = e => goTab(e.detail), a = () => { setAccountMode('manage'); setShowAccount(true); }; window.addEventListener('ej-goto', g); window.addEventListener('ej-account', a); return () => { window.removeEventListener('ej-goto', g); window.removeEventListener('ej-account', a); }; });
     useEffect(() => { setExpanded(null); }, [tab]);
     useEffect(() => { const lastY = new WeakMap(); let lastEl = null; const onScroll = e => { const t = e.target === document ? document.documentElement : e.target; if (!t || t.nodeType !== 1)
-        return; if (t.closest && t.closest('.modal-backdrop,.dp-sheet,.tsel-sheet,[data-confirm]'))
+        return; if (t.closest && t.closest('.modal-backdrop:not(.fs),.dp-sheet,.tsel-sheet,[data-confirm]'))
         return; const y = t === document.documentElement ? (window.scrollY || t.scrollTop || 0) : t.scrollTop; const prev = lastY.get(t) || 0; lastY.set(t, y); if (y === prev)
         return; lastEl = t; if (y <= 70)
         setNavHidden(false);
@@ -64,7 +66,7 @@ function App() {
     useEffect(() => { document.body.classList.toggle('nav-is-hidden', navHidden); }, [navHidden]);
     /* v5.15.10: menu bawah ikut muncul lagi saat kembali ke halaman utama dari Statistik / DNA (sebelumnya tetap tersembunyi karena status "tergulir ke bawah" ikut terbawa), dan saat aplikasi dibuka kembali dari latar belakang */
     useEffect(() => { const show = () => setNavHidden(false), vis = () => { if (!document.hidden) show(); }; window.addEventListener('ej-nav-show', show); document.addEventListener('visibilitychange', vis); window.addEventListener('pageshow', show); return () => { window.removeEventListener('ej-nav-show', show); document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', show); }; }, []);
-    useEffect(() => { document.body.classList.toggle('popup-open', !!(showAdd || editingTrade || closingTrade || showAccount)); }, [showAdd, editingTrade, closingTrade, showAccount]);
+    useEffect(() => { document.body.classList.toggle('popup-open', !!(showAdd || editingTrade || closingTrade || showAccount)); setNavHidden(false); }, [showAdd, editingTrade, closingTrade, showAccount]); /* v5.17.2: form tambah posisi di-scroll ke bawah = menu bawah hilang; buka/tutup form = muncul lagi */
     /* gestur kembali sistem: tiap popup / tab selain Beranda adalah satu lapisan (js/lib/back.js) */
     useBackLayer(tab !== 'performance', () => { setTab('performance'); try { window.scrollTo(0, 0); } catch (e) { } });
     useBackLayer(showAdd, () => { setShowAdd(false); setPrefill(null); });

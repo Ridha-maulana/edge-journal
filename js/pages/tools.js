@@ -50,6 +50,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         return React.createElement(window.PinPage, { onBack: () => go(null) });
     if (page === 'ana')
         return React.createElement(window.AnaPage, { onBack: () => go(null) });
+    if (page === 'sync')
+        return React.createElement(window.PrefsPage, { onBack: () => go(null) });
     if (page === 'risk')
         return React.createElement("section", null,
             React.createElement(SubHead, { title: "Risk calculator", onBack: () => go(null) }),
@@ -73,6 +75,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
             sum: { name: 'Kunci aplikasi', value: pinS.enabled ? (pinS.type === 'pat' ? 'Pola' : 'PIN') : 'Nonaktif', color: pinS.enabled ? '#6366f1' : undefined, desc: 'PIN atau pola diminta saat aplikasi dibuka ulang, bisa dibantu sidik jari atau wajah. Salah 5 kali, aplikasi terkunci sementara.' } }
         ,{ id: 'ana', tc: '#22b573', icon: React.createElement(Icon, { name: "ClipboardCheck", size: 28 }), cat: 'DISIPLIN', title: 'Analisa entry', nm: 'Analisa', sb: anaS.cfg.on ? 'Wajib' : 'Nonaktif', desc: 'Jawab 4 pertanyaan analisa setelah alarm sebelum entry.', key: 'analisa entry checklist centang syarat sebelum alarm sesi wajib kode h1 h2 pelanggaran tanpa analisa', open: () => go('ana'),
             sum: { name: 'Analisa entry', value: anaS.cfg.on ? 'Wajib' : 'Nonaktif', color: anaS.cfg.on ? '#22b573' : undefined, desc: 'Setelah alarm sesi, jawab pertanyaan analisa dulu. Hasilnya jadi kode entry otomatis. Posisi tanpa analisa dicatat pelanggaran di Rapor DNA.' } }
+        ,{ id: 'sync', tc: '#0ea5e9', icon: React.createElement(Icon, { name: "Cloud", size: 28 }), cat: 'DATA', title: 'Pengaturan tersimpan', nm: 'Tersimpan', sb: 'Online', desc: 'Pengaturan Tools ikut tersimpan online, tidak perlu atur ulang setelah pasang ulang.', key: 'pengaturan tersimpan online sinkron cloud backup pasang ulang ganti hp data', open: () => go('sync'),
+            sum: { name: 'Pengaturan tersimpan', value: 'Online', color: '#0ea5e9', desc: 'Tampilan, analisa, alarm, kode, dan metode ikut tersimpan di akun online. PIN dan nada dering tetap di HP ini.' } }
     ];
     const onScroll = e => {
         const el = e.currentTarget, g = carGeom(el); if (!g) return;
@@ -81,7 +85,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         clearTimeout(carT.current);
         carT.current = setTimeout(() => { if (!carRef.current) return; const x = carRef.current.scrollLeft; if (x < g.set * 0.5) carJump(carRef.current, g.set); else if (x > g.set * 1.5) carJump(carRef.current, -g.set); }, 160);
     };
-    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' } };
+    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' }, sync: { name: 'DATA', tc: '#0ea5e9', icon: 'Cloud' } };
     let results = null;
     if (needle) {
         const E = [];
@@ -107,11 +111,13 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         pr('Sidik jari', 'fingerprint biometrik buka cepat'); pr('Wajah', 'face scan kunci wajah biometrik'); pr('Ubah PIN', 'ganti pin lama'); pr('Ubah pola', 'ganti pola lama'); pr('Hapus kunci', 'matikan nonaktifkan hapus pin pola');
         pr('Kunci otomatis', 'kapan terkunci latar belakang menit dibuka ulang'); pr('Lupa PIN atau pola', 'reset password akun');
         const an = (title, key) => E.push({ tool: 'ana', title, sub: 'Analisa entry', key: key || '', act: () => go('ana') });
-        an('Wajib analisa sebelum entry', 'aktifkan matikan checklist'); an('Teks pertanyaan analisa', 'ubah kalimat pertanyaan support resistance tren candle'); an('Berlaku untuk akun', 'semua akun akun terpilih pilih akun'); an('Mode uji', 'coba demo tes di luar jam alarm'); an('Tanya sesi diambil', 'alarm susulan opsi kedua mati otomatis'); an('Tanya posisi sesi lalu', 'masih running analisa dibatalkan satu posisi');
+        an('Wajib analisa sebelum entry', 'aktifkan matikan checklist'); an('Teks pertanyaan analisa', 'ubah kalimat pertanyaan support resistance tren candle'); an('Akun dan sesi', 'berlaku untuk akun semua akun akun terpilih pilih akun sesi asia london new york centang'); an('Mode uji', 'coba demo tes di luar jam alarm'); an('Tanya sesi diambil', 'alarm susulan opsi kedua mati otomatis'); an('Tanya posisi sesi lalu', 'masih running analisa dibatalkan satu posisi');
+        const sy = (title, key) => E.push({ tool: 'sync', title, sub: 'Pengaturan tersimpan', key: key || '', act: () => go('sync') });
+        sy('Pengaturan tersimpan', 'online sinkron cloud backup simpan'); sy('Sinkronkan sekarang', 'sync kirim unggah'); sy('Hanya di HP ini', 'lokal pin nada dering');
         const words = needle.split(/\s+/).filter(Boolean);
         const sc = e => { const t = e.title.toLowerCase(), h = t + ' ' + e.sub.toLowerCase() + ' ' + e.key.toLowerCase(); if (!words.every(w => h.indexOf(w) >= 0)) return -1; return (e.top ? 0 : 10) + (t.indexOf(needle) === 0 ? 0 : t.indexOf(needle) > 0 ? 2 : 5) + (words.every(w => t.indexOf(w) >= 0) ? 0 : 3); };
         const hit = E.map(e => ({ e, s: sc(e) })).filter(x => x.s >= 0);
-        results = ['risk', 'alarm', 'metode', 'codes', 'ana', 'pin', 'look'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
+        results = ['risk', 'alarm', 'metode', 'codes', 'ana', 'pin', 'look', 'sync'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
     }
     const total = results ? results.reduce((n, g) => n + g.rows.length, 0) : 0;
     return React.createElement("section", { className: "tl" },

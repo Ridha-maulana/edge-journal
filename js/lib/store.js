@@ -50,11 +50,17 @@ function currentCodesData() {
     try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.codes && typeof p.codes === 'object') return p.codes; const m = JSON.parse(localStorage.getItem('ej-codes-v1') || 'null'); if (m && typeof m === 'object' && (Object.keys(m.ov || {}).length || (m.add || []).length || Object.keys(m.alias || {}).length)) return m; } catch (e) { }
     return null;
 }
+/* Pengaturan Tools (tampilan, analisa, zona waktu) ikut tersimpan di field "prefs" (js/lib/prefs-sync.js) */
+function currentPrefsData() {
+    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.prefs && typeof p.prefs === 'object') return p.prefs; } catch (e) { }
+    return null;
+}
 function saveStore(activeAccountId, accounts) {
-    const o = { activeAccountId, accounts }, al = currentAlarmData(), mt = currentMetodeData(), cd = currentCodesData();
+    const o = { activeAccountId, accounts }, al = currentAlarmData(), mt = currentMetodeData(), cd = currentCodesData(), pf = currentPrefsData();
     if (al) o.alarms = al;
     if (mt) o.metode = mt;
     if (cd) o.codes = cd;
+    if (pf) o.prefs = pf;
     localStorage.setItem('edge-journal-v3', JSON.stringify(o)); markLocalChanged();
 }
 function normalizeAccounts(accounts) { return (accounts || []).map(a => ({ ...a, capitalHistory: Array.isArray(a.capitalHistory) ? a.capitalHistory : [] })); }

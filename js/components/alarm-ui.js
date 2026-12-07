@@ -393,18 +393,23 @@
     }
     function RingView({ list }) {
         useNow(1000);
-        const r = list[list.length - 1], d = new Date(), gate = window.ANA && window.ANA.ringGate ? window.ANA.ringGate(r) : null; /* v5.16.11: alarm sesi entry -> tombol Mulai analisa */
+        const r = list[list.length - 1], d = new Date(), gate = window.ANA && window.ANA.ringGate ? window.ANA.ringGate(r) : null; /* v5.16.11: alarm sesi entry -> tombol analisa. v5.17.2: Mulai / Lanjut analisa / Tambah posisi */
+        const lbl = !gate ? "" : gate.mode === 'add' ? "Tambah posisi" : gate.mode === 'resume' ? "Lanjut analisa" : "Mulai analisa";
+        const note = !gate ? "Berbunyi dan bergetar sampai dimatikan" : gate.mode === 'add' ? "Dibuka di halaman Tambah posisi" : gate.mode === 'resume' ? "Dibuka di pertanyaan " + (gate.n + 1) + ", yang terakhir belum dijawab" : "Berbunyi dan bergetar sampai analisa dimulai";
         return h("div", { className: "al-ring", role: "alertdialog", "aria-modal": "true", "aria-label": "Alarm berbunyi" },
             h(Dial, null),
             h("small", { className: "al-rs" }, r.sub),
             h("div", { className: "al-rt", "aria-live": "off" }, A.pad(d.getHours()) + ":" + A.pad(d.getMinutes()) + ":" + A.pad(d.getSeconds())),
             r.msg && h("b", { className: "al-rm" }, r.msg),
+            gate && gate.mode !== 'start' && h("div", { className: "rs-st", style: { "--d": gate.mode === 'add' && gate.c && gate.c.ok === false ? "#f0b429" : gate.mode === 'add' ? "#34d399" : "#f0b429" } }, h("i", null),
+                gate.mode === 'add' ? "Analisa " + gate.sl.name + " selesai" + (gate.c && gate.c.ok === false ? " · ada jawaban Tidak" : " · boleh entry") : "Analisa " + gate.sl.name + " belum selesai"),
+            gate && gate.mode !== 'start' && h("div", { className: "rs-bar", "aria-hidden": "true" }, [1, 2, 3, 4].map(k => h("i", { key: k, className: gate.mode === 'add' || k <= gate.n ? "d" : k === gate.n + 1 ? "n" : "" }))),
             list.length > 1 && h("small", { className: "al-ro" }, (list.length - 1) + " alarm lain ikut berbunyi"),
             h("div", { className: "al-rbtn" },
                 h("div", { className: "al-bw" }, h("button", { type: "button", className: "snz", "aria-label": "Tunda 5 menit", onClick: () => A.snooze(r.key, 5) }, ic("AlZz", 30, 1.8)), h("span", null, "Tunda 5 menit")),
-                gate ? h("div", { className: "al-bw" }, h("button", { type: "button", className: "stp", "aria-label": "Mulai analisa", onClick: () => { A.dismiss(r.key); window.ANA.start(); } }, ic("ClipboardCheck", 30, 1.8)), h("span", null, "Mulai analisa"))
+                gate ? h("div", { className: "al-bw" }, h("button", { type: "button", className: "stp", "aria-label": lbl, onClick: () => { A.dismiss(r.key); window.ANA.ringGo(gate); } }, ic(gate.mode === 'add' ? "Plus" : "ClipboardCheck", 30, 1.8)), h("span", null, lbl))
                     : h("div", { className: "al-bw" }, h("button", { type: "button", className: "stp", "aria-label": "Matikan", onClick: () => A.dismiss(r.key) }, ic("AlClose", 30, 1.9)), h("span", null, "Matikan"))),
-            h("small", { className: "al-rn" }, gate ? "Berbunyi dan bergetar sampai analisa dimulai" : "Berbunyi dan bergetar sampai dimatikan"));
+            h("small", { className: "al-rn" }, note));
     }
     try {
         const el = document.createElement('div'); el.id = 'alarm-ring-root';

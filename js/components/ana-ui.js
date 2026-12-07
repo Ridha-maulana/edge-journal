@@ -115,12 +115,9 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     function AnaPage({ onBack }) {
         const { cfg } = A.useAna();
         const [ed, setEd] = React.useState(null), [ask, setAsk] = React.useState(false);
-        const accs = A.accounts(), sel = cfg.scope === 'sel', cs = cfg.accs || [];
+        const accs = A.accounts();
         const sw = (key, t, s) => h('div', { className: 'pin-row', key }, h('div', { className: 'pin-tx' }, h('b', null, t), h('small', null, s)),
             h('button', { type: 'button', className: 'pin-sw' + (cfg[key] ? ' on' : ''), role: 'switch', 'aria-checked': !!cfg[key], 'aria-label': t, onClick: () => A.setCfg({ [key]: !cfg[key] }) }));
-        const ac = (on, kind, t, sm, fn, key) => h('button', { type: 'button', key, className: 'an-ac' + (on ? ' on' : ''), onClick: fn, 'aria-pressed': on, role: kind === 'k' ? 'checkbox' : 'radio', 'aria-checked': on },
-            h('span', { className: kind === 'k' ? 'an-k' : 'an-r2' }, on ? h(Icon, { name: 'Check', size: 13, strokeWidth: 3 }) : null), h('span', { className: 'an-act' }, h('b', null, t), h('small', null, sm)));
-        const pick = id => A.setCfg({ accs: cs.indexOf(id) >= 0 ? cs.filter(x => x !== id) : cs.concat([id]) });
         return h('section', { className: 'an-page' },
             h(SubHead, { title: 'Analisa sebelum entry', onBack }),
             h('div', { className: 'pin-grp' },
@@ -129,14 +126,15 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 sw('muteH2', 'Matikan alarm susulan', 'Otomatis bila sesi sudah diambil. Alarm asli tidak berubah'),
                 sw('askPrev', 'Tanya posisi sesi lalu', 'Muncul di alarm sesi baru. Masih running = analisa dibatalkan')),
             h('p', { className: 'pin-note' }, 'Analisa berlaku sampai posisi ditambah (manual atau upload MT5), atau ada analisa baru. Hangus saat sesi baru dimulai.'),
-            h('div', { className: 'an-lb', style: { marginTop: 22 } }, 'Berlaku untuk akun'),
-            h('div', { className: 'pin-grp' },
-                ac(!sel, 'r', 'Semua akun', 'Analisa wajib di setiap akun', () => A.setCfg({ scope: 'all' }), 'all'),
-                ac(sel, 'r', 'Akun terpilih saja', 'Akun lain tidak ditanya analisa dan tidak dinilai', () => A.setCfg({ scope: 'sel', accs: cs.length ? cs : [A.activeId()] }), 'sel')),
-            sel && h(React.Fragment, null,
-                h('div', { className: 'an-lb' }, 'Pilih akun'),
-                h('div', { className: 'pin-grp' }, accs.map(a => ac(cs.indexOf(a.id) >= 0, 'k', a.name, a.n + ' posisi', () => pick(a.id), a.id))),
-                !cs.length && h('p', { className: 'pin-note' }, 'Belum ada akun dipilih, jadi analisa tidak berlaku di akun mana pun.')),
+            h('div', { className: 'an-lb', style: { marginTop: 22 } }, 'Akun dan sesi'),
+            h('div', { className: 'ss-grp' }, accs.map(a => { const on = A.sessOn(a.id); return h('div', { className: 'ss-ac', key: a.id },
+                h('div', { className: 'ss-hd' }, h('b', null, a.name), h('small', null, a.n + ' posisi'),
+                    h('button', { type: 'button', className: 'ss-all', onClick: () => A.setAccSess(a.id, on.length === A.SS.length ? [] : A.SS.map(x => x[0])) }, on.length === A.SS.length ? 'Kosongkan' : 'Semua')),
+                h('div', { className: 'ss-row' }, A.SS.map(x => { const o = on.indexOf(x[0]) >= 0, tm = String(Math.floor(x[2] / 60)).padStart(2, '0') + ':' + String(x[2] % 60).padStart(2, '0');
+                    return h('button', { type: 'button', key: x[0], className: 'ss-c' + (o ? ' on' : ''), role: 'checkbox', 'aria-checked': o, 'aria-label': a.name + ' ' + x[1],
+                        onClick: () => A.setAccSess(a.id, o ? on.filter(y => y !== x[0]) : on.concat([x[0]])) },
+                        h('i', null, o ? h(Icon, { name: 'Check', size: 12, strokeWidth: 3.2 }) : null), h('b', null, x[1]), h('small', null, tm)); }))); })),
+            h('p', { className: 'ss-ct' }, 'Analisa hanya wajib di sesi yang dicentang. Akun tanpa centang tidak ditanya dan tidak dinilai. Alarm sesi memakai tombol analisa bila ', h('u', null, 'ada akun'), ' yang mencentang sesi itu.'),
             h('div', { className: 'an-lb', style: { marginTop: 22 } }, 'Teks pertanyaan'),
             h('div', { className: 'pin-grp an-lst' },
                 A.QK.map((k, i) => { const q = A.qs(k); return ed && ed.k === k ? h(Editor, { key: 'e' + k, v: ed, set: setEd, ok: () => { if (!ed.t.trim()) return; A.setQ(k, { t: ed.t, s: ed.s }); setEd(null); }, no: () => setEd(null) })

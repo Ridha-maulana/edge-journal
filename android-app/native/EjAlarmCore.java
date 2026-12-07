@@ -93,7 +93,8 @@ final class EjAlarmCore {
             Intent pi = receiverIntent(c, A_PRE);
             putInfo(pi, o);
             PendingIntent prePi = PendingIntent.getBroadcast(c, PRE_BASE + id, pi, PendingIntent.FLAG_UPDATE_CURRENT | immutable());
-            long when = Math.max(at - PRE_MS, now + 1500L);
+            long lead = o.optLong("preMs", 0L); if (lead <= 0L) lead = PRE_MS;   /* v5.17.2: susulan kedua dst. 30 menit */
+            long when = Math.max(at - lead, now + 1500L);
             if (canExact(c)) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, prePi);
             else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, prePi);
         }
@@ -112,6 +113,8 @@ final class EjAlarmCore {
         i.putExtra("vib", o.optBoolean("vib", true));
         i.putExtra("snz", o.optInt("snz", 5));
         i.putExtra("dur", o.optInt("dur", 5));
+        i.putExtra("pt", o.optString("pt", ""));
+        i.putExtra("pg", o.optString("pg", ""));
     }
 
     static void cancelOne(Context c, int id) {
@@ -141,9 +144,10 @@ final class EjAlarmCore {
         for (int i = 0; items != null && i < items.length(); i++) {
             JSONObject o = items.optJSONObject(i);
             if (o == null) continue;
-            String grp = o.optString("grp", "");
+            String grp = o.optString("grp", ""), pg = o.optString("pg", "");
             if (grp.length() > 0) seen.add(grp);
-            if (o.optLong("at") <= now || skip.contains(grp)) continue;
+            if (pg.length() > 0) seen.add(pg);
+            if (o.optLong("at") <= now || skip.contains(grp) || (pg.length() > 0 && skip.contains(pg))) continue;
             keep.put(o);
             setOne(c, o);
         }
@@ -174,7 +178,7 @@ final class EjAlarmCore {
             JSONArray items = new JSONArray(sp.getString("items", "[]")), keep = new JSONArray();
             for (int i = 0; i < items.length(); i++) {
                 JSONObject o = items.getJSONObject(i);
-                if (grp.equals(o.optString("grp", ""))) cancelOne(c, o.optInt("id")); else keep.put(o);
+                if (grp.equals(o.optString("grp", "")) || grp.equals(o.optString("pg", ""))) cancelOne(c, o.optInt("id")); else keep.put(o);
             }
             sp.edit().putString("items", keep.toString()).putStringSet("skip", skip).apply();
         } catch (Exception e) { }

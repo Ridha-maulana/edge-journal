@@ -1,4 +1,4 @@
-/* Alarm (v5.17.1): penyimpanan lokal, jadwal, alarm susulan, nada dering, bunyi di dalam aplikasi, dan alarm native di APK.
+/* Alarm (v5.17.2): penyimpanan lokal, jadwal, alarm susulan, nada dering, bunyi di dalam aplikasi, dan alarm native di APK.
    - Data hanya di HP ini (localStorage "ej-alarms-v1"), tidak ikut sinkron online.
    - Aplikasi terbuka (web/PWA): jam dicek tiap detik, layar alarm + nada + getar.
    - APK 1.4.0+ (plugin EjAlarm): jadwal dikirim ke AlarmManager Android, jadi alarm berbunyi walau aplikasi tertutup atau HP terkunci,
@@ -342,9 +342,13 @@
         const now = Date.now(), all = [];
         st.list.forEach(a => { if (a.on) occs(a, now, now + HORIZON).forEach(o => all.push(o)); });
         all.sort((x, y) => x.t - y.t);
-        return all.slice(0, MAXITEMS).map((o, i) => {
+        const list = all.slice(0, MAXITEMS), gk = o => o.key.slice(0, o.key.lastIndexOf('|'));
+        return list.map((o, i) => {
             const a = o.alarm;
-            return { id: i + 1, at: o.t, grp: o.key.slice(0, o.key.lastIndexOf('|')), step: o.step, time: clock(o.t, a), body: bodyOf(a, o.step, o.msg), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), tone: a.tone || 'klasik', tu: a.tone === 'hp' ? (a.tu || '') : '', vib: a.vibrate !== false, snz: 5, dur: durOf(a), pre: o.step === 0 };
+            /* v5.17.2: susulan kedua dan seterusnya (mis. Opsi kedua setelah Tutup MT5) dapat pemberitahuan "akan datang" 30 menit sebelumnya (paling jauh sampai susulan sebelumnya), tombol Lewati hanya melewati kejadian itu */
+            let preMs = 0;
+            if (o.step >= 2) { const pv = all.find(x => x.alarm === a && x.step === o.step - 1 && gk(x) === gk(o)); const gap = pv ? o.t - pv.t : 30 * 60000; if (gap >= 5 * 60000) preMs = Math.min(30 * 60000, gap); }
+            return { id: i + 1, at: o.t, grp: gk(o), pg: preMs ? o.key : '', step: o.step, time: clock(o.t, a), body: bodyOf(a, o.step, o.msg), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), tone: a.tone || 'klasik', tu: a.tone === 'hp' ? (a.tu || '') : '', vib: a.vibrate !== false, snz: 5, dur: durOf(a), pre: o.step === 0 || preMs > 0, preMs, pt: preMs ? (o.msg || 'Alarm susulan') + ' berbunyi ' + clock(o.t, a) : '' };
         });
     }
     function buildNative() {
@@ -498,7 +502,7 @@
     }
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
     window.EJAlarm = {
-        DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, dayLabel, ensurePermission, openSettings, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, dayLabel, ensurePermission, openSettings, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },

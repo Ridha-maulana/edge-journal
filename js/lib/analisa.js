@@ -8,11 +8,11 @@
      Cap hanya dipasang untuk posisi yang dibuka dalam 3 jam terakhir (bukan isi ulang data lama).
    - Setelah posisi disimpan: "Sesi diambil di alarm ini?" Ya = sisa alarm susulan sesi itu (opsi +1 jam) dilewati hari ini.
    - Alarm sesi baru: "Posisi sesi sebelumnya masih running?" Ya = analisa dibatalkan (bukan pelanggaran), ditanya lagi di alarm +1 jam.
-   - Berlaku untuk semua akun atau akun terpilih. Mode uji: slot alarm dipalsukan supaya alur bisa dicoba kapan saja (tidak dihitung pelanggaran, tidak mematikan alarm).
+   - v5.17.2: berlaku per akun dan per sesi (CFG.sess, dicentang di Tools). Alarm sesi memakai tombol analisa bila ada akun yang mencentang sesi itu. Mode uji: slot alarm dipalsukan supaya alur bisa dicoba kapan saja (tidak dihitung pelanggaran, tidak mematikan alarm).
    - v5.16.11: popup pertanyaan tidak bisa ditutup (S.open disimpan, muncul lagi di pertanyaan yang belum dijawab saat aplikasi dibuka ulang, sampai selesai atau sesi berganti).
      Dibuka dari layar alarm (tombol Mulai analisa, ringGate) atau tombol Buat analisa di form. Hasil: Tambah posisi / upload file (tanya sekarang atau nanti) / hapus.
      Upload nanti: S.pu menyimpan hasil analisa sampai screenshot MT5 di-upload dan posisinya disimpan (status Menunggu upload di menu tambah dan form).
-   Pengaturan dan status disimpan di HP ini (localStorage). */
+   Pengaturan (ej-ana-cfg) ikut tersimpan online lewat js/lib/prefs-sync.js; status berjalan (ej-ana-st) tetap di HP ini. */
 "use strict";
 window.ANA = (function () {
     const KC = 'ej-ana-cfg', KS = 'ej-ana-st', MIN = 60000, HR = 3600000;
@@ -40,7 +40,17 @@ window.ANA = (function () {
         cd: { t: 'Apakah warna candle searah dengan tren?', s: 'Bodi H1 searah tren, bukan wick.' }
     };
     const subs = []; let ui = null;
-    const cfg0 = () => Object.assign({ on: true, askTaken: true, muteH2: true, askPrev: true, qs: null, scope: 'all', accs: [], test: false, ts: 'asia|1' }, rd(KC, {}));
+    /* v5.17.2: sess = { idAkun: ['asia','london','ny'] } sesi yang dianalisa per akun. null = semua akun, semua sesi. Akun yang belum ada di daftar = semua sesi. Pengaturan lama (scope all / sel + accs) diubah otomatis. */
+    const cfg0 = () => {
+        const c = Object.assign({ on: true, askTaken: true, muteH2: true, askPrev: true, qs: null, sess: null, test: false, ts: 'asia|1' }, rd(KC, {}));
+        if (c.scope === 'sel' && !c.migrated && !(c.sess && typeof c.sess === 'object')) {
+            const all = SS.map(x => x[0]), sel = c.accs || [], m = {};
+            accounts().forEach(a => { m[a.id] = sel.indexOf(a.id) >= 0 ? all.slice() : []; });
+            c.sess = m;
+        }
+        delete c.scope; delete c.accs; delete c.migrated;
+        return c;
+    };
     let CFG = cfg0();
     let S = Object.assign({ cur: null, dec: {}, dr: null, open: null, pu: null }, rd(KS, {}));
     function prune() { const lim = ymd(new Date(Date.now() - 4 * 86400000)); Object.keys(S.dec).forEach(k => { const d = k.split('|')[1]; if (d && d < lim) delete S.dec[k]; }); }
@@ -66,7 +76,17 @@ window.ANA = (function () {
     function store() { try { return JSON.parse(localStorage.getItem('edge-journal-v3') || '{}'); } catch (e) { return {}; } }
     function accounts() { const s = store(); return (s.accounts || []).map(a => ({ id: a.id, name: a.name || 'Akun', n: (a.trades || []).length })); }
     function activeId() { const s = store(); return s.activeAccountId || ((s.accounts || [])[0] || {}).id || ''; }
-    const applies = () => CFG.test || CFG.scope !== 'sel' || (CFG.accs || []).indexOf(activeId()) >= 0;
+    /* akun aid mengerjakan analisa di sesi sid? */
+    function accOn(aid, sid) { const m = CFG.sess; if (!m || typeof m !== 'object' || !Array.isArray(m[aid])) return true; return m[aid].indexOf(sid) >= 0; }
+    const sessOn = aid => SS.map(x => x[0]).filter(id => accOn(aid, id));
+    function setAccSess(aid, list) {
+        const m = Object.assign({}, CFG.sess || {}); accounts().forEach(a => { if (!Array.isArray(m[a.id])) m[a.id] = SS.map(x => x[0]); });
+        m[aid] = SS.map(x => x[0]).filter(id => list.indexOf(id) >= 0); setCfg({ sess: m });
+    }
+    /* sid = sesi (asia / london / ny), bawaan sesi sekarang. Berlaku bila akun aktif mencentang sesi itu */
+    const applies = sid => CFG.test || accOn(activeId(), sid || sessOf(Date.now()).id);
+    /* ada akun mana pun yang mencentang sesi sid (dipakai alarm sesi, karena alarm tidak terikat akun) */
+    const anyOn = sid => CFG.test || accounts().some(a => accOn(a.id, sid));
 
     /* ===== Waktu: sesi dan slot alarm ===== */
     function sessOf(ts) {
@@ -95,8 +115,8 @@ window.ANA = (function () {
     /* ===== Status ===== */
     function cur(now) { const c = S.cur; if (!c || c.used || !!c.test !== !!CFG.test) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
     function banner(now) {
-        if (!CFG.on || !applies()) return null;
-        const ss = sessOf(now), sl = slotAt(now);
+        const ss = sessOf(now); if (!CFG.on || !applies(ss.id)) return null;
+        const sl = slotAt(now);
         if (S.dec[K('T', ss.sk)]) return null;
         const c = cur(now);
         if (c) return c.ok ? { k: 'ready', code: c.code, cur: c } : { k: 'bad', cur: c };
@@ -164,16 +184,32 @@ window.ANA = (function () {
         save(); setUi(null);
     }
     const pending = () => (S.pu && !CFG.test && CFG.on) ? S.pu : null;
-    /* layar alarm: bila alarm berbunyi di jam sesi dan sesi belum diambil, tombol Matikan jadi Mulai analisa */
+    /* layar alarm: bila alarm berbunyi di jam sesi dan sesi belum diambil, tombol Matikan jadi tombol analisa.
+       Alarm tidak terikat akun, jadi cukup bila ada satu akun yang mencentang sesi itu. Mode uji ikut (slot asli jam sekarang).
+       mode: start = Mulai analisa, resume = Lanjut analisa (jawaban terakhir belum selesai), add = Tambah posisi (analisa sudah selesai) */
+    function realSlot(ts) {
+        const d = new Date(ts), i = SH.indexOf(d.getHours()); if (i < 0 || d.getMinutes() < 14) return null;
+        const id = SID[i]; return { id, name: sessName(id), sk: ymd(d) + '|' + id, h: i % 2 ? 2 : 1, hour: d.getHours(), time: pad(d.getHours()) + ':14' };
+    }
     function ringGate(r) {
-        if (CFG.test || !CFG.on || !applies()) return null;
-        const sl = slotAt(Date.now()); if (!sl || S.dec[K('T', sl.sk)] || S.dec[K('R', sl.sk, sl.h)]) return null;
-        return sl;
+        if (!CFG.on) return null;
+        const now = Date.now(), rs = realSlot(now); if (!rs || !anyOn(rs.id)) return null;
+        if (S.dec[K('T', rs.sk)] || S.dec[K('R', rs.sk, rs.h)]) return null;
+        const sl = CFG.test ? (slotAt(now) || rs) : rs, c = cur(now);
+        if (c) return { sl, mode: 'add', n: QK.length, c };
+        const n = S.dr ? Math.min(step(), QK.length - 1) : 0;
+        return n > 0 ? { sl, mode: 'resume', n } : { sl, mode: 'start', n: 0 };
+    }
+    /* tombol di layar alarm ditekan */
+    function ringGo(g) {
+        if (!g) return;
+        if (g.mode === 'add') { try { window.dispatchEvent(new Event('ej-open-add')); } catch (e) { } return; }
+        start();
     }
     /* kartu info di form Tambah posisi: ok / bad (analisa ada), pd (menunggu upload), none (belum ada analisa). up = posisi dari screenshot */
     function info(dateStr, up) {
-        if (!CFG.on || !applies()) return null;
         const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now, pu = pending();
+        if (!CFG.on || !applies(sessOf(isFinite(ots) ? ots : now).id)) return null;
         let c = null;
         if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) c = pu;
         else if (recent(ots, now)) c = matchCur(ots, now);
@@ -184,7 +220,7 @@ window.ANA = (function () {
     }
     function restore() {
         const o = S.open; if (!o) return;
-        const ok = CFG.on && applies() && !!o.test === !!CFG.test && (CFG.test || sessOf(Date.now()).sk === o.sl.sk);
+        const ok = CFG.on && (CFG.test || anyOn(o.sl.id)) && !!o.test === !!CFG.test && (CFG.test || sessOf(Date.now()).sk === o.sl.sk);
         if (!ok) { S.open = null; wr(KS, S); return; }
         ui = { v: o.v, sl: o.sl, open: o.v === 'prev' ? openPositions() : undefined };
     }
@@ -195,19 +231,19 @@ window.ANA = (function () {
     function matchCur(ots, now) { const c = cur(now); return c && sessOf(ots).sk === c.sk && c.t <= ots + MIN ? c : null; }
     /* kode yang diisi otomatis ke form posisi baru (kosong bila tidak ada analisa yang cocok atau jawabannya Tidak) */
     function prefillEn(dateStr, up) {
-        if (!CFG.on || !applies()) return ''; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now, pu = pending();
+        const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now, pu = pending(); if (!CFG.on || !applies(sessOf(isFinite(ots) ? ots : now).id)) return '';
         if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) return pu.code || '';
         if (!recent(ots, now)) return ''; const c = matchCur(ots, now); return c ? c.code : '';
     }
     /* peringatan di form posisi bila hasil analisa tidak memenuhi aturan */
     function warn(dateStr) {
-        if (!CFG.on || !applies()) return null; const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now;
+        const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now; if (!CFG.on || !applies(sessOf(isFinite(ots) ? ots : now).id)) return null;
         if (!recent(ots, now)) return null; const c = matchCur(ots, now);
         return c && !c.ok ? { forb: !!c.forb, zone: c.zone, no: c.no || [], t: c.t, test: !!c.test } : null;
     }
     /* cap analisa untuk posisi baru: objek, 0 (tanpa analisa), atau undefined (tidak dinilai) */
     function tag(d, up) {
-        if (!CFG.on || !d || CFG.test || !applies()) return undefined; const now = Date.now(), ots = tsOf2(d.date), pu = pending();
+        if (!CFG.on || !d || CFG.test) return undefined; const now = Date.now(), ots = tsOf2(d.date), pu = pending(); if (!applies(sessOf(isFinite(ots) ? ots : now).id)) return undefined;
         if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) return { i: pu.id, t: pu.t, z: pu.zone, h: pu.h, ok: pu.ok || !!pu.forb };
         if (!recent(ots, now)) return undefined;
         const c = matchCur(ots, now);
@@ -215,8 +251,8 @@ window.ANA = (function () {
     }
     /* dipanggil setelah posisi baru tersimpan */
     function saved(d, up) {
-        if (!d || !CFG.on || !applies()) return;
-        const now = Date.now();
+        if (!d || !CFG.on) return;
+        const now = Date.now(); { const o0 = tsOf2(d.date); if (!applies(sessOf(isFinite(o0) ? o0 : now).id)) return; }
         if (up && S.pu && !CFG.test) { S.pu = null; save(); }
         if (CFG.test) {
             if (!CFG.askTaken) return; const sl = slotAt(now); if (!sl) return;
@@ -240,9 +276,11 @@ window.ANA = (function () {
         React.useEffect(() => { const f = () => tk(n => n + 1); subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; }, []);
         return { cfg: CFG, st: S };
     }
+    /* pengaturan baru dari akun online (js/lib/prefs-sync.js) */
+    window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); notify(); });
     restore();
     return {
-        ZK, ZALL, ZN, ZSUB, isForb, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, info
+        ZK, ZALL, ZN, ZSUB, isForb, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, ringGo, info
     };
 })();
