@@ -125,3 +125,19 @@ html .ap-bsheet.al-off{padding:8px 18px calc(18px + env(safe-area-inset-bottom,0
 .al-ob{min-height:52px;border-radius:16px;border:1px solid var(--ej-bd,var(--c4));font:700 15px/1 var(--font);padding:0 16px}
 .al-ob.sec{flex:1;background:none;color:inherit}.al-ob.pri{flex:1.6;background:var(--ej-pr,var(--c6));border-color:var(--ej-pr,var(--c6));color:var(--onacc,#fff)}
 .al-ob.pri.dg{background:var(--red,#ef4444);border-color:var(--red,#ef4444);color:#fff}
+/* v5.17.1: layar alarm berbunyi, latar rata dan jam tipis */
+/* ===== layar alarm ===== */
+.al-ring{background:var(--ej-cv,#0c1114)!important}
+.al-cl{width:232px;height:232px}.al-cs{inset:12px;width:208px;height:208px}
+.al-cs .f{fill:color-mix(in srgb,var(--ej-ik,#fff) 4%,var(--ej-cv,#0c1114));stroke:color-mix(in srgb,var(--ej-ik,#fff) 16%,transparent);stroke-width:1.5}
+.al-cs line{opacity:.45}.al-cs line.q{opacity:.9;stroke-width:3}
+.al-cs .hh{stroke:var(--ej-ik,#fff)}.al-cs .hm{stroke:var(--ej-ik,#fff);stroke-width:3}
+.al-rp{border-color:color-mix(in srgb,var(--ej-ik,#fff) 22%,transparent)!important}
+.al-rs{font-size:14px;opacity:.6;margin-top:36px}
+.al-rt{font:300 56px/1.1 var(--font)}
+.al-rm{font:500 18px/1.4 var(--font);margin-top:12px}
+.al-rbtn{gap:40px}.al-bw{font:400 13px/1.2 var(--font);gap:12px}
+.al-rbtn .snz{background:none!important;border:1px solid color-mix(in srgb,var(--ej-ik,#fff) 20%,transparent)!important}
+.al-rbtn .stp{background:var(--ej-ik,#f4f6f7)!important;color:var(--ej-cv,#10181d)!important}
+.al-rn{opacity:.45}
+

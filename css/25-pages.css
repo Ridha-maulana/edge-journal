@@ -857,3 +857,66 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!imp
 .an-wn .pdl{display:block;margin-top:8px;font-size:12.5px;font-weight:700;color:#7aa2ff}
 .pd-tag{display:flex;align-items:center;gap:6px;margin-top:6px;padding:4px 9px;border-radius:8px;background:rgba(91,141,239,.14);color:#7aa2ff;font:700 11.5px inherit;font-family:inherit;width:fit-content;max-width:100%}
 .pd-tag i{font-style:normal;font-family:ui-monospace,Menlo,monospace}
+/* v5.17.1: desain baru popup analisa dan halaman DNA (bobot normal, satu aksen, kode seperti keycap) */
+/* ===== popup analisa ===== */
+.an-bd{background:rgba(6,9,12,.6)}
+.an-sh{padding:8px 20px calc(20px + env(safe-area-inset-bottom,0px));border-radius:20px 20px 0 0}
+.an-gr{width:36px;margin:0 auto 12px}
+.an-hd h3{font-size:20px;font-weight:500;letter-spacing:0}.an-hd small{font-size:13px;margin-top:4px}
+.an-x{border-radius:12px;color:var(--c122)}
+.an-slot{background:none;border:0;padding:0;margin:12px 0 0;font-size:13px;gap:8px;border-radius:0}.an-slot b{font:500 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c0)}
+.an-seg{gap:4px;margin:16px 0 4px}.an-seg i{height:3px}.an-seg i.d{background:var(--c122)}.an-seg i.n{background:var(--c0)}
+.an-dn{border:0;background:none;border-radius:0;margin-top:8px;border-top:1px solid var(--c4)}
+.an-dn div{padding:12px 0;font-size:14px}
+.an-c2{width:16px;height:16px;border-radius:0;background:none!important;color:var(--c122)!important}.an-c2 svg{width:16px;height:16px}
+.an-dn div.x .an-c2{color:var(--c173)!important}
+.an-dn b{font-weight:500}.an-dn div.x b{color:var(--c0)}
+.an-cap{margin:16px 0 0;font:500 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122);letter-spacing:0}
+.an-q2{font-size:20px;font-weight:500;line-height:1.3;margin-top:8px}
+.an-hn{margin-top:8px}
+.an-zl{gap:8px;margin-top:12px}
+.an-zl button{min-height:56px;border-radius:12px;padding:8px 16px}
+.an-zl b{font-size:15px;font-weight:500}.an-zl small{margin-top:2px}
+.an-zl em{font:400 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122)}
+.an-zl button.r b,.an-zl button.r em{color:var(--c0)}
+.an-zl button.r b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c173);margin:0 8px 2px 0;vertical-align:middle}
+.an-yn{gap:12px}.an-yn button{min-height:56px;border-radius:12px;font:500 16px inherit;font-family:inherit}
+.an-yn button.y{background:var(--c0);color:var(--c1);border:0}
+.an-bk{font-weight:400;color:var(--c122)}
+.an-ok,.an-rd,.an-inf{background:none!important;border:0;border-radius:0;padding:16px 0 0;margin-top:12px}
+.an-h{font-size:17px;font-weight:500;color:var(--c0)!important;line-height:1.35}
+.an-h svg{flex:none;width:20px;height:20px}
+.an-ok .an-h svg{color:var(--c118)}.an-rd .an-h svg{color:#f0b429}
+.an-cd{margin-top:16px;padding:10px 16px;border-radius:10px;background:var(--c1);border:1px solid var(--c4);border-bottom-width:3px;font:500 18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em}
+.an-rd .an-cd{border-color:var(--c4)}
+.an-ok p,.an-rd p{margin:16px 0 0;font-size:13px;color:var(--c122)}
+.an-3 .m{background:var(--c0);color:var(--c1);font:500 16px inherit;font-family:inherit;border-radius:12px;height:56px}.an-3 .m svg{color:var(--c1)}
+.an-3 .i{height:56px;width:56px;border-radius:12px;color:var(--c122)}.an-3 .i.d{color:var(--c122)}
+.an-tst{font-weight:500}
+
+/* kartu info di form Tambah posisi, gaya tenang */
+.an-wn,.an-wn.ok,.an-wn.pd,.an-wn.am{background:none;border:1px solid var(--c4);border-radius:12px;padding:14px 16px}
+.an-wn b,.an-wn.ok b,.an-wn.pd b,.an-wn.am b{font-weight:500;color:var(--c0)}.an-wn b svg{flex:none}
+.an-wn.ok b svg{color:var(--c118)}.an-wn.pd b svg{color:#7aa2ff}.an-wn.am b svg,.an-wn b svg{color:#f0b429}.an-wn.ok b svg{color:var(--c118)}
+.an-wn .cd{padding:6px 12px;border-radius:8px;background:var(--c1);border:1px solid var(--c4);border-bottom-width:3px;font:500 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em}
+.an-wn .pdl{font-weight:400;color:var(--c122)}.an-wn .go{border-radius:12px;font-weight:500;color:var(--c0);border-color:var(--c4)}
+.pd-tag{background:none;border:1px solid var(--c4);color:var(--c122);font-weight:400;border-radius:6px}.pd-tag i{color:var(--c0)}
+/* ===== halaman DNA ===== */
+.o2-lbl{font-weight:500}
+.o2-pill{background:none;padding:0;border-radius:0;font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122)}
+.o2-big{font-size:26px;font-weight:500;margin-top:8px}
+.o2-say{margin-top:12px!important}.o2-say b{font-weight:500;color:var(--c0)}
+.o2-tri{margin-top:20px}.o2-tri b{font:500 22px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:6px}.o2-tri small,.o2-tri span{font-size:12px}
+.o2-sec{padding-top:20px;margin-top:20px}.o2-sec h4{font-size:16px;font-weight:500}
+.o2-read{background:none;border-radius:0;padding:0 0 0 12px;border-left:2px solid var(--c4);font-size:13px}.o2-read b{font-weight:500}
+.o2-t b{font-weight:500}.o2-t em{font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.o2-bar{height:4px;margin-top:8px;border-radius:2px}.o2-bar i{border-radius:2px;background:var(--c122)!important}
+.o2-pat>b{font-weight:500}.o2-ev b{font-weight:500;color:var(--c0)}
+.o2-why{background:none!important;padding:0;border-radius:0;font-weight:400;font-size:12.5px;color:var(--c122)!important;margin-top:8px}
+.o2-cc span{background:none!important;border:1px solid var(--c4);color:var(--c0)!important;font:400 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border-radius:6px;padding:2px 8px}
+.o2-more{font-weight:500}
+.o2-two{gap:0;margin-top:16px}.o2-two>div{border:0;border-radius:0;padding:0 0 0 16px;border-left:1px solid var(--c4)}.o2-two>div:first-child{border-left:0;padding-left:0}
+.o2-two b{font:500 28px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--c0)!important}
+.o2-fx b,.o2-ck b{font-weight:500}.o2-n{font-weight:500;background:none;border:1px solid var(--c4)}
+.o2-goal{background:none;border:0;border-left:2px solid var(--c4);border-radius:0;padding:0 0 0 12px}
+
