@@ -950,3 +950,30 @@ body.nav-is-hidden.popup-open .bottom-nav{transform:translateY(120%)!important}
 body.nav-is-hidden .modal-backdrop.fs{bottom:0!important}
 body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
 
+
+/* v5.17.4: ceklis butir SOP, tombol kode border rata, kartu analisa di Tambah posisi hijau / merah */
+.an-gt{margin:20px 0 0;font:500 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--c122)}
+.an-cl{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid var(--c4)}
+.an-ck{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--c4);background:none;color:var(--c0);font-family:inherit;text-align:left}
+.an-bx{flex:none;width:22px;height:22px;margin-top:1px;border-radius:6px;border:1.5px solid var(--c122);display:grid;place-items:center}
+.an-ck.on .an-bx{background:var(--c118);border-color:var(--c118);color:#06130d}
+.an-tx{flex:1;min-width:0}.an-tx b{display:block;font-size:14.5px;font-weight:500;line-height:1.35}
+.an-tx b i{font:400 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-style:normal;color:var(--c122);margin-right:8px;letter-spacing:.02em}
+.an-tx small{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--c122)}
+.an-ct{margin:12px 0 0;font-size:13px;color:var(--c122)}
+.an-vd{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--c4)}
+.an-vd b{display:block;font-size:14.5px;font-weight:500}.an-vd small{display:block;margin-top:2px;font-size:12.5px;color:var(--c122)}
+.an-vd.g{border-color:var(--c118);background:rgba(34,181,115,.10)}.an-vd.g b{color:var(--c118)}
+.an-vd.r{border-color:var(--c173);background:rgba(255,107,129,.10)}.an-vd.r b{color:var(--c173)}
+.an-lj{margin-top:0}
+.an-cd,.an-wn .cd{border:1px solid var(--c4)!important;border-bottom-width:1px!important}
+.an-wn.ok{border:1px solid var(--c118);background:rgba(34,181,115,.14)}
+.an-wn.ok b{color:var(--c118)}.an-wn.ok .cd{border-color:var(--c118)!important;background:rgba(34,181,115,.10)}
+.an-wn:not(.ok):not(.pd):not(.am){border:1px solid var(--c173);background:rgba(255,107,129,.12)}
+.an-wn:not(.ok):not(.pd):not(.am) b{color:var(--c173)}.an-wn:not(.ok):not(.pd):not(.am) b svg{color:var(--c173)}
+.an-wn:not(.ok):not(.pd):not(.am) .cd{border-color:var(--c173)!important;background:rgba(255,107,129,.08)}
+.an-wn .nl{margin:10px 0 0;padding:0;list-style:none;font-size:12.5px;line-height:1.5;color:var(--c0)}
+.an-wn .nl li{display:flex;gap:8px;padding:3px 0}.an-wn .nl li::before{content:"";flex:none;width:5px;height:5px;margin-top:7px;border-radius:50%;background:var(--c173)}
+.an-st{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13.5px}.an-st i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c122)}
+.an-st b{font-weight:500}.an-st small{margin-left:auto;font-size:12.5px;color:var(--c122)}
+.an-st.g i{background:var(--c118)}.an-st.g b{color:var(--c118)}.an-st.r i{background:var(--c173)}.an-st.r b{color:var(--c173)}

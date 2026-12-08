@@ -22,6 +22,23 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     const sm = rows => h('div', { className: 'an-sm' }, rows.map((r, i) => h('div', { key: i }, h('span', null, r[0]), h('b', null, r[1]))));
     const op = (on, am, t, d, fn) => h('button', { type: 'button', className: 'an-op' + (on ? ' on' : '') + (am ? ' am' : ''), onClick: fn, 'aria-pressed': on }, h('span', { className: 'an-r' }, on ? h(Icon, { name: 'Check', size: 12, strokeWidth: 3 }) : null), h('span', null, h('b', null, t), h('small', null, d)));
 
+    /* v5.17.4: ringkasan jawaban per pertanyaan berbutir */
+    const cnt = (k, ck) => A.CK[k].filter(x => ck && ck[x[0]]).length;
+    const ansVal = (x, d, zt) => {
+        if (x === 'zone') return zt;
+        const ck = d.ck || {};
+        if (x === 'tr') { const v = A.trendOf(ck).v; return v === 'trend' ? 'Tren' : v === 'side' ? 'Sideways' : 'Belum tren'; }
+        return cnt(x, ck) + ' dari ' + A.CK[x].length;
+    };
+    const ckRow = (it, on, fn) => h('button', { type: 'button', key: it[0], className: 'an-ck' + (on ? ' on' : ''), role: 'checkbox', 'aria-checked': !!on, onClick: fn },
+        h('span', { className: 'an-bx' }, on ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null),
+        h('span', { className: 'an-tx' }, h('b', null, h('i', null, it[0]), it[1]), h('small', null, it[2])));
+    const stLine = (k, d) => {
+        const ck = d.ck || {};
+        if (k === 'tr') { const tv = A.trendOf(ck); return h('div', { className: 'an-st ' + (tv.v === 'trend' ? 'g' : tv.v === 'side' ? 'r' : '') }, h('i', null), h('b', null, tv.v === 'trend' ? 'Market sedang tren' : tv.v === 'side' ? 'Sideways, rawan SL' : 'Ciri tren belum cukup'), h('small', null, tv.v === 'side' ? tv.w + ' ciri sideways aktif' : tv.t + ' ciri tren, min. 2')); }
+        const n = cnt(k, ck), all = A.CK[k].length;
+        return h('div', { className: 'an-st ' + (n === all ? 'g' : '') }, h('i', null), h('b', null, n + ' dari ' + all + ' butir'), h('small', null, n === all ? 'semua terpenuhi' : 'terpenuhi'));
+    };
     function Sheet({ ui }) {
         const close = () => A.close();
         const v = ui.v, sl = ui.sl;
@@ -29,17 +46,22 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
             const d = A.draft() || {}, st = A.step(), k = A.QK[Math.min(st, A.QK.length - 1)], q = A.qs(k), lock = !A.cfg().test;
             const bk = st > 0 && h('button', { type: 'button', className: 'an-bk', onClick: A.back }, 'Ubah jawaban sebelumnya');
             return h(Frame, { title: 'Analisa sebelum entry', sub: 'Jawab satu per satu. Jujur pada chart.', onClose: close, lock, fx: true,
-                foot: k === 'zone' ? bk : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
+                foot: k === 'zone' ? bk : A.CK[k === 'tr' ? 'trn' : k] ? h(React.Fragment, null, stLine(k, d), h('button', { type: 'button', className: 'an-cta on an-lj', onClick: () => A.submitCk(k) }, 'Lanjut'), bk) : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
                 slotChip(sl),
                 h('div', { className: 'an-seg' }, A.QK.map((x, i) => h('i', { key: x, className: i < st ? 'd' : i === st ? 'n' : '' }))),
-                st > 0 && h('div', { className: 'an-dn' }, A.QK.slice(0, st).map(x => { const bad = x === 'zone' ? A.isForb(d.zone) : d[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, x === 'zone' ? A.ZN[d.zone][0] : d[x] ? 'Ya' : 'Tidak')); })),
+                st > 0 && h('div', { className: 'an-dn' }, A.QK.slice(0, st).map(x => { const bad = x === 'zone' ? A.isForb(d.zone) : d[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, ansVal(x, d, x === 'zone' ? A.ZN[d.zone][0] : ''))); })),
                 h('p', { className: 'an-cap' }, 'Pertanyaan ' + (st + 1) + ' dari ' + A.QK.length),
                 h('h4', { className: 'an-q2' }, q.t), q.s ? h('p', { className: 'an-hn' }, q.s) : null,
+                k === 'zone' ? null : (k === 'tr'
+                    ? h(React.Fragment, null,
+                        h('p', { className: 'an-gt' }, 'Ciri tren'), h('div', { className: 'an-cl' }, A.CK.trn.map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))),
+                        h('p', { className: 'an-gt' }, 'Ciri sideways'), h('div', { className: 'an-cl' }, A.CK.sdw.map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))))
+                    : h(React.Fragment, null, h('div', { className: 'an-cl' }, A.CK[k].map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))))),
                 k === 'zone' ? h('div', { className: 'an-zl' }, A.ZALL.map(z => h('button', { type: 'button', key: z, className: A.isForb(z) ? 'r' : '', onClick: () => A.answer('zone', z) }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1])))) : null);
         }
         if (v === 'result') {
             const c = ui.c, zn = A.ZN[c.zone][0], rg = A.ZN[c.zone][1], nTdk = (c.no || []).length;
-            const rows = h('div', { className: 'an-dn' }, A.QK.map(x => { const bad = x === 'zone' ? c.forb : c.a[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, x === 'zone' ? zn + ' ' + rg : c.a[x] ? 'Ya' : 'Tidak')); }));
+            const rows = h('div', { className: 'an-dn' }, A.QK.map(x => { const bad = x === 'zone' ? c.forb : c.a[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, ansVal(x, c.a, zn + ' ' + rg))); }));
             const sub = 'Selesai ' + hhmm(c.t) + ' WIB' + (c.test ? ' · MODE UJI' : '');
             const tools = ui.conf ? h('div', { className: 'an-cf' }, h('p', null, 'Hapus analisa ini? Kode dan status analisa hilang.'), h('div', null, h('button', { type: 'button', onClick: () => A.setUi(Object.assign({}, ui, { conf: false })) }, 'Batal'), h('button', { type: 'button', className: 'p', onClick: A.del }, 'Hapus')))
                 : h('div', { className: 'an-3' },

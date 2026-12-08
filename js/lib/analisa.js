@@ -39,6 +39,26 @@ window.ANA = (function () {
         zone: { t: 'Di mana area posisi harga sekarang?', s: '' },
         cd: { t: 'Apakah warna candle searah dengan tren?', s: 'Bodi H1 searah tren, bukan wick.' }
     };
+    /* v5.17.4: butir ceklis fisik tiap pertanyaan (Dokumen Master Spesifikasi Ceklis SOP H1). Pertanyaan 3 tetap pilihan area. */
+    const CK = {
+        sr: [['SR-01', 'Rejection atau pantulan M30 jelas', 'Minimal 2 candle M30 menolak (wick rejection) atau memantul di area S&R yang sama.'],
+            ['SR-02', 'Ujung swing terakhir jelas', 'Swing High dan Swing Low terbaru di M30 terlihat bersih dan tegas, bukan di tengah jalan.'],
+            ['SR-03', 'Tarikan Fibo presisi di M30', 'Garis Fibonacci 0.0% sampai 100.0% ditarik tepat pada Swing High atau Low hasil M30.']],
+        trn: [['TRN-01', 'Penembusan S&R diikuti bodi solid', 'Penembusan S&R sebelumnya diikuti bodi solid yang melanjutkan arah.'],
+            ['TRN-02', 'Puncak dan lembah bertingkat searah', 'Struktur HH/HL (naik) atau LH/LL (turun).'],
+            ['TRN-03', 'Koreksi tertahan, struktur terjaga', 'Koreksi atau retest tertahan dan tetap menjaga struktur arah utama.']],
+        sdw: [['SDW-01', 'Puncak dan lembah saling tumpang tindih', 'Overlap tindih di rentang yang sempit.'],
+            ['SDW-02', 'Tembus tipis lalu cepat balik', 'Fakeout atau wick tipis, lalu balik ke dalam kotak atau rentang.'],
+            ['SDW-03', 'Bolak-balik di sekitar level tengah', 'Pergerakan bolak-balik berulang di sekitar level tengah.']],
+        cd: [['CND-01', 'Waktu tepat jam alarm', 'Eksekusi saat alarm sesi berbunyi (:14 WIB), bukan running trade.'],
+            ['CND-02', 'Bodi H1 satu warna searah', 'Bodi H1 tertutup SATU WARNA murni: hijau untuk Buy, merah untuk Sell.'],
+            ['CND-03', 'Didorong bodi, bukan wick', 'Arah pergerakan didorong bodi murni, bukan ekor penolakan yang berlawanan.']]
+    };
+    /* rumus tren: tren bila minimal 2 ciri TRN aktif dan 0 ciri SDW aktif. Satu ciri SDW atau lebih membatalkan tren (sideways, rawan SL) */
+    function trendOf(ck) {
+        const t = CK.trn.filter(x => ck && ck[x[0]]).length, w = CK.sdw.filter(x => ck && ck[x[0]]).length;
+        return { t, w, v: w > 0 ? 'side' : t >= 2 ? 'trend' : 'weak' };
+    }
     const subs = []; let ui = null;
     /* v5.17.2: sess = { idAkun: ['asia','london','ny'] } sesi yang dianalisa per akun. null = semua akun, semua sesi. Akun yang belum ada di daftar = semua sesi. Pengaturan lama (scope all / sel + accs) diubah otomatis. */
     const cfg0 = () => {
@@ -139,8 +159,10 @@ window.ANA = (function () {
         if (needPrev(sl)) { S.open = { v: 'prev', sl, test: CFG.test ? 1 : 0 }; wr(KS, S); setUi({ v: 'prev', sl, open: openPositions() }); return; }
         openAna(sl);
     }
-    const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null });
-    function openAna(sl) { if (!S.dr) S.dr = blankDr(); S.open = { v: 'ana', sl, test: CFG.test ? 1 : 0 }; save(); setUi({ v: 'ana', sl }); }
+    const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null, ck: {} });
+    const slk = sl => sl.sk + '|' + sl.h;
+    const stale = sl => !!(S.dr && S.dr.slk && S.dr.slk !== slk(sl));
+    function openAna(sl) { if (!S.dr || stale(sl)) S.dr = blankDr(); S.dr.slk = slk(sl); S.open = { v: 'ana', sl, test: CFG.test ? 1 : 0 }; save(); setUi({ v: 'ana', sl }); }
     function resetDraft() { S.dr = null; save(); }
     function answerPrev(running) {
         const sl = ui && ui.sl; if (!sl) return;
@@ -155,16 +177,25 @@ window.ANA = (function () {
         if (step() >= QK.length) { finish(); return; }
         save();
     }
+    function tick(id) { if (!S.dr) S.dr = blankDr(); const ck = Object.assign({}, S.dr.ck || {}); if (ck[id]) delete ck[id]; else ck[id] = true; S.dr = Object.assign({}, S.dr, { ck }); save(); notify(); }
+    /* Lanjut pada pertanyaan berbutir: sr / cd lolos bila semua butir tercentang, tr lolos bila rumus tren terpenuhi */
+    function submitCk(k) {
+        const ck = (S.dr && S.dr.ck) || {};
+        answer(k, k === 'tr' ? trendOf(ck).v === 'trend' : CK[k].every(x => ck[x[0]]));
+    }
     function back() {
         if (!S.dr) return; const i = step(); if (i <= 0) return;
         S.dr = Object.assign({}, S.dr, { [QK[i - 1]]: null }); save();
     }
     function finish() {
         const now = Date.now(), d = S.dr, sl = ui && ui.sl; if (!d || !sl) return;
-        const forb = isForb(d.zone), no = [];
-        if (d.sr === false) no.push(QL.sr); if (d.tr === false) no.push(QL.tr); if (forb) no.push('Area ' + ZN[d.zone][0]); if (d.cd === false) no.push(QL.cd);
+        const forb = isForb(d.zone), no = [], ck = d.ck || {}, miss = k => CK[k].filter(x => !ck[x[0]]).map(x => x[0] + ' ' + x[1]);
+        if (d.sr === false) miss('sr').forEach(x => no.push(x));
+        if (d.tr === false) { const tv = trendOf(ck); if (tv.v === 'side') CK.sdw.filter(x => ck[x[0]]).forEach(x => no.push(x[0] + ' ' + x[1] + ' (sideways)')); else no.push('Ciri tren kurang dari 2'); }
+        if (forb) no.push('Area ' + ZN[d.zone][0]);
+        if (d.cd === false) miss('cd').forEach(x => no.push(x));
         const ok = no.length === 0;
-        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
+        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
         if (CFG.test) c.test = 1;
         S.cur = c; S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
     }
@@ -196,8 +227,9 @@ window.ANA = (function () {
         const now = Date.now(), rs = realSlot(now); if (!rs || !anyOn(rs.id)) return null;
         if (S.dec[K('T', rs.sk)] || S.dec[K('R', rs.sk, rs.h)]) return null;
         const sl = CFG.test ? (slotAt(now) || rs) : rs, c = cur(now);
-        if (c) return { sl, mode: 'add', n: QK.length, c };
-        const n = S.dr ? Math.min(step(), QK.length - 1) : 0;
+        if (c && c.h === sl.h) return { sl, mode: 'add', n: QK.length, c };
+        /* v5.17.4: analisa dari alarm sebelumnya (mis. jam 08) tidak berlaku untuk opsi kedua (jam 09), analisa baru wajib */
+        const n = S.dr && !stale(sl) ? Math.min(step(), QK.length - 1) : 0;
         return n > 0 ? { sl, mode: 'resume', n } : { sl, mode: 'start', n: 0 };
     }
     /* tombol di layar alarm ditekan */
@@ -228,7 +260,11 @@ window.ANA = (function () {
     /* ===== Posisi baru ===== */
     const tsOf2 = s => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : NaN; };
     function recent(ots, now) { return isFinite(ots) && ots >= now - 3 * HR && ots <= now + 15 * MIN; }
-    function matchCur(ots, now) { const c = cur(now); return c && sessOf(ots).sk === c.sk && c.t <= ots + MIN ? c : null; }
+    function matchCur(ots, now) {
+        const c = cur(now); if (!c || sessOf(ots).sk !== c.sk || c.t > ots + MIN) return null;
+        if (!c.test) { const rs = realSlot(ots); if (rs && (rs.sk !== c.sk || rs.h !== c.h)) return null; }
+        return c;
+    }
     /* kode yang diisi otomatis ke form posisi baru (kosong bila tidak ada analisa yang cocok atau jawabannya Tidak) */
     function prefillEn(dateStr, up) {
         const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now, pu = pending(); if (!CFG.on || !applies(sessOf(isFinite(ots) ? ots : now).id)) return '';
@@ -280,7 +316,7 @@ window.ANA = (function () {
     window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); notify(); });
     restore();
     return {
-        ZK, ZALL, ZN, ZSUB, isForb, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        ZK, ZALL, ZN, ZSUB, isForb, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
         ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, ringGo, info
     };
 })();
