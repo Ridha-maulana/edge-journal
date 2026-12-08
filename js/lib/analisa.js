@@ -1,4 +1,4 @@
-/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, alarm + popup tetap v5.16.11). Setelah alarm sesi berbunyi (jam 09, 10, 17, 18, 21, 22 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
+/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, alarm + popup tetap v5.16.11). Setelah alarm sesi berbunyi (jam 08, 09, 16, 17, 20, 21 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
    Alur: 4 pertanyaan berurutan (S&R dikonfirmasi M30, sedang tren, area Fibonacci, candle searah tren). Jawaban "Tidak" tetap lanjut sampai akhir.
    Aturan:
    - Hasil analisa tersimpan sampai satu posisi ditambah (manual atau upload screenshot MT5) atau ada analisa baru. Hangus saat sesi baru dimulai.
@@ -26,9 +26,9 @@ window.ANA = (function () {
     const ZN = { balik: ['Pembalikan', '< 0%'], follow: ['Follow Trend', '0 – 100%'], retest: ['Retest / Koreksi', '100 – 38.2%'], lanjut: ['Lanjutan Follow Trend', '100 – 161.8%'], jenuh: ['Zona Jenuh', '> 161.8%'] };
     const ZSUB = { balik: 'Fibonacci 0 ke bawah', follow: 'Fibonacci 0 ke 100%', retest: 'Fibonacci 100 ke 38.2%', lanjut: 'Fibonacci 100 ke 161.8%', jenuh: 'Fibonacci di atas 161.8%' };
     const isForb = z => z === 'balik' || z === 'jenuh';
-    const SS = [['asia', 'Asia', 9 * 60 + 14], ['london', 'London', 17 * 60 + 14], ['ny', 'New York', 21 * 60 + 14]];
+    const SS = [['asia', 'Asia', 8 * 60 + 14], ['london', 'London', 16 * 60 + 14], ['ny', 'New York', 20 * 60 + 14]];
     const PREV = { asia: 'New York', london: 'Asia', ny: 'London' };
-    const SH = [9, 10, 17, 18, 21, 22], SID = ['asia', 'asia', 'london', 'london', 'ny', 'ny'];
+    const SH = [8, 9, 16, 17, 20, 21], SID = ['asia', 'asia', 'london', 'london', 'ny', 'ny'];
     const TS = ['asia|1', 'asia|2', 'london|1', 'london|2', 'ny|1', 'ny|2'];
     /* pertanyaan: urutan tetap, teks boleh diubah di Tools */
     const QK = ['sr', 'tr', 'zone', 'cd'];
@@ -93,7 +93,7 @@ window.ANA = (function () {
         const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes(); let s = null;
         SS.forEach(x => { if (m >= x[2]) s = x; });
         if (s) return { id: s[0], name: s[1], sk: ymd(d) + '|' + s[0], start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(s[2] / 60), s[2] % 60).getTime() };
-        const p = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 21, 14);
+        const p = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 20, 14);
         return { id: 'ny', name: 'New York', sk: ymd(p) + '|ny', start: p.getTime() };
     }
     const slotTime = (sid, h) => { const i = SID.indexOf(sid); return i < 0 ? '' : pad(SH[i + (h === 2 ? 1 : 0)]) + ':14'; };

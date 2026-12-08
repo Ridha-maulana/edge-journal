@@ -454,11 +454,11 @@
         persist();
         return o;
     }
-    /* v5.16.9: sesi diambil. Alarm sesi (jam 09, 17, 21 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
+    /* v5.16.9: sesi diambil. Alarm sesi (jam 08, 16, 20 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
     function cutRest(now) {
         let best = null; const d = new Date(now);
         st.list.forEach(a => {
-            if (!a.on || !matchDay(a, d) || [9, 17, 21].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
+            if (!a.on || !matchDay(a, d) || [8, 16, 20].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
             const base = baseOfDate(a, d); if (base > now || now > base + 6 * 3600000) return;
             if (!best || base > best.base) best = { a, base };
         });

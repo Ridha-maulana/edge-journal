@@ -5,7 +5,7 @@
      O overtrade (> 1 posisi per sesi atau > 3 per hari WIB)                   1.0  -> Risiko
      R riven (satu posisi saja: posisi baru dibuka saat posisi lain masih terbuka (dobel, kapan pun),
               atau DI LUAR JAM JADWAL: dalam 60 menit setelah posisi rugi ditutup (1 jam), atau di sesi yang sama
-              setelah posisi rugi ditutup (sesi). v5.16.3: masuk di jam jadwal (jam alarm :14 sampai :22 pada 09, 10, 17, 18, 21, 22 WIB)
+              setelah posisi rugi ditutup (sesi). v5.16.3: masuk di jam jadwal (jam alarm :14 sampai :22 pada 08, 09, 16, 17, 20, 21 WIB)
               tidak dihitung 1 jam / sesi, batas 1 posisi per sesi dijaga Overtrade. Dicatat pada posisi yang baru)       1.0  -> Risiko
      L lot tidak baku (bukan 0.01)                                             1.0  -> Risiko
      M jarak target mepet (ERR-MEPET)                                          0.6  -> Risiko
@@ -40,9 +40,9 @@ window.DNA = (function () {
         for (let x = c + 900000; x < o; x += 900000) if (sesOf(x) !== n) return false;
         return true;
     }
-    /* Jam jadwal masuk (WIB, sama dengan alarm Metode): jendela :14 sampai :22 pada jam 09, 10 (Asia), 17, 18 (London), 21, 22 (New York).
+    /* Jam jadwal masuk (WIB, sama dengan alarm Metode): jendela :14 sampai :22 pada jam 08, 09 (Asia), 16, 17 (London), 20, 21 (New York).
        Alarm berbunyi :14:30 dan alarm tutup :21:30, jadi menit 14 sampai 21 dianggap jam jadwal. */
-    const SLOT_H = [9, 10, 17, 18, 21, 22];
+    const SLOT_H = [8, 9, 16, 17, 20, 21];
     function onSlot(ts) {
         const w = ts + 7 * HOUR, h = Math.floor((w % 86400000) / HOUR), m = Math.floor((w % HOUR) / 60000);
         return SLOT_H.indexOf(h) >= 0 && m >= 14 && m < 22;
