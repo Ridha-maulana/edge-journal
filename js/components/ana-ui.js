@@ -30,15 +30,18 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         if (x === 'tr') { const v = A.trendOf(ck).v; return v === 'trend' ? 'Tren' : v === 'side' ? 'Sideways' : 'Belum tren'; }
         return cnt(x, ck) + ' dari ' + A.CK[x].length;
     };
-    const ckRow = (it, on, fn) => h('button', { type: 'button', key: it[0], className: 'an-ck' + (on ? ' on' : ''), role: 'checkbox', 'aria-checked': !!on, onClick: fn },
+    const ckRow = (it, on, fn) => h('button', { type: 'button', key: it[0], className: 'an-it' + (on ? ' on' : ''), role: 'checkbox', 'aria-checked': !!on, onClick: fn },
         h('span', { className: 'an-bx' }, on ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null),
-        h('span', { className: 'an-tx' }, h('b', null, h('i', null, it[0]), it[1]), h('small', null, it[2])));
+        h('span', { className: 'an-tx' }, h('b', null, h('i', null, it[0]), it[1]), h('small', null, it[2]), exImg(it[0].toLowerCase(), 'Contoh ' + it[0] + ': ' + it[1], 'an-im')));
     const stLine = (k, d) => {
         const ck = d.ck || {};
         if (k === 'tr') { const tv = A.trendOf(ck); return h('div', { className: 'an-st ' + (tv.v === 'trend' ? 'g' : tv.v === 'side' ? 'r' : '') }, h('i', null), h('b', null, tv.v === 'trend' ? 'Market sedang tren' : tv.v === 'side' ? 'Sideways, rawan SL' : 'Ciri tren belum cukup'), h('small', null, tv.v === 'side' ? tv.w + ' ciri sideways aktif' : tv.t + ' ciri tren, min. 2')); }
         const n = cnt(k, ck), all = A.CK[k].length;
         return h('div', { className: 'an-st ' + (n === all ? 'g' : '') }, h('i', null), h('b', null, n + ' dari ' + all + ' butir'), h('small', null, n === all ? 'semua terpenuhi' : 'terpenuhi'));
     };
+    /* v5.17.5: gambar contoh candlestick untuk tiap butir ceklis, dan peta area Fibo di atas pertanyaan 3 */
+    const exImg = (name, alt, cls) => h('img', { className: cls, src: 'assets/ana/' + name + '.svg', alt, width: 340, height: 200, loading: 'lazy' });
+    const exZone = () => h('figure', { className: 'an-ex' }, exImg('zona', 'Peta area Fibonacci: Zona Jenuh dan Pembalikan terlarang, Lanjutan, Retest dan Follow Trend valid'), h('figcaption', null, h('b', null, 'Peta area Fibo'), 'Contoh Buy: 0.0 Swing Low, 100.0 Swing High'));
     function Sheet({ ui }) {
         const close = () => A.close();
         const v = ui.v, sl = ui.sl;
@@ -49,6 +52,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 foot: k === 'zone' ? bk : A.CK[k === 'tr' ? 'trn' : k] ? h(React.Fragment, null, stLine(k, d), h('button', { type: 'button', className: 'an-cta on an-lj', onClick: () => A.submitCk(k) }, 'Lanjut'), bk) : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
                 slotChip(sl),
                 h('div', { className: 'an-seg' }, A.QK.map((x, i) => h('i', { key: x, className: i < st ? 'd' : i === st ? 'n' : '' }))),
+                k === 'zone' ? exZone() : null,
                 st > 0 && h('div', { className: 'an-dn' }, A.QK.slice(0, st).map(x => { const bad = x === 'zone' ? A.isForb(d.zone) : d[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, ansVal(x, d, x === 'zone' ? A.ZN[d.zone][0] : ''))); })),
                 h('p', { className: 'an-cap' }, 'Pertanyaan ' + (st + 1) + ' dari ' + A.QK.length),
                 h('h4', { className: 'an-q2' }, q.t), q.s ? h('p', { className: 'an-hn' }, q.s) : null,

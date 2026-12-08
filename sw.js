@@ -1,9 +1,10 @@
-const C='ej3-5.17.4';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.17.5';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icon-192.png',
+  './assets/ana/sr-01.svg', './assets/ana/sr-02.svg', './assets/ana/sr-03.svg', './assets/ana/trn-01.svg', './assets/ana/trn-02.svg', './assets/ana/trn-03.svg', './assets/ana/sdw-01.svg', './assets/ana/sdw-02.svg', './assets/ana/sdw-03.svg', './assets/ana/cnd-01.svg', './assets/ana/cnd-02.svg', './assets/ana/cnd-03.svg', './assets/ana/zona.svg',
   './assets/icon-512.png',
   './assets/icon-maskable-v6-512.png',
   './assets/login-art.webp',
