@@ -40,8 +40,11 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         return h('div', { className: 'an-st ' + (n === all ? 'g' : '') }, h('i', null), h('b', null, n + ' dari ' + all + ' butir'), h('small', null, n === all ? 'semua terpenuhi' : 'terpenuhi'));
     };
     /* v5.17.5: gambar contoh candlestick untuk tiap butir ceklis, dan peta area Fibo di atas pertanyaan 3 */
-    const exImg = (name, alt, cls) => h('img', { className: cls, src: 'assets/ana/' + name + '.svg', alt, width: 340, height: 200, loading: 'lazy' });
-    const exZone = () => h('figure', { className: 'an-ex' }, exImg('zona', 'Peta area Fibonacci: Zona Jenuh dan Pembalikan terlarang, Lanjutan, Retest dan Follow Trend valid'), h('figcaption', null, h('b', null, 'Peta area Fibo'), 'Contoh Buy: 0.0 Swing Low, 100.0 Swing High'));
+    const EXM = { 'sr-01': ['Pantulan di support', 'Penolakan di resistance', 'Pantul 2x di area S&R'], 'sdw-01': ['Dua garis sejajar', 'Dalam kotak', 'Rapat setelah naik'], 'sdw-02': ['Tembus atas', 'Tembus bawah', 'Tutup di luar, langsung balik'] };
+    const exImg = (name, alt, cls) => EXM[name]
+        ? h('div', { className: 'an-ss', role: 'group', 'aria-label': alt + ', ' + EXM[name].length + ' contoh dari MT5' }, EXM[name].map((cp, k) => h('figure', { key: k, className: 'an-sf' }, h('img', { className: 'an-sm', src: 'assets/ana/' + name + 'abc'.charAt(k) + '.svg', alt: alt + ', contoh ' + (k + 1) + ': ' + cp, width: 340, height: 230, loading: 'lazy' }), h('figcaption', null, (k + 1) + '/' + EXM[name].length + ' · ' + cp))))
+        : h('img', { className: cls, src: 'assets/ana/' + name + '.svg', alt, width: 340, height: 200, loading: 'lazy' });
+    const exZone = () => h('figure', { className: 'an-ex' }, exImg('zona', 'Peta area Fibonacci: Zona Jenuh dan Pembalikan terlarang, Lanjutan, Retest dan Follow Trend valid'), h('figcaption', null, h('b', null, 'Peta area Fibo'), 'Contoh Sell, GOLD H1: 0.0 di High, 100.0 di Low. Untuk Buy dibalik'));
     function Sheet({ ui }) {
         const close = () => A.close();
         const v = ui.v, sl = ui.sl;
