@@ -33,34 +33,84 @@ function rvTimeline(kind) {
 /* Rapor DNA (v5.15.3): satu kartu, judul = menu turun seperti halaman Statistik */
 Object.assign(ICONS, { OpCheck: [["path", { d: "M20 6 9 17l-5-5" }]], OpFlag: [["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" }], ["path", { d: "M4 22v-7" }]], UserCheck: [["circle", { cx: 9, cy: 7, r: 4 }], ["path", { d: "M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" }], ["path", { d: "m16 11 2 2 4-4" }]] });
 try { if (typeof ICON_COLORS === 'object' && !ICON_COLORS.UserCheck) ICON_COLORS.UserCheck = '#f472b6'; } catch (er) { }
-const OP_VD = { data: ['Data belum cukup', '#9aa3b2'], emosi: ['Terpicu emosi', '#ff6b81'], kebiasaan: ['Belum jadi kebiasaan', '#f5b84b'], analisa: ['Masalah analisa atau SOP', '#60a5fa'], hampir: ['Hampir operator', '#34d399'], operator: ['Operator sejati', '#34d399'] };
-const DNA_OPT = [['op', 'Operator', 'Emosi atau SOP: sebab pelanggaranmu', 'UserCheck'], ['ring', 'Ringkasan', 'Skor, grade, status Di-SOP-kan', 'Trophy'], ['dim', 'Dimensi', 'Disiplin, Risiko, Ketahanan, Konsistensi', 'Target'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
+const DNA_OPT = [['op', 'Operator', 'Peringkat kebersihan SOP dan sebab pelanggaran', 'UserCheck'], ['ring', 'Ringkasan', 'Skor, grade, Di-SOP-kan, empat dimensi', 'Trophy'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
 const DIM_SHORT = { disiplin: 'Disiplin', risiko: 'Risiko', ketahanan: 'Ketahanan', konsistensi: 'Konsistensi' };
 const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin', A: 'Disiplin', S: 'Disiplin' };
-/* v5.17.8: penjelasan arti status Operator (urutan sama dengan DNA.operator di js/lib/dna.js) + status dan angka pengguna sekarang */
-const OP_RULES = [['data', 'Kurang dari 10 posisi tertutup. Belum ada vonis.'],
-    ['emosi', 'Pelanggaran setelah loss 20 poin atau lebih di atas pelanggaran biasa. Dihitung bila ada minimal 5 posisi setelah loss dan 5 posisi biasa.'],
-    ['kebiasaan', 'Skor perilaku di bawah 75: kamu melanggar di lebih dari 1 dari 4 posisi, di semua kondisi, bukan hanya setelah loss.'],
-    ['analisa', 'Perilaku sudah bersih (75 ke atas), tetapi zona, warna bodi, atau target salah di 25% posisi atau lebih, atau posisi yang sesuai SOP menang kurang dari 45%.'],
-    ['hampir', 'Skor perilaku 75 sampai 84. Tinggal sedikit kebocoran.'],
-    ['operator', 'Skor perilaku 85 ke atas dan tidak ada masalah di atas.']];
-function opStatusHow(e, O) {
+/* v5.17.9: peringkat Operator = persen posisi bersih (tanpa satu pun pelanggaran). Rumus di DNA.operator (js/lib/dna.js). */
+const rkNum = (a, n) => n ? Math.floor(a * 1000 / n) / 10 : 0;
+const rkTxt = x => (x % 1 ? x.toFixed(1) : String(x)) + '%';
+const rkRange = r => `${r.lo}–${r.hi}%`;
+function rkGauge(e, fp, col) {
+    const R = 56, ang = p => (135 + 270 * p / 100) * Math.PI / 180, pt = (p, r) => [70 + r * Math.cos(ang(p)), 70 + r * Math.sin(ang(p))];
+    const arc = (p0, p1) => { const a = pt(p0, R), b = pt(p1, R); return `M${a[0].toFixed(2)} ${a[1].toFixed(2)}A${R} ${R} 0 ${(p1 - p0) * 2.7 > 180 ? 1 : 0} 1 ${b[0].toFixed(2)} ${b[1].toFixed(2)}`; };
+    const m = pt(Math.max(0.5, fp), R);
+    return e("svg", { viewBox: "0 0 140 140", "aria-hidden": "true" },
+        e("path", { d: arc(0, 100), fill: "none", stroke: "rgba(128,140,160,.2)", strokeWidth: 12, strokeLinecap: "round" }),
+        fp > 0 ? e("path", { d: arc(0, Math.max(0.5, fp)), fill: "none", stroke: col, strokeWidth: 12, strokeLinecap: "round" }) : null,
+        [40, 60, 70, 80, 90].map(b => { const a = pt(b, R - 8), c = pt(b, R + 8); return e("line", { key: b, x1: a[0], y1: a[1], x2: c[0], y2: c[1], strokeWidth: 2.4, style: { stroke: 'var(--c1)' } }); }),
+        e("circle", { cx: m[0], cy: m[1], r: 9, style: { fill: 'var(--c1)' } }), e("circle", { cx: m[0], cy: m[1], r: 5, fill: "#fff" }));
+}
+const RK_CHK = e => e("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" }, e("path", { d: "M5 10.5l3.2 3.2L15 6.8" }));
+/* kartu Status kamu + Tangga peringkat + Baca cepat */
+function rankCard(e, O) {
+    const rk = O.rank, col = rk ? rk.col : '#9aa3b2', fp = rkNum(O.cleanN, O.N), RK = O.RANKS;
+    const chips = [['Posisi bersih', `${O.cleanN}/${O.N}`], ['Posisi melanggar', O.N - O.cleanN], ['Bersih beruntun', `${O.streakC} posisi`], ['Posisi dinilai', O.N]];
+    const head = e("div", { className: "o2-hd" }, e("span", { className: "o2-lbl" }, "Status kamu"), e("span", { className: "o2-pill" }, O.hint ? `Indikasi · ${O.N} posisi` : `${O.N} posisi · hasil sahih`));
+    const chipEl = e("div", { className: "rk-chs" }, chips.map(c => e("div", { key: c[0], className: "rk-ch" }, e("span", null, c[0]), e("b", null, c[1]))));
+    if (!rk) return e("div", { key: 'st', className: "o2-stat rk" }, head,
+        e("div", { className: "rk-top" }, e("div", null, e("div", { className: "rk-name", style: { color: col } }, "Data belum lengkap"), e("div", { className: "rk-sub" }, `Baru ${O.N} posisi tertutup. Peringkat muncul setelah minimal 10 posisi, kurang ${10 - O.N} lagi.`))), chipEl);
+    const nx = O.nextRank, idx = O.rk, lo = rk.lo, hi = rk.hi, prog = Math.max(0, Math.min(100, (fp - lo) / (hi - lo) * 100));
+    return e("div", { key: 'st', className: "o2-stat rk" }, head,
+        e("div", { className: "rk-top" }, e("div", null, e("div", { className: "rk-name", style: { color: col } }, rk.name), e("div", { className: "rk-sub" }, `Peringkat ${idx + 1} dari ${RK.length} · ${rk.d}`))),
+        e("div", { className: "rk-mid" },
+            e("div", { className: "rk-g", role: "img", "aria-label": `${rkTxt(fp)} posisi bersih, peringkat ${rk.name}` }, rkGauge(e, fp, col), e("div", { className: "rk-gc" }, e("b", null, rkTxt(fp)), e("span", null, "bersih"))),
+            e("div", { className: "rk-side" },
+                e("div", { className: "rk-sl" }, nx ? 'Peringkat berikutnya' : 'Peringkat tertinggi'),
+                e("div", { className: "rk-sv" }, nx ? nx.name : rk.name),
+                e("div", { className: "rk-sd" }, nx ? `mulai ${nx.lo}% bersih` : 'Pertahankan di 90% ke atas'),
+                e("div", { className: "rk-bar" }, e("i", { style: { width: prog + '%', background: col } })),
+                e("div", { className: "rk-bl" }, e("span", null, lo + '%'), e("span", null, hi + '%')),
+                nx ? e("div", { className: "rk-need" }, e("b", null, `${O.needNext} posisi`), " bersih berturut-turut lagi") : null)),
+        chipEl,
+        e("hr", { className: "rk-hr" }),
+        e("div", { className: "rk-h" }, e("h3", null, "Tangga peringkat"), e("span", { className: "rk-hp", style: { background: `color-mix(in srgb,${col} 18%,transparent)`, color: col } }, rk.name)),
+        RK.map((t, i) => { const now = i === idx, passed = i > idx;
+            const ic = passed ? e("div", { className: "rk-i dn" }, RK_CHK(e)) : now ? e("div", { className: "rk-i", style: { background: t.col, color: '#14161a' } }, e("svg", { viewBox: "0 0 20 20" }, e("circle", { cx: 10, cy: 10, r: 3.2, fill: "currentColor", stroke: "none" }))) : e("div", { className: "rk-i up" });
+            const right = passed ? e("div", { className: "rk-v", style: { color: '#34d399' } }, "Terlewati") : now ? e("span", { className: "rk-tag" }, "KAMU DI SINI") : e("div", { className: "rk-v" }, `${O.needs[i]} posisi`, e("span", null, "bersih beruntun"));
+            return e("div", { key: t.k, className: "rk-r " + (now ? 'now' : passed ? 'dnr' : 'up'), style: { '--tc': t.col } }, ic, e("div", { className: "rk-t" }, e("b", null, t.name), e("span", null, rkRange(t) + ' bersih')), right); }),
+        e("div", { className: "rk-q" }, e("b", null, "Baca cepat: "), `${rk.name} berarti ${O.cleanN} dari ${O.N} posisimu bersih tanpa satu pun pelanggaran.`, nx ? ` Naik ke ${nx.name} butuh ${O.needNext} posisi bersih berturut-turut.` : ' Ini peringkat tertinggi, pertahankan.'));
+}
+/* kotak Penjelasan di bawah kartu */
+function rankExplain(e, O, R) {
+    const fp = rkNum(O.cleanN, O.N), rk = O.rank, f0 = x => Math.round(x);
+    const ck = (ok, title, txt) => e("div", { className: "rk-xk" }, e("div", { className: "ic" + (ok ? '' : ' wr') }, ok ? RK_CHK(e) : e("b", null, "!")), e("div", null, e("b", null, title), e("span", null, txt)));
+    const emoTxt = O.enough ? [e("em", { key: 'a' }, f0(O.rA) + '%'), ' setelah loss, ', e("em", { key: 'b' }, f0(O.rN) + '%'), ' kondisi biasa. Selisih ', e("em", { key: 'c' }, f0(O.gap) + ' poin'), ', batas 20 poin.'] : ['Butuh minimal 5 posisi setelah loss dan 5 posisi biasa. Sekarang ', e("em", { key: 'a' }, O.nA), ' dan ', e("em", { key: 'b' }, O.nN), '.'];
+    const anaTxt = [e("em", { key: 'a' }, f0(O.anaRate) + '%'), ' posisi salah zona, warna bodi, atau target (batas 25%).', O.clean.n >= 10 ? [' Posisi bersih menang ', e("em", { key: 'b' }, f0(O.clean.win) + '%'), ' (batas 45%).'] : null];
+    return e("div", { key: 'ex', className: "rk-exw" },
+        e("div", { className: "rk-h" }, e("h3", null, "Penjelasan")),
+        e("div", { className: "rk-ex" }, e("b", null, "Rumus peringkat"), "Posisi bersih dibagi semua posisi. Bersih berarti tidak ada satu pun pelanggaran, baik perilaku maupun analisa.",
+            e("div", { className: "rk-ef" }, `${O.cleanN} ÷ ${O.N} = `, e("em", { style: rk ? { color: rk.col } : null }, rkTxt(fp)), rk ? ` → ${rk.name}` : ' → Data belum lengkap'),
+            "Kurang dari 10 posisi tertutup: Data belum lengkap, belum ada peringkat."),
+        e("div", { className: "rk-ex", style: { paddingBottom: 6 } }, e("b", null, "Dua pemeriksaan penyebab"), e("span", { className: "rk-exs" }, "Tidak mengubah peringkat. Hanya menunjukkan dari mana pelanggaranmu datang."),
+            ck(!O.emo, O.emo ? 'Terpicu emosi' : O.enough ? 'Bukan karena emosi' : 'Belum bisa dinilai', emoTxt),
+            ck(!O.anaBad, O.anaBad ? 'Ada masalah analisa atau SOP' : 'Bukan masalah analisa atau SOP', anaTxt)),
+        e("div", { className: "rk-ex" }, e("b", null, `Kenapa beda dengan Grade ${R.grade} · ${f0(R.overall)}?`), `Grade di Ringkasan menilai seberapa berat pelanggaranmu. Peringkat ini hanya menghitung berapa posisi yang bersih. Seperti ujian: nilai rata-rata ${f0(R.overall)}, tetapi hanya ${O.cleanN} dari ${O.N} soal tanpa salah.`));
+}
+/* halaman Cara hitung: bagian peringkat */
+function rankHow(e, O) {
     if (!O) return null;
-    const f0 = x => Math.round(x), up = t => Math.max(1, Math.ceil(t - O.beh));
-    const mine = { data: `Baru ${O.N} posisi, butuh ${Math.max(1, 10 - O.N)} lagi.`,
-        emosi: `Setelah loss kamu melanggar ${f0(O.rA)}%, kondisi biasa ${f0(O.rN)}%. Selisih ${f0(O.gap)} poin, batas 20.`,
-        kebiasaan: `Skor perilakumu ${f0(O.beh)}, batas 75. Perlu naik ${up(75)} poin.`,
-        analisa: `Salah analisa di ${f0(O.anaRate)}% posisi (batas 25%). Posisi sesuai SOP menang ${f0(O.clean.win)}% (batas 45%).`,
-        hampir: `Skor perilakumu ${f0(O.beh)}. Perlu 85 untuk Operator sejati, naik ${up(85)} poin.`,
-        operator: `Skor perilakumu ${f0(O.beh)}. Pertahankan.` }[O.v];
-    const me = OP_VD[O.v];
-    return e(React.Fragment, null,
-        e("div", { className: "dh-sec" }, "Arti status Operator"),
-        e("p", { className: "dh-f" }, "Status dicek berurutan dari atas. Yang pertama cocok jadi statusmu. Di bawah 100 posisi, status baru berupa indikasi."),
-        e("div", { className: "dh-nowbox", style: { '--sc': me[1] } }, e("div", null, e("small", null, "Statusmu sekarang"), e("b", null, me[0]))),
-        OP_RULES.map((r, i) => { const now = r[0] === O.v, v = OP_VD[r[0]];
-            return e("div", { key: r[0], className: "dh-st" + (now ? ' now' : ''), style: { '--sc': v[1] } }, e("i", { style: { background: v[1] } }),
-                e("div", null, e("b", null, `${i + 1}. ${v[0]}`, now ? e("span", { className: "you" }, "KAMU DI SINI") : null), e("span", null, r[1]), now ? e("span", { className: "gp" }, mine) : null)); }));
+    const fp = rkNum(O.cleanN, O.N), rk = O.rank, RK = O.RANKS, col = rk ? rk.col : '#9aa3b2';
+    const st = (n, t, d, me) => e("div", { className: "rh-s" }, e("i", null, n), e("div", null, e("b", null, t), e("span", null, d), e("span", { className: "me" }, me)));
+    return e("div", { style: { '--tc': col } },
+        e("div", { className: "dh-sec" }, "Cara peringkat dihitung"),
+        e("p", { className: "dh-f" }, "Peringkat hanya melihat satu hal: berapa persen posisimu yang bersih, tidak pernah melanggar SOP. Baris bertanda ", e("b", null, "Datamu"), " dihitung dari posisimu sendiri."),
+        st(1, 'Tandai tiap posisi bersih atau kotor', 'Kotor bila ada satu saja pelanggaran: Riven, Overtrade, Exit manual, Lot tak baku, Tanpa analisa, Tidak sesuai analisa, Aturan lain, Zona terlarang, Warna bodi, Target mepet, atau SL/TP tidak terpasang. Selain itu bersih.', `Datamu: ${O.cleanN} posisi bersih, ${O.N - O.cleanN} posisi kotor.`),
+        st(2, 'Hitung persen bersih', 'Posisi bersih dibagi semua posisi tertutup.', `Datamu: ${O.cleanN} ÷ ${O.N} = ${rkTxt(fp)}.`),
+        st(3, 'Cocokkan ke tangga peringkat', 'Peringkatmu adalah yang batas bawahnya sudah kamu lewati. Kurang dari 10 posisi tertutup: Data belum lengkap.', rk ? `Datamu: ${rkTxt(fp)} masuk ${rkRange(rk)}, yaitu ${rk.name}.` : `Datamu: baru ${O.N} posisi, butuh ${10 - O.N} lagi.`),
+        e("div", { style: { marginTop: 6 } }, RK.map((t, i) => { const now = i === O.rk;
+            return e("div", { key: t.k, className: "rh-z" + (now ? ' now' : ''), style: now ? { '--tc': t.col } : null }, e("div", null, e("b", null, t.name, now ? e("span", { className: "you" }, "KAMU DI SINI") : null), e("span", null, t.d)), e("em", null, rkRange(t))); })),
+        e("div", { className: "rh-box" }, e("b", null, "Dua pemeriksaan penyebab"), "Tidak mengubah peringkat. ", e("strong", null, "Terpicu emosi"), ": pelanggaran setelah loss lebih tinggi 20 poin atau lebih dari kondisi biasa (butuh minimal 5 posisi di tiap kelompok). ", e("strong", null, "Masalah analisa atau SOP"), ": zona, warna bodi, atau target salah di 25% posisi atau lebih, atau posisi bersih menang kurang dari 45%."),
+        e("div", { className: "rh-box" }, e("b", null, "Kenapa beda dengan Grade di Ringkasan?"), `Grade menilai seberapa berat pelanggaranmu (tiap jenis punya bobot). Peringkat menghitung berapa posisi yang bersih sama sekali. Seperti ujian: nilai rata-rata bisa tinggi, tetapi soal yang benar-benar tanpa salah tetap lebih sedikit.`));
 }
 function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack }) {
     const cur = account.currency;
@@ -135,7 +185,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             React.createElement("div", { className: "tl-list" }, items));
     };
     const [dnaOpen, setDnaOpen] = useState(true);
-    const [o2w, setO2w] = useState(0), [dnaSec, setDnaSec] = useState('op'), [dimSel, setDimSel] = useState(''), [vioSel, setVioSel] = useState('all');
+    const [o2w, setO2w] = useState(0), [dnaSec, setDnaSec] = useState('op'), [vioSel, setVioSel] = useState('all');
     /* v5.15.4: satu kontrol di Rapor DNA (menu turun seperti "Lihat per" di Performa Posisi): pilihan bagian + Custom date range */
     const [ddOpen, setDdOpen] = useState(false), ddRef = useRef(null);
     useBackLayer(ddOpen, () => setDdOpen(false));
@@ -296,19 +346,15 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             (() => {
                 const e = React.createElement, isAll = !rangeText || rangeText === 'All time', perTxt = isAll ? 'Semua waktu' : rangeText;
                 let lbl = 'Periode', items = [], cur = perTxt;
-                if (dnaOK && dnaSec === 'dim') {
-                    const d = dnaDims.find(x => x.k === dimSel); lbl = 'Dimensi';
-                    items = [{ v: 'all', l: 'Semua', r: String(Math.round(R.overall)), on: !d, pick: () => setDimSel('all') }].concat(dnaDims.map(x => ({ v: x.k, l: DIM_SHORT[x.k], r: String(Math.round(x.score)), on: !!d && x.k === d.k, pick: () => setDimSel(x.k) })));
-                    cur = d ? `${DIM_SHORT[d.k]} · ${Math.round(d.score)}` : `Semua · ${Math.round(R.overall)}`;
-                } else if (dnaOK && dnaSec === 'vio') {
+                if (dnaOK && dnaSec === 'vio') {
                     const cnt = {}; R.bad.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
                     const fk = Object.keys(cnt).sort((a, b) => (DNA.SEV[b] - DNA.SEV[a]) || (cnt[b] - cnt[a]));
                     const fsel = fk.includes(vioSel) ? vioSel : 'all'; lbl = 'Jenis';
                     items = [{ v: 'all', l: 'Semua', r: String(R.bad.length), on: fsel === 'all', pick: () => setVioSel('all') }].concat(fk.map(k => ({ v: k, l: k === 'V' ? 'Aturan lain' : DNA.NAME[k], r: String(cnt[k]), on: fsel === k, pick: () => setVioSel(k) })));
                     const ci = items.find(x => x.on); cur = `${ci.l} · ${ci.r}`;
                 }
-                const showAll = !(dnaOK && (dnaSec === 'dim' || dnaSec === 'vio')) || !isAll;
-                if (showAll) items.push({ v: '__all', l: 'Semua waktu', r: '', on: isAll && !(dnaOK && (dnaSec === 'dim' || dnaSec === 'vio')), pick: () => { if (!isAll && onResetAll) onResetAll(); } });
+                const showAll = !(dnaOK && dnaSec === 'vio') || !isAll;
+                if (showAll) items.push({ v: '__all', l: 'Semua waktu', r: '', on: isAll && !(dnaOK && dnaSec === 'vio'), pick: () => { if (!isAll && onResetAll) onResetAll(); } });
                 return e("div", { className: "ep-tabs ep-sel dna-sel", ref: ddRef },
                     e("div", { className: "ep-sl2" }, e("b", null, lbl), e("small", null, perTxt)),
                     e("button", { type: "button", className: "sel", "aria-haspopup": "listbox", "aria-expanded": ddOpen, onClick: () => setDdOpen(o => !o) }, e("span", null, cur), e(Icon, { name: "ChevronDown", size: 16, className: ddOpen ? 'up' : '' })),
@@ -320,17 +366,6 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Belum ada posisi closed pada periode ini. Skor muncul begitu ada satu posisi yang sudah ditutup.") : (() => {
                 const e = React.createElement;
                 const critRows = [['Skor keseluruhan ≥ 85', `${Math.round(R.overall)} / 85`, R.crit[0]], ['Pelanggaran zona terlarang = 0', `${R.Vz} posisi`, R.crit[1]], ['Pelanggaran overtrade / lot / riven = 0', `${R.Vl} posisi`, R.crit[2]]];
-                if (dnaSec === 'dim') {
-                    const one = dnaDims.find(x => x.k === dimSel), list = one ? [one] : dnaDims;
-                    return e(React.Fragment, null, list.map(d => { const b = DNA_BAND(d.score); return e("div", { key: d.k, className: `dna-blk ${b[1]}` },
-                        e("div", { className: "dna-ihead" },
-                            e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
-                            e("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
-                        e("small", { className: "dna-meta2" }, d.meta),
-                        e("p", null, d.desc),
-                        one ? e("p", { className: "dna-src" }, d.src) : null,
-                        e("p", null, e("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)); }));
-                }
                 if (dnaSec === 'vio') {
                     const cnt = {}; R.bad.forEach(r => Object.keys(r.F).forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }));
                     const fk = Object.keys(cnt).sort((a, b) => (DNA.SEV[b] - DNA.SEV[a]) || (cnt[b] - cnt[a]));
@@ -348,28 +383,16 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                                 e("div", { className: "vchips" }, Object.keys(r.F).reduce((a, k) => a.concat(k === 'R' ? ((r.rvs && r.rvs.length) ? r.rvs : [r.rv]).map(x => ['R' + x, DNA.RIV[x] || DNA.NAME.R, 'R']) : k === 'V' && r.vn.length ? r.vn.map((n, q) => [k + q, n, k]) : [[k, DNA.NAME[k]]]), []).map(c => e("i", { key: c[0], className: `vc v${c[2] || c[0]}` }, c[1])))); })));
                 }
                 if (dnaSec === 'op') {
-                    const O = DNA.operator(R, sg), vd = OP_VD[O.v], col = vd[1], f0 = x => Math.round(x), RD = '#ff6b81', AM = '#f5b84b', GN = '#34d399', BL = '#60a5fa', TONE = { emosi: RD, kebiasaan: AM, sop: BL };
+                    const O = DNA.operator(R, sg), col = O.rank ? O.rank.col : '#9aa3b2', f0 = x => Math.round(x), RD = '#ff6b81', AM = '#f5b84b', GN = '#34d399', BL = '#60a5fa', TONE = { emosi: RD, kebiasaan: AM, sop: BL };
                     const B = t => String(t).split('**').map((q, i) => i % 2 ? e("b", { key: i }, q) : q);
                     const sec = (h, sub, kids) => e("div", { className: "o2-sec" }, e("h4", null, h), sub ? e("div", { className: "o2-sub" }, sub) : null, kids);
-                    const nv = O.nBeh, ratioTx = O.ratio > 0 ? (O.ratio >= 10 ? '10 kali lebih' : O.ratio.toFixed(1).replace(/\.0$/, '') + ' kali lebih') : 'jauh lebih';
-                    const say = { data: `Baru ${O.N} posisi tertutup. Vonis muncul setelah minimal 10 posisi, makin banyak makin akurat.`,
-                        emosi: `Setelah posisi rugi, kamu melanggar **${ratioTx} sering** daripada biasanya. Masalahnya ada di reaksi setelah loss.`,
-                        kebiasaan: `Kamu melanggar aturan di **${nv} dari ${O.N} posisi**. Pelanggaran muncul di semua kondisi, bukan hanya setelah loss.`,
-                        analisa: `Perilakumu cukup bersih, tetapi hasilnya masih bermasalah: zona, warna bodi, atau target sering salah (${f0(O.anaRate)}%) atau posisi bersih belum menang.`,
-                        hampir: `Perilaku sudah cukup bersih (${f0(O.beh)} / 100), tinggal sedikit kebocoran: ${nv} dari ${O.N} posisi melanggar.`,
-                        operator: nv ? `Hampir semua posisi mengikuti SOP (${nv} pelanggaran dari ${O.N} posisi). Kamu bekerja sebagai operator sistem.` : 'Semua posisi mengikuti SOP. Tidak ada pelanggaran, termasuk setelah loss. Kamu bekerja sebagai operator sistem.' }[O.v];
+                    const nv = O.nBeh;
                     const read = O.nA < 5 ? 'Posisi setelah loss belum cukup banyak untuk dibandingkan.'
                         : O.v === 'emosi' ? 'Kotak bertanda titik putih banyak yang merah. Setiap kali kamu membuka posisi setelah loss, kamu cenderung melanggar.'
                         : !nv ? 'Semua kotak hijau, termasuk yang bertanda titik putih. Setelah loss pun kamu tetap menjalankan SOP.'
                         : O.gap < 20 ? 'Kotak merah tersebar, tidak menggerombol di kotak bertanda titik putih. Artinya loss bukan pemicunya.' : 'Kotak merah lebih banyak di kotak bertanda titik putih.';
-                    const begCol = O.beh >= 85 ? GN : O.beh >= 60 ? AM : RD, emo = O.v === 'emosi';
-                    const tri = [['Skor perilaku', f0(O.beh), 'dari 100', begCol], ['Setelah loss', O.nA ? f0(O.rA) + '%' : '—', O.nA < 5 ? 'data kurang' : 'melanggar', emo ? RD : O.v === 'operator' ? GN : null], ['Kondisi biasa', O.nN ? f0(O.rN) + '%' : '—', 'melanggar', emo || O.v === 'operator' ? GN : null]];
                     const dateTx = d => { const w = wib(d); return `${w.day.slice(8, 10)}/${w.day.slice(5, 7)}${String(d).length > 10 ? ' ' + String(d).slice(11, 16) : ''}`; };
-                    const kids = [e("div", { key: 'st', className: "o2-stat" },
-                        e("div", { className: "o2-hd" }, e("span", { className: "o2-lbl" }, "Status kamu"), e("span", { className: "o2-pill" }, O.hint ? `Indikasi · ${O.N} posisi` : `${O.N} posisi · hasil sahih`)),
-                        e("div", { className: "o2-big", style: { color: col } }, vd[0]),
-                        e("p", { className: "o2-say" }, B(say)),
-                        O.v === 'data' ? null : e("div", { className: "o2-tri" }, tri.map(t => e("div", { key: t[0] }, e("small", null, t[0]), e("b", { style: t[3] ? { color: t[3] } : null }, t[1]), e("span", null, t[2])))))];
+                    const kids = [rankCard(e, O), rankExplain(e, O, R)];
                     const O2G = 4, O2M = 16, cols0 = o2w ? Math.max(1, Math.floor((o2w + O2G) / (O2M + O2G))) : 16, o2s = o2w ? (o2w - (cols0 - 1) * O2G) / cols0 : O2M, need = Math.ceil(O.dots.length / 5), cap = Math.max(cols0, need) * 5, scrolls = need > cols0, hasA = O.cnt.Z || O.cnt.C || O.cnt.M;
                     kids.push(sec(`Jejak ${O.from ? O.dots.length + ' posisi terakhir' : O.N + ' posisimu'}`, 'Satu kotak = satu posisi, dari yang terlama sampai terbaru.', e(React.Fragment, null,
                         e("div", { className: "o2g" },
@@ -397,7 +420,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                             O.fixes.map((f, i) => e("div", { key: i, className: "o2-fx" }, e("span", { className: "o2-n" }, i + 1), e("div", null, e("b", null, f[0]), e("span", null, f[1])))),
                             O.goal ? e("div", { className: "o2-goal" }, e(Icon, { name: 'OpFlag', size: 18, style: { color: col } }), e("div", null, e("b", null, O.goal.t), e("span", null, O.goal.d))) : null)));
                     }
-                    kids.push(e("div", { key: 'ft', className: "o2-sec" }, e("div", { className: "o2-fn" }, "Skor perilaku = persen posisi tanpa Riven, Overtrade, Exit manual, lot tak baku, tanpa analisa, dan aturan lain. Setelah loss = posisi dibuka dalam 24 jam setelah posisi sebelumnya ditutup rugi. Selisih 20 poin ke atas dianggap pengaruh emosi (perlu minimal 5 posisi di tiap sisi). ", O.hint ? "Di bawah 100 posisi, hasil ini baru indikasi." : "Hasil dihitung dari semua posisi pada periode ini.")));
+                    kids.push(e("div", { key: 'ft', className: "o2-sec" }, e("div", { className: "o2-fn" }, "Peringkat = persen posisi bersih (tanpa satu pun pelanggaran) dari semua posisi tertutup. Jejak di atas memisahkan pelanggaran perilaku (merah) dan salah analisa (biru). Setelah loss = posisi dibuka dalam 24 jam setelah posisi sebelumnya ditutup rugi. Selisih 20 poin ke atas dianggap pengaruh emosi (perlu minimal 5 posisi di tiap sisi). ", O.hint ? "Di bawah 100 posisi, hasil ini baru indikasi." : "Hasil dihitung dari semua posisi pada periode ini.")));
                     return e("div", { className: "o2" }, kids);
                 }
                 if (dnaSec === 'how') return e(React.Fragment, null,
@@ -406,9 +429,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                         Object.keys(DNA.SEV).sort((a, b) => DNA.SEV[b] - DNA.SEV[a]).map(k => e(React.Fragment, { key: k }, e("div", null, DNA.NAME[k]), e("b", null, DNA.SEV[k].toFixed(1)), e("span", null, FLAG_DIM[k])))),
                     e("div", { className: "dh-sec" }, "Skor akhir dan grade"),
                     e("p", { className: "dh-f" }, "Keseluruhan = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi.", e("br"), "Konsistensi = 40% sesi bersih + 30% hari bersih + 30% tren terbaru.", e("br"), "Grade: S ≥ 95 · A ≥ 85 · B ≥ 75 · C ≥ 60 · D di bawah 60."),
-                    e("div", { className: "dh-sec" }, "Cara Operator dihitung"),
-                    e("p", { className: "dh-f" }, "Pelanggaran dibagi dua: perilaku (Riven, Overtrade, Exit manual, Lot tak baku, Tanpa analisa, Tidak sesuai analisa, Aturan lain) dan analisa (Zona terlarang, Warna bodi, Target mepet). Posisi yang dibuka dalam 24 jam setelah posisi sebelumnya ditutup rugi disebut setelah loss. Selisih tingkat pelanggaran perilaku setelah loss dan normal 20 poin ke atas berarti terpicu emosi. Halaman Operator juga menampilkan jejak tiap posisi (kotak yang bisa digeser), pemicu tiap jenis pelanggaran (dibaca dari pola datamu: setelah loss, saat rugi, saat untung, posisi ke berapa hari itu), bukti per posisi, dan sasaran perbaikan."),
-                    opStatusHow(e, DNA.operator(R, sg)),
+                    rankHow(e, DNA.operator(R, sg)),
                     e("div", { className: "dh-sec" }, "Cara Riven dihitung"),
                     e("p", { className: "dh-f" }, "Satu posisi dulu sampai tertutup, baru boleh analisa lagi. Riven dicatat pada posisi yang masuk terlalu cepat, bukan pada posisi sebelumnya."),
                     e("p", { className: "dh-f" }, e("b", null, "Jam jadwal"), " = menit 14 sampai 22 pada jam 08 dan 09 (Asia), 16 dan 17 (London), 20 dan 21 (New York) WIB, sesuai alarm Metode. Masuk di jam jadwal tidak dihitung Riven 1 jam atau Sesi, walau posisi rugi baru ditutup. Batas satu posisi per sesi dijaga Overtrade."),
@@ -437,6 +458,17 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                         e("svg", { className: `ck ${c[2] ? 'ok' : 'no'}`, viewBox: "0 0 20 20", "aria-hidden": "true" }, e("circle", { cx: 10, cy: 10, r: 9 }), e("path", { d: c[2] ? "M6 10.5l2.7 2.7L14 7.6" : "M7 7l6 6M13 7l-6 6" })),
                         e("span", null, c[0]),
                         e("b", { className: c[2] ? 'ok' : 'no' }, c[1]))),
-                    e("p", { className: "dna-quick" }, e("b", null, "Baca cepat:"), " Terkuat di ", e("b", null, strong.name), ", paling lemah di ", e("b", null, weak.name), ". Semua posisi yang sudah ada dihitung."));
+                    e("p", { className: "dna-quick" }, e("b", null, "Baca cepat:"), " Terkuat di ", e("b", null, strong.name), ", paling lemah di ", e("b", null, weak.name), ". Semua posisi yang sudah ada dihitung."),
+                    e("div", { className: "dh-hr" }),
+                    e("div", { className: "pe-head" }, e("h3", { className: "dna-sh" }, "Dimensi")),
+                    e("p", { className: "dh-f" }, "Empat dimensi membentuk skor di atas. Tiap dimensi punya bobot sendiri."),
+                    dnaDims.map(d => { const b = DNA_BAND(d.score); return e("div", { key: d.k, className: `dna-blk ${b[1]}` },
+                        e("div", { className: "dna-ihead" },
+                            e("strong", null, d.name, e("em", { className: "dw" }, d.w)),
+                            e("span", { className: `dna-badge ${b[1]}` }, Math.round(d.score), "/100 · ", b[0])),
+                        e("small", { className: "dna-meta2" }, d.meta),
+                        e("p", null, d.desc),
+                        e("p", { className: "dna-src" }, d.src),
+                        e("p", null, e("b", { className: `dna-tip ${b[1]}` }, "Cara tingkatkan:"), " ", d.tip)); }));
             })()));
 }

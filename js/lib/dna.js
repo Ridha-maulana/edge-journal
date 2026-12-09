@@ -76,6 +76,17 @@ window.DNA = (function () {
        "Setelah loss" = posisi yang dibuka dalam 24 jam setelah posisi tepat sebelumnya ditutup rugi (BE tidak dihitung rugi). Selain itu = normal.
        Vonis: selisih >= 20 poin (setelah loss vs normal) = emosi; kebersihan perilaku < 75 = belum jadi kebiasaan; zona/warna/target salah >= 25% atau posisi bersih (>= 10) menang < 45% = analisa;
        selain itu hampir operator (75-84) atau operator sejati (>= 85). Di bawah 100 posisi = indikasi. */
+    /* v5.17.9: peringkat = persen posisi bersih (tanpa satu pun pelanggaran) dari semua posisi tertutup. Batas bawah masuk ke peringkat itu. Kurang dari 10 posisi = data belum lengkap. */
+    const RANKS = [
+        { k: 'legenda', name: 'Legenda', lo: 90, hi: 100, col: '#fbbf24', d: 'Hampir tidak pernah melanggar. SOP sudah otomatis.' },
+        { k: 'elite', name: 'Elite', lo: 80, hi: 90, col: '#34d399', d: 'Pelanggaran jarang. Tinggal merapikan kebocoran kecil.' },
+        { k: 'pro', name: 'Pro', lo: 70, hi: 80, col: '#2dd4bf', d: 'Sebagian besar posisi bersih. Kebiasaan mulai terbentuk.' },
+        { k: 'rookie', name: 'Rookie', lo: 60, hi: 70, col: '#60a5fa', d: 'Lebih dari separuh posisi bersih, tapi masih sering melanggar.' },
+        { k: 'newbie', name: 'Newbie SOP', lo: 40, hi: 60, col: '#f5b84b', d: 'Posisi bersih dan melanggar hampir sama banyak.' },
+        { k: 'pelanggar', name: 'Pelanggar SOP Sistem', lo: 0, hi: 40, col: '#ff6b81', d: 'Kebanyakan posisi melanggar. SOP belum dijalankan.' }];
+    const rankOf = (cleanN, N) => N < 10 ? -1 : RANKS.findIndex(r => cleanN * 100 >= r.lo * N);
+    /* jumlah posisi bersih berturut-turut yang dibutuhkan agar persen bersih mencapai t (pakai bilangan bulat, tanpa pembulatan desimal) */
+    const needTo = (cleanN, N, t) => Math.max(0, Math.ceil((t * N - 100 * cleanN) / (100 - t)));
     const BEH = ['R', 'O', 'X', 'L', 'V', 'A', 'S'], ANA = ['Z', 'C', 'M'];
     const TYPE_ORDER = ['X', 'R', 'O', 'L', 'V', 'A', 'S', 'Z', 'C', 'M', 'P'];
     function operator(R, fmt) {
@@ -95,6 +106,7 @@ window.DNA = (function () {
         const rA = pct(vA, nA), rN = pct(vN, nN), gap = rA - rN, beh = pct(N - nBeh, N), anaRate = pct(nAna, N);
         const fin = g => ({ n: g.n, win: pct(g.w, g.n), avg: g.n ? g.s / g.n : 0, sum: g.s });
         const clean = fin(grp.c), viol = fin(grp.v), enough = nA >= 5 && nN >= 5;
+        const cleanN = clean.n, pc = pct(cleanN, N), rk = rankOf(cleanN, N), streakC = R.streak || 0;
         let v;
         if (N < 10) v = 'data';
         else if (enough && gap >= 20 && vA >= 2) v = 'emosi';
@@ -178,11 +190,11 @@ window.DNA = (function () {
         });
         /* sasaran */
         const thr = beh < 75 ? 75 : 85, need = Math.max(0, Math.ceil((thr / 100 * N - (N - nBeh)) / (1 - thr / 100)));
-        const goal = v === 'data' ? null
-            : v === 'emosi' ? { t: 'Sasaran: selisih di bawah 10 poin', d: `Sekarang ${Math.round(gap)} poin. Setelah loss, kamu harus sepatuh saat kondisi biasa.` }
-            : v === 'kebiasaan' || v === 'hampir' ? { t: `Sasaran: ${need} posisi bersih berturut-turut`, d: `Skor naik ke ${thr} dan status menjadi ${thr === 75 ? 'Hampir operator' : 'Operator sejati'}. Bersih beruntun sekarang: ${streakB} posisi.` }
-            : v === 'analisa' ? { t: 'Sasaran: tinjau SOP di evaluasi 100 posisi', d: N < 100 ? `Kurang ${100 - N} posisi lagi. Ubah SOP hanya di titik evaluasi, bukan setelah beberapa loss beruntun.` : `Datamu sudah ${N} posisi. Ini titik yang tepat untuk meninjau zona, warna bodi, dan target.` }
-            : { t: 'Pertahankan dan evaluasi SOP', d: N >= 100 ? 'Datamu sudah lebih dari 100 posisi. Ini titik yang tepat untuk meninjau SOP atau mencoba perbaikan seperti M30. Ubah satu hal, lalu uji 100 posisi berikutnya.' : `Jangan ubah aturan di tengah jalan. Tinjau SOP di 100 posisi, kurang ${100 - N} lagi.` };
+        const rank = rk >= 0 ? RANKS[rk] : null, nextRank = rk > 0 ? RANKS[rk - 1] : null, needNext = nextRank ? needTo(cleanN, N, nextRank.lo) : 0;
+        const emo = enough && gap >= 20 && vA >= 2, anaBad = anaRate >= 25 || (clean.n >= 10 && clean.win < 45);
+        const goal = !rank ? null
+            : nextRank ? { t: `Sasaran: ${needNext} posisi bersih berturut-turut`, d: `Persen bersih naik ke ${nextRank.lo}% dan peringkat menjadi ${nextRank.name}. Bersih beruntun sekarang: ${streakC} posisi.` }
+            : { t: 'Pertahankan peringkat Legenda', d: N >= 100 ? 'Datamu sudah lebih dari 100 posisi. Ini titik yang tepat untuk meninjau SOP. Ubah satu hal, lalu uji 100 posisi berikutnya.' : `Jangan ubah aturan di tengah jalan. Tinjau SOP di 100 posisi, kurang ${100 - N} lagi.` };
         /* cara memperbaiki: dari pola teratas */
         const FIX = { X: ['Setelah entry, jangan sentuh posisi', 'Tutup MT5 sampai TP atau SL kena. Sasaran: 0 exit manual dalam 20 posisi.'],
             R: ['Satu posisi saja', 'Posisi kedua baru boleh dibuka setelah yang pertama tertutup, dan hanya di jam jadwal.'],
@@ -198,7 +210,7 @@ window.DNA = (function () {
         if (v === 'emosi') { addFx(['Aturan jika-maka, ditulis sebelum loss', 'Jika posisi rugi, tutup MT5 dan tunggu alarm jadwal berikutnya. Jangan buka chart.']); addFx(['Dua loss beruntun, selesai hari itu', 'Hentikan hari itu sebelum emosi sempat bekerja.']); }
         if (v === 'analisa') addFx(['Catat level S&R tiap entry', 'Tinjau catatan itu di evaluasi 100 posisi. Ubah SOP hanya di titik evaluasi.']);
         pats.forEach(p => addFx(p.k === 'R' && p.tone === 'emosi' ? ['Aturan jika-maka, ditulis sebelum loss', 'Jika posisi rugi, tutup MT5 dan tunggu alarm jadwal berikutnya. Jangan buka chart.'] : FIX[p.k]));
-        return { N, v, beh, nBeh, nA, vA, nN, vN, rA, rN, gap, ratio, enough, anaRate, nAna, clean, viol, sop, hint: N < 100, dots, from, streakB, cnt, types, pats: pats.slice(0, 4), evid, nViol: R.bad.length, goal, fixes: fixes.slice(0, 3), need, thr };
+        return { N, v, beh, nBeh, nA, vA, nN, vN, rA, rN, gap, ratio, enough, anaRate, nAna, clean, viol, sop, hint: N < 100, dots, from, streakB, cnt, types, pats: pats.slice(0, 4), evid, nViol: R.bad.length, goal, fixes: fixes.slice(0, 3), need, thr, cleanN, pc, rk, rank, nextRank, needNext, needs: RANKS.map(r => needTo(cleanN, N, r.lo)), streakC, emo, anaBad, RANKS };
     }
     const sortedAll = trades => (trades || []).filter(t => t && t.date).slice().sort(byDateAsc);
     const num = v => (v === null || v === undefined || v === '') ? null : Number(v);
@@ -245,7 +257,7 @@ window.DNA = (function () {
         const overall = Object.keys(WEIGHT).reduce((a, k) => a + WEIGHT[k] * dim[k].score, 0);
         const grade = overall >= 95 ? 'S' : overall >= 85 ? 'A' : overall >= 75 ? 'B' : overall >= 60 ? 'C' : 'D';
         let streak = 0; for (let i = rows.length - 1; i >= 0 && !rows[i].bad; i--) streak++;
-        const total = T.reduce((a, t) => a + (Number(t.pnl) || 0), 0), Vz = count.Z || 0, Vl = (count.O || 0) + (count.R || 0) + (count.L || 0);
+        const total = T.reduce((a, t) => a + (Number(t.pnl) || 0), 0), Vz = count.Z || 0, Vl = rows.filter(r => r.F.O || r.F.R || r.F.L).length;
         const crit = [overall >= 85, Vz === 0, Vl === 0];
         return {
             N, rows, count, dim, overall, grade, streak, total, Vz, Vl, crit,
