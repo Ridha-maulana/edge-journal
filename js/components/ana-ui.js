@@ -154,7 +154,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 sw('askTaken', 'Tanya "sesi diambil?"', 'Muncul setelah posisi disimpan'),
                 sw('muteH2', 'Matikan alarm susulan', 'Otomatis bila sesi sudah diambil. Alarm asli tidak berubah'),
                 sw('askPrev', 'Tanya posisi sesi lalu', 'Muncul di alarm sesi baru. Masih running = analisa dibatalkan')),
-            h('p', { className: 'pin-note' }, 'Analisa berlaku sampai posisi ditambah (manual atau upload MT5), atau ada analisa baru. Hangus saat sesi baru dimulai.'),
+            h('p', { className: 'pin-note' }, 'Analisa berlaku sampai posisi ditambah (manual atau upload MT5), atau ada analisa baru. Hangus saat sesi baru dimulai. Hasil analisa asli tersimpan online, jadi tidak hilang karena Mode uji atau pasang ulang aplikasi.'),
             h('div', { className: 'an-lb', style: { marginTop: 22 } }, 'Akun dan sesi'),
             h('div', { className: 'ss-grp' }, accs.map(a => { const on = A.sessOn(a.id); return h('div', { className: 'ss-ac', key: a.id },
                 h('div', { className: 'ss-hd' }, h('b', null, a.name), h('small', null, a.n + ' posisi'),

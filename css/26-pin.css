@@ -82,3 +82,10 @@ button.pin-row{cursor:pointer}.pin-row+.pin-row{border-top:1px solid var(--c4)}
 
 /* v5.16.8: halaman Kunci aplikasi cukup panjang untuk di-scroll (menu bawah ikut hilang) dan teks bawah tidak tertutup menu */
 .pin-page{padding-bottom:140px}
+
+/* v5.17.8: layar PIN, satu blok di tengah layar (judul, titik, angka, tautan lupa) dengan jarak rapat */
+.pin-mid{margin:auto 0;width:100%;display:flex;flex-direction:column;align-items:center}
+.pin-mid .pin-h{margin:0 0 8px}
+.pin-mid .pin-dots{margin:28px 0 8px}
+.pin-mid .pin-msg{margin:0 0 20px}
+.pin-mid .pin-ft{margin-top:20px}

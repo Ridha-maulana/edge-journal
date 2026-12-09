@@ -989,3 +989,14 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .an-sf figcaption{margin-top:5px;font-size:11.5px;line-height:1.3;color:var(--c122)}
 
 .an-sh .an-sc{overflow-x:hidden}
+
+/* v5.17.8: penjelasan arti status Operator di Cara hitung */
+.dh-st{display:flex;gap:10px;align-items:flex-start;padding:11px 10px;border-top:1px solid rgba(128,140,160,.16);font-size:12.5px;line-height:1.45}
+.dh-st>i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.dh-st b{display:block;font-size:13.5px}.dh-st span{display:block;opacity:.8;margin-top:2px}
+.dh-st.now{background:color-mix(in srgb,var(--sc) 12%,transparent);border-radius:12px;border-top-color:transparent;margin:4px -6px;padding:12px 10px 12px 8px;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sc) 55%,transparent)}
+.dh-st.now+.dh-st{border-top-color:transparent}
+.dh-st .you{display:inline-block;margin-left:8px;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--sc);color:#14161a;vertical-align:1px}
+.dh-st .gp{margin-top:6px;font-weight:600;opacity:1}
+.dh-nowbox{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--sc) 12%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sc) 55%,transparent);margin:6px 0 10px}
+.dh-nowbox small{display:block;font-size:11.5px;opacity:.75}.dh-nowbox b{font-size:17px;color:var(--sc)}

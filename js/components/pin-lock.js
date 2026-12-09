@@ -121,18 +121,19 @@ function PinScreen({ title, sub, value, err, msg, ok, mid, foot, off, onDigit, o
     }, []);
     return h("div", { className: "pin-screen" },
         h(PinTop, { onClose, steps }),
-        h("h1", { className: "pin-h" }, title),
-        h("p", { className: "pin-sub" }, sub || ''),
-        mid && mid.before,
-        h("div", { className: "pin-dots" + (err ? ' err' : ''), role: "img", "aria-label": value.length + " dari 6 angka" }, [0, 1, 2, 3, 4, 5].map(i => h("i", { key: i, className: i < value.length ? 'f' : '' }))),
-        h("p", { className: "pin-msg" + (ok ? ' ok' : ''), role: "status", "aria-live": "polite" }, msg || ''),
-        mid && mid.after,
-        h("div", { className: "pin-sp" }),
-        h("div", { className: "pin-pad" + (off ? ' off' : '') }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h("button", { key: n, type: "button", disabled: off, "aria-label": String(n), onClick: () => onDigit(String(n)) }, n)),
-            bio ? h("button", { type: "button", className: "del bio", "aria-label": bio.label, onClick: bio.onTap }, h(Icon, { name: bio.icon, size: 26 })) : h("span", null),
-            h("button", { type: "button", disabled: off, "aria-label": "0", onClick: () => onDigit('0') }, "0"),
-            h("button", { type: "button", className: "del", disabled: off, "aria-label": "Hapus angka terakhir", onClick: onDel }, h(Icon, { name: "PinDelete", size: 26 }))),
-        h("div", { className: "pin-ft" }, foot || null));
+        /* v5.17.8: judul, titik, angka, dan tautan lupa jadi satu blok di tengah layar, jarak titik ke angka rapat */
+        h("div", { className: "pin-mid" },
+            h("h1", { className: "pin-h" }, title),
+            h("p", { className: "pin-sub" }, sub || ''),
+            mid && mid.before,
+            h("div", { className: "pin-dots" + (err ? ' err' : ''), role: "img", "aria-label": value.length + " dari 6 angka" }, [0, 1, 2, 3, 4, 5].map(i => h("i", { key: i, className: i < value.length ? 'f' : '' }))),
+            h("p", { className: "pin-msg" + (ok ? ' ok' : ''), role: "status", "aria-live": "polite" }, msg || ''),
+            mid && mid.after,
+            h("div", { className: "pin-pad" + (off ? ' off' : '') }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h("button", { key: n, type: "button", disabled: off, "aria-label": String(n), onClick: () => onDigit(String(n)) }, n)),
+                bio ? h("button", { type: "button", className: "del bio", "aria-label": bio.label, onClick: bio.onTap }, h(Icon, { name: bio.icon, size: 26 })) : h("span", null),
+                h("button", { type: "button", disabled: off, "aria-label": "0", onClick: () => onDigit('0') }, "0"),
+                h("button", { type: "button", className: "del", disabled: off, "aria-label": "Hapus angka terakhir", onClick: onDel }, h(Icon, { name: "PinDelete", size: 26 }))),
+            h("div", { className: "pin-ft" }, foot || null)));
 }
 /* mengurus ketikan 6 angka. onDone(pin) mengembalikan true bila ditolak (titik bergetar merah, lalu dikosongkan) */
 function usePinEntry(onDone) {

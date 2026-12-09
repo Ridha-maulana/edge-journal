@@ -37,6 +37,31 @@ const OP_VD = { data: ['Data belum cukup', '#9aa3b2'], emosi: ['Terpicu emosi', 
 const DNA_OPT = [['op', 'Operator', 'Emosi atau SOP: sebab pelanggaranmu', 'UserCheck'], ['ring', 'Ringkasan', 'Skor, grade, status Di-SOP-kan', 'Trophy'], ['dim', 'Dimensi', 'Disiplin, Risiko, Ketahanan, Konsistensi', 'Target'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
 const DIM_SHORT = { disiplin: 'Disiplin', risiko: 'Risiko', ketahanan: 'Ketahanan', konsistensi: 'Konsistensi' };
 const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin', A: 'Disiplin', S: 'Disiplin' };
+/* v5.17.8: penjelasan arti status Operator (urutan sama dengan DNA.operator di js/lib/dna.js) + status dan angka pengguna sekarang */
+const OP_RULES = [['data', 'Kurang dari 10 posisi tertutup. Belum ada vonis.'],
+    ['emosi', 'Pelanggaran setelah loss 20 poin atau lebih di atas pelanggaran biasa. Dihitung bila ada minimal 5 posisi setelah loss dan 5 posisi biasa.'],
+    ['kebiasaan', 'Skor perilaku di bawah 75: kamu melanggar di lebih dari 1 dari 4 posisi, di semua kondisi, bukan hanya setelah loss.'],
+    ['analisa', 'Perilaku sudah bersih (75 ke atas), tetapi zona, warna bodi, atau target salah di 25% posisi atau lebih, atau posisi yang sesuai SOP menang kurang dari 45%.'],
+    ['hampir', 'Skor perilaku 75 sampai 84. Tinggal sedikit kebocoran.'],
+    ['operator', 'Skor perilaku 85 ke atas dan tidak ada masalah di atas.']];
+function opStatusHow(e, O) {
+    if (!O) return null;
+    const f0 = x => Math.round(x), up = t => Math.max(1, Math.ceil(t - O.beh));
+    const mine = { data: `Baru ${O.N} posisi, butuh ${Math.max(1, 10 - O.N)} lagi.`,
+        emosi: `Setelah loss kamu melanggar ${f0(O.rA)}%, kondisi biasa ${f0(O.rN)}%. Selisih ${f0(O.gap)} poin, batas 20.`,
+        kebiasaan: `Skor perilakumu ${f0(O.beh)}, batas 75. Perlu naik ${up(75)} poin.`,
+        analisa: `Salah analisa di ${f0(O.anaRate)}% posisi (batas 25%). Posisi sesuai SOP menang ${f0(O.clean.win)}% (batas 45%).`,
+        hampir: `Skor perilakumu ${f0(O.beh)}. Perlu 85 untuk Operator sejati, naik ${up(85)} poin.`,
+        operator: `Skor perilakumu ${f0(O.beh)}. Pertahankan.` }[O.v];
+    const me = OP_VD[O.v];
+    return e(React.Fragment, null,
+        e("div", { className: "dh-sec" }, "Arti status Operator"),
+        e("p", { className: "dh-f" }, "Status dicek berurutan dari atas. Yang pertama cocok jadi statusmu. Di bawah 100 posisi, status baru berupa indikasi."),
+        e("div", { className: "dh-nowbox", style: { '--sc': me[1] } }, e("div", null, e("small", null, "Statusmu sekarang"), e("b", null, me[0]))),
+        OP_RULES.map((r, i) => { const now = r[0] === O.v, v = OP_VD[r[0]];
+            return e("div", { key: r[0], className: "dh-st" + (now ? ' now' : ''), style: { '--sc': v[1] } }, e("i", { style: { background: v[1] } }),
+                e("div", null, e("b", null, `${i + 1}. ${v[0]}`, now ? e("span", { className: "you" }, "KAMU DI SINI") : null), e("span", null, r[1]), now ? e("span", { className: "gp" }, mine) : null)); }));
+}
 function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack }) {
     const cur = account.currency;
     const fm = n => money(n, cur);
@@ -383,6 +408,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     e("p", { className: "dh-f" }, "Keseluruhan = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi.", e("br"), "Konsistensi = 40% sesi bersih + 30% hari bersih + 30% tren terbaru.", e("br"), "Grade: S ≥ 95 · A ≥ 85 · B ≥ 75 · C ≥ 60 · D di bawah 60."),
                     e("div", { className: "dh-sec" }, "Cara Operator dihitung"),
                     e("p", { className: "dh-f" }, "Pelanggaran dibagi dua: perilaku (Riven, Overtrade, Exit manual, Lot tak baku, Tanpa analisa, Tidak sesuai analisa, Aturan lain) dan analisa (Zona terlarang, Warna bodi, Target mepet). Posisi yang dibuka dalam 24 jam setelah posisi sebelumnya ditutup rugi disebut setelah loss. Selisih tingkat pelanggaran perilaku setelah loss dan normal 20 poin ke atas berarti terpicu emosi. Halaman Operator juga menampilkan jejak tiap posisi (kotak yang bisa digeser), pemicu tiap jenis pelanggaran (dibaca dari pola datamu: setelah loss, saat rugi, saat untung, posisi ke berapa hari itu), bukti per posisi, dan sasaran perbaikan."),
+                    opStatusHow(e, DNA.operator(R, sg)),
                     e("div", { className: "dh-sec" }, "Cara Riven dihitung"),
                     e("p", { className: "dh-f" }, "Satu posisi dulu sampai tertutup, baru boleh analisa lagi. Riven dicatat pada posisi yang masuk terlalu cepat, bukan pada posisi sebelumnya."),
                     e("p", { className: "dh-f" }, e("b", null, "Jam jadwal"), " = menit 14 sampai 22 pada jam 08 dan 09 (Asia), 16 dan 17 (London), 20 dan 21 (New York) WIB, sesuai alarm Metode. Masuk di jam jadwal tidak dihitung Riven 1 jam atau Sesi, walau posisi rugi baru ditutup. Batas satu posisi per sesi dijaga Overtrade."),

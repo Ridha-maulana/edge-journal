@@ -12,10 +12,12 @@
    - v5.16.11: popup pertanyaan tidak bisa ditutup (S.open disimpan, muncul lagi di pertanyaan yang belum dijawab saat aplikasi dibuka ulang, sampai selesai atau sesi berganti).
      Dibuka dari layar alarm (tombol Mulai analisa, ringGate) atau tombol Buat analisa di form. Hasil: Tambah posisi / upload file (tanya sekarang atau nanti) / hapus.
      Upload nanti: S.pu menyimpan hasil analisa sampai screenshot MT5 di-upload dan posisinya disimpan (status Menunggu upload di menu tambah dan form).
-   Pengaturan (ej-ana-cfg) ikut tersimpan online lewat js/lib/prefs-sync.js; status berjalan (ej-ana-st) tetap di HP ini. */
+   - v5.17.8: hasil analisa asli (S.cur) dan hasil Mode uji (S.tc) disimpan terpisah. Mode uji tidak pernah menimpa atau menghapus hasil asli, dan draf analisa asli disimpan saat Mode uji dinyalakan lalu dikembalikan saat dimatikan.
+     Hasil asli juga disalin ke kunci ej-ana-real yang ikut tersimpan online (js/lib/prefs-sync.js), jadi kartu info tetap ada setelah aplikasi dipasang ulang atau file zip baru diunggah. Kartu hilang hanya bila sesi baru dimulai, posisi sudah ditambah, atau ada analisa baru.
+   Pengaturan (ej-ana-cfg) dan hasil analisa asli (ej-ana-real) ikut tersimpan online lewat js/lib/prefs-sync.js; status berjalan lainnya (ej-ana-st: draf, popup terbuka, hasil uji) tetap di HP ini. */
 "use strict";
 window.ANA = (function () {
-    const KC = 'ej-ana-cfg', KS = 'ej-ana-st', MIN = 60000, HR = 3600000;
+    const KC = 'ej-ana-cfg', KS = 'ej-ana-st', KR = 'ej-ana-real', MIN = 60000, HR = 3600000;
     const rd = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
     const pad = n => String(n).padStart(2, '0');
@@ -72,17 +74,26 @@ window.ANA = (function () {
         return c;
     };
     let CFG = cfg0();
-    let S = Object.assign({ cur: null, dec: {}, dr: null, open: null, pu: null }, rd(KS, {}));
+    let S = Object.assign({ cur: null, tc: null, drR: null, dec: {}, dr: null, open: null, pu: null }, rd(KS, {}));
+    /* hasil asli ikut online (ej-ana-real). Yang lebih baru menang; id sama: yang sudah dipakai menang. Hasil uji lama yang tersimpan di S.cur dipindah ke S.tc. */
+    const newerAna = (a, b) => !b || (!!a && (a.id === b.id ? !!a.used && !b.used : (a.t || 0) > (b.t || 0)));
+    function wrReal() { if (S.cur && !S.cur.test) wr(KR, S.cur); }
+    function mergeReal() { const kr = rd(KR, null); if (kr && !kr.test && newerAna(kr, S.cur)) S.cur = kr; }
+    if (S.cur && S.cur.test) { if (!S.tc) S.tc = S.cur; S.cur = null; }
+    mergeReal(); wrReal();
     function prune() { const lim = ymd(new Date(Date.now() - 4 * 86400000)); Object.keys(S.dec).forEach(k => { const d = k.split('|')[1]; if (d && d < lim) delete S.dec[k]; }); }
     prune();
     if (S.pu && S.pu.t < Date.now() - 3 * 86400000) S.pu = null;
     const K = (t, sk, h) => (CFG.test ? '~' : '') + t + '|' + sk + (h ? '|' + h : '');
     function notify() { subs.slice().forEach(f => { try { f(); } catch (e) { } }); try { window.dispatchEvent(new Event('ej-ana-change')); } catch (e) { } }
     function save() { wr(KS, S); notify(); }
-    function clearTest() { if (S.cur && S.cur.test) S.cur = null; S.dr = null; S.open = null; Object.keys(S.dec).forEach(k => { if (k[0] === '~') delete S.dec[k]; }); }
+    function clearTest() { S.tc = null; S.open = null; Object.keys(S.dec).forEach(k => { if (k[0] === '~') delete S.dec[k]; }); }
     function setCfg(p) {
         const was = CFG.test, ts = CFG.ts; CFG = Object.assign({}, CFG, p); wr(KC, CFG);
-        if (was !== CFG.test || (CFG.test && ts !== CFG.ts)) { clearTest(); ui = null; wr(KS, S); }
+        if (was !== CFG.test || (CFG.test && ts !== CFG.ts)) {
+            if (was !== CFG.test) { if (CFG.test) { S.drR = S.dr; S.dr = null; } else { S.dr = S.drR || null; S.drR = null; } } else S.dr = null;
+            clearTest(); ui = null; wr(KS, S);
+        }
         notify();
     }
 
@@ -133,7 +144,7 @@ window.ANA = (function () {
     const zoneOfCode = c => (window.ENC && window.ENC.zoneOf) ? window.ENC.zoneOf(c) : '';
 
     /* ===== Status ===== */
-    function cur(now) { const c = S.cur; if (!c || c.used || !!c.test !== !!CFG.test) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
+    function cur(now) { const c = CFG.test ? S.tc : S.cur; if (!c || c.used) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
     function banner(now) {
         const ss = sessOf(now); if (!CFG.on || !applies(ss.id)) return null;
         const sl = slotAt(now);
@@ -197,7 +208,7 @@ window.ANA = (function () {
         const ok = no.length === 0;
         const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
         if (CFG.test) c.test = 1;
-        S.cur = c; S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
+        if (CFG.test) S.tc = c; else { S.cur = c; wrReal(); } S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
     }
 
     /* ===== v5.16.11: hasil analisa > upload (sekarang / nanti), hapus, layar alarm, info di form ===== */
@@ -211,7 +222,7 @@ window.ANA = (function () {
     }
     function del() {
         const c = ui && ui.c; if (!c) return;
-        if (S.cur && S.cur.id === c.id) S.cur = null; if (S.pu && S.pu.id === c.id) S.pu = null;
+        if (S.tc && S.tc.id === c.id) S.tc = null; if (S.cur && S.cur.id === c.id) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); } if (S.pu && S.pu.id === c.id) S.pu = null;
         save(); setUi(null);
     }
     const pending = () => (S.pu && !CFG.test && CFG.on) ? S.pu : null;
@@ -295,7 +306,7 @@ window.ANA = (function () {
             setUi({ v: 'taken', test: 1, ss: Object.assign({}, sessOf(now), { name: sl.name }), sid: sl.id, h: sl.h, time: sl.time, code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' ') }); return;
         }
         if (d.an === undefined) return;
-        if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = Object.assign({}, S.cur, { used: true }); }
+        if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); }
         save();
         if (!CFG.askTaken) return;
         const ots = tsOf2(d.date), ss = sessOf(isFinite(ots) ? ots : now), sid = d.an ? (S.cur && S.cur.sid) || ss.id : ss.id, h = d.an ? d.an.h : 1;
@@ -313,7 +324,7 @@ window.ANA = (function () {
         return { cfg: CFG, st: S };
     }
     /* pengaturan baru dari akun online (js/lib/prefs-sync.js) */
-    window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); notify(); });
+    window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur; mergeReal(); if (S.cur !== before) wr(KS, S); notify(); });
     restore();
     return {
         ZK, ZALL, ZN, ZSUB, isForb, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
