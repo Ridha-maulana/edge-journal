@@ -1,5 +1,6 @@
 /* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, alarm + popup tetap v5.16.11). Setelah alarm sesi berbunyi (jam 08, 09, 16, 17, 20, 21 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
    Alur: 4 pertanyaan berurutan (S&R dikonfirmasi M30, sedang tren, area Fibonacci, candle searah tren). Jawaban "Tidak" tetap lanjut sampai akhir.
+   v5.17.12: pertanyaan 3 ditambah arah tren (naik / turun). Butir CND-02 jadi pertanyaan warna candle: Follow Trend dan Lanjutan searah tren (naik hijau, turun merah), Retest / Koreksi kebalikan (naik merah, turun hijau). Area terlarang tidak menanyakan arah.
    Aturan:
    - Hasil analisa tersimpan sampai satu posisi ditambah (manual atau upload screenshot MT5) atau ada analisa baru. Hangus saat sesi baru dimulai.
      ok = semua Ya dan area Follow Trend / Retest / Lanjutan: kode ENTRY-FT/RET/LANJ-H1/H2. Area Pembalikan / Zona Jenuh = terlarang (kode terlarang terisi, tercatat pelanggaran Zona).
@@ -39,7 +40,7 @@ window.ANA = (function () {
         sr: { t: 'Apakah kamu sudah menentukan area Support dan Resistance, dan sudah dikonfirmasi di timeframe M30?', s: 'Candle area S&R dipastikan di M30, bukan hanya di H1.' },
         tr: { t: 'Apakah sekarang sedang tren?', s: 'Bukan sideways dan bukan baru berbalik.' },
         zone: { t: 'Di mana area posisi harga sekarang?', s: '' },
-        cd: { t: 'Apakah warna candle searah dengan tren?', s: 'Bodi H1 searah tren, bukan wick.' }
+        cd: { t: 'Apakah candle H1 sudah sesuai warna yang dibutuhkan?', s: 'Warna ditentukan dari area dan arah tren di pertanyaan 3.' }
     };
     /* v5.17.4: butir ceklis fisik tiap pertanyaan (Dokumen Master Spesifikasi Ceklis SOP H1). Pertanyaan 3 tetap pilihan area. */
     const CK = {
@@ -170,7 +171,14 @@ window.ANA = (function () {
         if (needPrev(sl)) { S.open = { v: 'prev', sl, test: CFG.test ? 1 : 0 }; wr(KS, S); setUi({ v: 'prev', sl, open: openPositions() }); return; }
         openAna(sl);
     }
-    const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null, ck: {} });
+    const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null, ck: {}, zs: null, dir: null });
+    /* v5.17.12: arah tren sekarang (up / down) dan warna candle H1 yang dibutuhkan.
+       Follow Trend dan Lanjutan: searah tren (naik = hijau, turun = merah). Retest / Koreksi: kebalikan (naik = merah, turun = hijau). */
+    const needColor = (zone, dir) => { if (!dir || isForb(zone) || !zone) return null; const base = dir === 'up' ? 'hijau' : 'merah', inv = base === 'hijau' ? 'merah' : 'hijau'; return zone === 'retest' ? inv : base; };
+    function pickZone(z) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { zs: z }); save(); }
+    function pickDir(v) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { dir: v }); save(); }
+    const zoneReady = () => { const d = S.dr; return !!(d && d.zs && (isForb(d.zs) || d.dir)); };
+    function submitZone() { if (zoneReady()) answer('zone', S.dr.zs); }
     const slk = sl => sl.sk + '|' + sl.h;
     const stale = sl => !!(S.dr && S.dr.slk && S.dr.slk !== slk(sl));
     function openAna(sl) { if (!S.dr || stale(sl)) S.dr = blankDr(); S.dr.slk = slk(sl); S.open = { v: 'ana', sl, test: CFG.test ? 1 : 0 }; save(); setUi({ v: 'ana', sl }); }
@@ -200,13 +208,13 @@ window.ANA = (function () {
     }
     function finish() {
         const now = Date.now(), d = S.dr, sl = ui && ui.sl; if (!d || !sl) return;
-        const forb = isForb(d.zone), no = [], ck = d.ck || {}, miss = k => CK[k].filter(x => !ck[x[0]]).map(x => x[0] + ' ' + x[1]);
+        const forb = isForb(d.zone), no = [], ck = d.ck || {}, nc = needColor(d.zone, d.dir), miss = k => CK[k].filter(x => !ck[x[0]]).map(x => x[0] + ' ' + ((k === 'cd' && x[0] === 'CND-02' && nc) ? 'Candle H1 bukan ' + nc.toUpperCase() + ' (tren ' + (d.dir === 'up' ? 'naik' : 'turun') + ', ' + ZN[d.zone][0] + ')' : x[1]));
         if (d.sr === false) miss('sr').forEach(x => no.push(x));
         if (d.tr === false) { const tv = trendOf(ck); if (tv.v === 'side') CK.sdw.filter(x => ck[x[0]]).forEach(x => no.push(x[0] + ' ' + x[1] + ' (sideways)')); else no.push('Ciri tren kurang dari 2'); }
         if (forb) no.push('Area ' + ZN[d.zone][0]);
         if (d.cd === false) miss('cd').forEach(x => no.push(x));
         const ok = no.length === 0;
-        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
+        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck, dir: forb ? null : d.dir }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
         if (CFG.test) c.test = 1;
         if (CFG.test) S.tc = c; else { S.cur = c; wrReal(); } S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
     }
@@ -327,7 +335,7 @@ window.ANA = (function () {
     window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur; mergeReal(); if (S.cur !== before) wr(KS, S); notify(); });
     restore();
     return {
-        ZK, ZALL, ZN, ZSUB, isForb, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        ZK, ZALL, ZN, ZSUB, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
         ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, ringGo, info
     };
 })();

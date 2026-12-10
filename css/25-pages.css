@@ -1081,3 +1081,22 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .tr-rs{background:#34d399;color:#14161a;border:0}.tr-del{background:none;color:#ff6b81;border:1.5px solid rgba(255,107,129,.5)}
 .tr-all{display:block;width:100%;margin-top:6px;padding:12px;background:none;border:0;color:#ff6b81;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
 .tr-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:44px 20px;color:var(--c122)}.tr-empty strong{color:var(--c0);font-size:16px}.tr-empty span{font-size:13px;line-height:1.5;max-width:260px}
+/* v5.17.12: popup Account management tidak goyang. 5 tab muat satu baris (tidak melebar), tinggi popup tetap di semua tab */
+.modal.wide-modal{overflow-x:hidden}
+.modal .account-tabs{overflow:hidden;scrollbar-width:none}
+.modal .account-tabs button{flex:1 1 auto;min-width:0;padding:12px 4px;font-size:12px;letter-spacing:0}
+.modal-backdrop.center .modal.wide-modal:not(.fs){height:min(560px,calc(100vh - 56px));overscroll-behavior:contain}
+
+/* v5.17.12 arah tren + warna candle */
+.an-zl button.on{border-color:var(--c0);background:var(--c3)}
+.an-dq{margin-top:6px}.an-dq .an-q2{margin-top:6px}.an-nd{margin-top:14px}
+.an-drs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.an-dr{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;border-radius:12px;border:1px solid var(--c4);background:none;color:var(--c0);font-family:inherit;text-align:left}
+.an-dr b{font-size:15px;font-weight:500}.an-dr svg{margin-left:auto;color:var(--c122)}
+.an-dr .an-bx{margin:0}
+.an-dr.on{border-color:var(--c0);background:var(--c3)}.an-dr.on .an-bx{background:var(--c118);border-color:var(--c118);color:#06130d}
+.an-dr.up.on svg{color:var(--c118)}.an-dr.down.on svg{color:var(--c119)}
+.an-cr{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--c3);border:1px solid var(--c4)}
+.an-cr b{display:block;font-size:14px;font-weight:500}.an-cr small{display:block;margin-top:2px}
+.an-cn{flex:none}.an-cn line{stroke:currentColor}.an-cn.hijau{color:#22b573}.an-cn.merah{color:#ff4d6a}.an-cn rect{fill:currentColor}
+.an-co.on .an-bx{background:var(--c118);border-color:var(--c118)}
