@@ -55,8 +55,15 @@ function currentPrefsData() {
     try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.prefs && typeof p.prefs === 'object') return p.prefs; } catch (e) { }
     return null;
 }
-function saveStore(activeAccountId, accounts) {
-    const o = { activeAccountId, accounts }, al = currentAlarmData(), mt = currentMetodeData(), cd = currentCodesData(), pf = currentPrefsData();
+/* v5.17.11: akun yang dihapus disimpan di field "trash" (Sampah, tanpa batas waktu) dan ikut tersinkron */
+function cleanTrash(list) { return (Array.isArray(list) ? list : []).filter(it => it && it.account && typeof it.account.id === 'string' && Array.isArray(it.account.trades)); }
+function currentTrashData() {
+    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && Array.isArray(p.trash)) return p.trash; } catch (e) { }
+    return [];
+}
+function saveStore(activeAccountId, accounts, trash) {
+    const o = { activeAccountId, accounts }, al = currentAlarmData(), mt = currentMetodeData(), cd = currentCodesData(), pf = currentPrefsData(), tr = cleanTrash(trash === undefined ? currentTrashData() : trash);
+    if (tr.length) o.trash = tr;
     if (al) o.alarms = al;
     if (mt) o.metode = mt;
     if (cd) o.codes = cd;

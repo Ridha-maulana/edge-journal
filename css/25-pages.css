@@ -1068,3 +1068,16 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .o2-sec>.o2-more{margin-top:16px}
 .rk-xk .ic.wr{background:rgba(255,107,129,.16);color:#ff6b81}
 .o2 *{text-align:left!important}.o2 .rk-v,.o2 .rh-z>em{text-align:right!important}
+/* v5.17.11: Sampah akun */
+.tr-badge{font-style:normal;margin-left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff6b81;color:#14161a;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1}
+.tr-wrap{margin-top:14px}
+.tr-note{margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--c122)}
+.tr-item{padding:14px;border-radius:16px;background:rgba(128,140,160,.1);margin-bottom:10px}
+.tr-top{display:flex;align-items:center;gap:12px}.tr-top strong{display:block;font-size:15px}.tr-top small{display:block;font-size:12.5px;color:var(--c122);margin-top:2px}
+.tr-top .account-avatar{opacity:.7}
+.tr-when{margin:10px 0 12px;font-size:12.5px;color:var(--c122)}.tr-when b{font-weight:700;color:var(--c0)}.tr-when b.soon{color:#ff6b81}
+.tr-btns{display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+.tr-btns button{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:12px;white-space:nowrap;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.tr-rs{background:#34d399;color:#14161a;border:0}.tr-del{background:none;color:#ff6b81;border:1.5px solid rgba(255,107,129,.5)}
+.tr-all{display:block;width:100%;margin-top:6px;padding:12px;background:none;border:0;color:#ff6b81;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.tr-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:44px 20px;color:var(--c122)}.tr-empty strong{color:var(--c0);font-size:16px}.tr-empty span{font-size:13px;line-height:1.5;max-width:260px}

@@ -1,6 +1,6 @@
 /* Account management (dipakai di popup dan di halaman Profil) */
 "use strict";
-function AccountModal({ inline = false, initialMode = 'manage', accounts, activeAccount, onClose, onSelect, onCreate, onDelete, onUpdate, onCapital, onBackup, onRestore, onExport }) {
+function AccountModal({ inline = false, initialMode = 'manage', accounts, activeAccount, onClose, onSelect, onCreate, onDelete, onUpdate, onCapital, onBackup, onRestore, onExport, trash = [], onTrashRestore, onTrashPurge, onTrashEmpty }) {
     const [mode, setMode] = useState(initialMode);
     const [editing, setEditing] = useState(false);
     const [nameDraft, setNameDraft] = useState('');
@@ -44,7 +44,8 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                 React.createElement("button", { className: mode === 'manage' ? 'active' : '', onClick: () => setMode('manage') }, "Accounts"),
                 React.createElement("button", { className: mode === 'capital' ? 'active' : '', onClick: () => setMode('capital') }, "Deposit / WD"),
                 React.createElement("button", { className: mode === 'new' ? 'active' : '', onClick: () => setMode('new') }, "Add account"),
-                React.createElement("button", { className: mode === 'backup' ? 'active' : '', onClick: () => setMode('backup') }, "Backup")),
+                React.createElement("button", { className: mode === 'backup' ? 'active' : '', onClick: () => setMode('backup') }, "Backup"),
+                React.createElement("button", { className: mode === 'trash' ? 'active' : '', onClick: () => setMode('trash') }, "Sampah", trash.length ? React.createElement("em", { className: "tr-badge" }, trash.length) : null)),
             mode === 'manage' && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "account-summary" },
                     React.createElement("div", { className: "as-head" },
@@ -72,7 +73,7 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                             " \u00B7 ",
                             a.trades.length,
                             " eksekusi")),
-                    React.createElement("button", { className: "account-delete", "aria-label": `Hapus ${a.name}`, onClick: e => { e.stopPropagation(); askConfirm(`Apakah Anda yakin ingin menghapus akun ${a.name}? Seluruh data eksekusi di akun ini (${a.trades.length} eksekusi) akan ikut terhapus dan tidak bisa dikembalikan.`).then(ok => { if (ok)
+                    React.createElement("button", { className: "account-delete", "aria-label": `Hapus ${a.name}`, onClick: e => { e.stopPropagation(); askConfirm(`Pindahkan akun ${a.name} ke Sampah? Seluruh data eksekusi di akun ini (${a.trades.length} eksekusi) ikut disimpan di Sampah. Kamu bisa mengembalikannya kapan saja.`, 'Ya, pindahkan', false).then(ok => { if (ok)
                             onDelete(a.id); }); } },
                         React.createElement(Trash2, { size: 15 })),
                     React.createElement(ChevronRight, { size: 16 }))))),
@@ -110,6 +111,21 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                             item.type === 'deposit' ? '+' : '-',
                             money(item.amount, activeAccount.currency)))),
                     !(activeAccount.capitalHistory || []).length && React.createElement("p", { className: "empty-copy" }, "Belum ada riwayat Deposit/WD."))),
+            mode === 'trash' && React.createElement("div", { className: "tr-wrap" },
+                trash.length ? React.createElement(React.Fragment, null,
+                    React.createElement("p", { className: "tr-note" }, "Akun yang kamu hapus disimpan di sini sampai kamu menghapusnya permanen."),
+                    trash.map(it => { const a = it.account, d = new Date(it.deletedAt);
+                        return React.createElement("div", { key: it.id, className: "tr-item" },
+                            React.createElement("div", { className: "tr-top" },
+                                React.createElement("div", { className: "account-avatar" }, String(a.name).slice(0, 1).toUpperCase()),
+                                React.createElement("div", null, React.createElement("strong", null, a.name), React.createElement("small", null, a.currency, " \u00B7 ", money(acctNowBal(a), a.currency), " \u00B7 ", a.trades.length, " eksekusi"))),
+                            React.createElement("div", { className: "tr-when" }, "Dihapus ", React.createElement("b", null, isNaN(d) ? '—' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }))),
+                            React.createElement("div", { className: "tr-btns" },
+                                React.createElement("button", { type: "button", className: "tr-rs", onClick: () => onTrashRestore(it.id) }, React.createElement(RotateCcw, { size: 15 }), " Kembalikan"),
+                                React.createElement("button", { type: "button", className: "tr-del", onClick: () => askConfirm(`Hapus akun ${a.name} selamanya? ${a.trades.length} eksekusi di dalamnya ikut hilang dan tidak bisa dikembalikan.`, 'Ya, hapus permanen').then(ok => { if (ok) onTrashPurge(it.id); }) }, React.createElement(Trash2, { size: 15 }), " Hapus permanen")));
+                    }),
+                    React.createElement("button", { type: "button", className: "tr-all", onClick: () => askConfirm(`Kosongkan Sampah? ${trash.length} akun dihapus selamanya dan tidak bisa dikembalikan.`, 'Ya, kosongkan').then(ok => { if (ok) onTrashEmpty(); }) }, "Kosongkan Sampah"))
+                : React.createElement("div", { className: "tr-empty" }, React.createElement(Trash2, { size: 28 }), React.createElement("strong", null, "Sampah kosong"), React.createElement("span", null, "Akun yang kamu hapus muncul di sini dan bisa dikembalikan kapan saja."))),
             mode === 'new' && React.createElement("form", { onSubmit: submit },
                 React.createElement("label", null,
                     "Account name",

@@ -5,6 +5,7 @@ function App() {
     const [tab, setTab] = useState('performance');
     const [accounts, setAccounts] = useState(normalizeAccounts(initial.accounts));
     const [activeAccountId, setActiveAccountId] = useState(initial.activeAccountId);
+    const [trash, setTrash] = useState(() => cleanTrash(initial.trash));
     const [period, setPeriod] = useState('All time');
     const [customStart, setCustomStart] = useState('');
     const [customEnd, setCustomEnd] = useState('');
@@ -38,8 +39,10 @@ function App() {
             if (cd) saved.codes = cd;
             const pf = (d.prefs && typeof d.prefs === 'object') ? d.prefs : currentPrefsData();
             if (pf) saved.prefs = pf;
+            const tr = cleanTrash(Array.isArray(d.trash) ? d.trash : currentTrashData());
+            if (tr.length) saved.trash = tr;
             localStorage.setItem('edge-journal-v3', JSON.stringify(saved));
-            setAccounts(next); setActiveAccountId(active);
+            setAccounts(next); setActiveAccountId(active); setTrash(tr);
             return true;
         } catch (e) { return false; }
     };
@@ -79,14 +82,17 @@ function App() {
     useEffect(() => { document.body.setAttribute('data-nv', String(navV)); document.body.setAttribute('data-home', String(homeT === 7 ? 6 : homeT)); const f = () => { const n = document.querySelector('.bottom-nav'); if (n) document.documentElement.style.setProperty('--nav-h', (n.offsetHeight + (parseFloat(getComputedStyle(n).bottom) || 0)) + 'px'); }; f(); const raf = requestAnimationFrame(f); window.addEventListener('resize', f); return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', f); }; }, [navV, homeT]);
     const activeAccount = accounts.find(a => a.id === activeAccountId) || accounts[0];
     const trades = (activeAccount === null || activeAccount === void 0 ? void 0 : activeAccount.trades) || [];
-    function persist(nextAccounts = accounts, nextActive = activeAccountId) { setAccounts(nextAccounts); setActiveAccountId(nextActive); saveStore(nextActive, nextAccounts); }
+    function persist(nextAccounts = accounts, nextActive = activeAccountId, nextTrash = trash) { setAccounts(nextAccounts); setActiveAccountId(nextActive); setTrash(nextTrash); saveStore(nextActive, nextAccounts, nextTrash); }
     function persistTrades(nextTrades) { persist(accounts.map(a => a.id === activeAccountId ? { ...a, trades: nextTrades } : a)); }
     function selectAccount(id) { persist(accounts, id); setJournalFilters({ search: '', status: 'all', side: 'all', date: '' }); }
     function addAccount(data) { const account = { ...data, id: uid('account'), balance: Number(data.balance) || 0, trades: [] }; persist([...accounts, account], account.id); setShowAccount(false); }
     function deleteAccount(id) { if (accounts.length <= 1) {
         notify('Minimal harus ada satu akun.');
         return;
-    } const remaining = accounts.filter(a => a.id !== id); const nextActive = id === activeAccountId ? remaining[0].id : activeAccountId; persist(remaining, nextActive); }
+    } const gone = accounts.find(a => a.id === id); if (!gone) return; const remaining = accounts.filter(a => a.id !== id); const nextActive = id === activeAccountId ? remaining[0].id : activeAccountId; persist(remaining, nextActive, [{ id: uid('trash'), account: gone, deletedAt: new Date().toISOString() }, ...trash]); notify(`Akun ${gone.name} dipindah ke Sampah.`); }
+    function trashRestore(tid) { const it = trash.find(x => x.id === tid); if (!it) return; let a = { ...it.account }; if (accounts.some(x => x.id === a.id)) a.id = uid('account'); let nm = a.name; if (accounts.some(x => String(x.name).toLowerCase() === String(nm).toLowerCase())) nm = a.name + ' (pulih)'; a.name = nm; persist([...accounts, a], activeAccountId, trash.filter(x => x.id !== tid)); notify(`Akun ${nm} dikembalikan.`); }
+    function trashPurge(tid) { persist(accounts, activeAccountId, trash.filter(x => x.id !== tid)); notify('Akun dihapus permanen.'); }
+    function trashEmpty() { persist(accounts, activeAccountId, []); notify('Sampah dikosongkan.'); }
     function recordCapital(data) { const amount = Number(data.amount) || 0; if (amount <= 0)
         return; const delta = data.type === 'withdraw' ? -amount : amount; const updated = accounts.map(a => a.id === activeAccountId ? { ...a, balance: Number(a.balance || 0) + delta, capitalHistory: [...(a.capitalHistory || []), { id: uid('capital'), type: data.type, amount, date: data.date, note: data.note || '' }] } : a); persist(updated); }
     function updateAccount(patch) { persist(accounts.map(a => a.id === activeAccountId ? { ...a, ...patch } : a)); }
@@ -167,7 +173,7 @@ function App() {
             React.createElement("main", { className: "main-content" },
                 tab === 'performance' && React.createElement(Performance, { homeT: homeT, onOpenCandle: openCandle, onSelectDate: chooseCalendarDate, onWallet: () => { setAccountMode('capital'); setShowAccount(true); }, account: activeAccount, trades: trades, period: period, setPeriod: setPeriod, customStart: customStart, customEnd: customEnd, setCustomStart: setCustomStart, setCustomEnd: setCustomEnd }),
                 tab === 'journal' && React.createElement(Journal, { account: activeAccount, trades: trades, filters: journalFilters, setFilters: setJournalFilters, expanded: expanded, setExpanded: setExpanded, onAdd: openAdd, onScan: scanScreenshot, onDelete: deleteTrade, onClose: setClosingTrade, onEdit: setEditingTrade }),
-                tab === 'account' && React.createElement(AccountPage, { accounts: accounts, activeAccount: activeAccount, onSelect: selectAccount, onCreate: addAccount, onDelete: deleteAccount, onUpdate: updateAccount, onCapital: recordCapital, onExport: exportCsv, onBackup: backupJson, onRestore: restoreJson }),
+                tab === 'account' && React.createElement(AccountPage, { accounts: accounts, activeAccount: activeAccount, onSelect: selectAccount, onCreate: addAccount, onDelete: deleteAccount, onUpdate: updateAccount, onCapital: recordCapital, onExport: exportCsv, onBackup: backupJson, onRestore: restoreJson, trash: trash, onTrashRestore: trashRestore, onTrashPurge: trashPurge, onTrashEmpty: trashEmpty }),
                 tab === 'tools' && React.createElement(Tools, { homeT: homeT, onHome: pickHome, onCalcTrade: openCalcTrade, headerVariant: headerV, onHeaderVariant: v => { setHeaderV(v); headerVariantSet(v); window.scrollTo(0, 0); }, navVariant: navV, onNavVariant: v => { setNavV(v); navVariantSet(v); setNavHidden(false); }, account: activeAccount, trades: trades, onAdd: openAdd, onExport: exportCsv, onBackup: backupJson, onRestore: restoreJson, onNewAccount: () => setShowAccount(true) }))),
         navV >= 5 && navV <= 10 ? React.createElement(TplNav, { n: navV - 4, tab, showAdd, navHidden, goTab, openAdd }) : React.createElement("nav", { className: "bottom-nav" + (navHidden ? " nav-hidden" : "") + (navV ? " nv-" + navV : "") },
             React.createElement(NavItem, { active: tab === 'performance' && !showAdd, onClick: () => goTab('performance'), icon: React.createElement(BarChart3, null), label: "Performance" }),
@@ -180,6 +186,6 @@ function App() {
         scan && React.createElement(ScanOverlay, { progress: scan.p, text: scan.t }),
         editingTrade && React.createElement(AddTradeModal, { initial: editingTrade, account: activeAccount, onClose: () => setEditingTrade(null), onSave: updateTrade }),
         closingTrade && React.createElement(CloseTradeModal, { trade: closingTrade, onClose: () => setClosingTrade(null), onSave: closeTrade }),
-        showAccount && React.createElement(AccountModal, { initialMode: accountMode, accounts: accounts, activeAccount: activeAccount, onClose: () => { setShowAccount(false); setAccountMode('manage'); }, onSelect: selectAccount, onCreate: addAccount, onDelete: deleteAccount, onUpdate: updateAccount, onCapital: recordCapital, onBackup: backupJson, onRestore: restoreJson, onExport: exportCsv }),
+        showAccount && React.createElement(AccountModal, { initialMode: accountMode, accounts: accounts, activeAccount: activeAccount, onClose: () => { setShowAccount(false); setAccountMode('manage'); }, onSelect: selectAccount, onCreate: addAccount, onDelete: deleteAccount, onUpdate: updateAccount, onCapital: recordCapital, onBackup: backupJson, onRestore: restoreJson, onExport: exportCsv, trash: trash, onTrashRestore: trashRestore, onTrashPurge: trashPurge, onTrashEmpty: trashEmpty }),
         showCalendar && React.createElement(CalendarModal, { trades: trades, onClose: () => setShowCalendar(false), onSelectDate: chooseCalendarDate }));
 }

@@ -41,7 +41,7 @@ function PfTile({ icon, title, sub, onOpen }) {
     return React.createElement("button", { type: "button", className: "pf-tile", onClick: onOpen },
         icon, React.createElement("span", null, React.createElement("b", null, title), React.createElement("small", null, sub)));
 }
-function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, onUpdate, onCapital, onExport, onBackup, onRestore }) {
+function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, onUpdate, onCapital, onExport, onBackup, onRestore, trash, onTrashRestore, onTrashPurge, onTrashEmpty }) {
     const st = useCloudStatus();
     const [page, setPage] = useState(null);
     useEffect(() => { const f = e => { if (e.detail === 'account') setPage(null); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
@@ -55,7 +55,7 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
     if (page) {
         const titles = { account: 'Account management', sync: 'Sinkron online', backup: 'Cloud backup', export: 'Export & share' };
         const body = page === 'account'
-            ? React.createElement(AccountModal, { inline: true, key: activeAccount.id + ':' + accounts.length, accounts: accounts, activeAccount: activeAccount, onSelect: onSelect, onCreate: onCreate, onDelete: onDelete, onUpdate: onUpdate, onCapital: onCapital, onBackup: onBackup, onRestore: onRestore, onExport: onExport })
+            ? React.createElement(AccountModal, { inline: true, key: activeAccount.id + ':' + accounts.length, accounts: accounts, activeAccount: activeAccount, onSelect: onSelect, onCreate: onCreate, onDelete: onDelete, onUpdate: onUpdate, onCapital: onCapital, onBackup: onBackup, onRestore: onRestore, onExport: onExport, trash: trash, onTrashRestore: onTrashRestore, onTrashPurge: onTrashPurge, onTrashEmpty: onTrashEmpty })
             : page === 'sync' ? React.createElement(CloudSyncCard, null)
             : page === 'backup'
                 ? React.createElement("div", { className: "tool-card" }, React.createElement("p", { className: "sync-note", style: { marginTop: 0 } }, "Buat atau pulihkan file backup JSON."),
