@@ -1068,6 +1068,10 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .o2-sec>.o2-more{margin-top:16px}
 .rk-xk .ic.wr{background:rgba(255,107,129,.16);color:#ff6b81}
 .o2 *{text-align:left!important}.o2 .rk-v,.o2 .rh-z>em{text-align:right!important}
+/* v5.17.15: paragraf Operator dan Cara hitung kembali rata kiri-kanan (judul, label, angka tetap rata kiri) */
+.o2 .o2-ev,.o2 .o2-why,.o2 .o2-say,.o2 .o2-read,.o2 .o2-cx,.o2 .o2-fx>div>span,.o2 .o2-goal span,.o2 .o2-fn,.o2 .o2-sub,.o2 .o2-ck>div>span,.o2 .o2-two,.o2 .rk-q,.o2 .rk-ex,.o2 .rk-xk>div>span,
+.rh-s>div>span:not(.me),.rh-z>div>span,.rh-box,.dh-rv>div>span,.rk-ex,.rk-q{text-align:justify!important;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;text-align-last:left!important}
+.o2 .rk-ex>b,.o2 .rk-ef,.rk-ex>b,.rk-ef,.rh-box>b{text-align:left!important}
 /* v5.17.11: Sampah akun */
 .tr-badge{font-style:normal;margin-left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#ff6b81;color:#14161a;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1}
 .tr-wrap{margin-top:14px}
