@@ -8,14 +8,17 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     const openAdd = () => { A.setUi(null); try { window.dispatchEvent(new Event('ej-open-add')); } catch (e) { } };
     const Tick = () => h(Icon, { name: 'Check', size: 16, strokeWidth: 3 });
 
-    function Frame({ title, sub, onClose, lock, fx, foot, children }) {
+    function Frame({ title, sub, onClose, lock, fx, foot, rk, children }) {
         useBackLayer(true, lock ? () => { } : onClose);
+        const sc = React.useRef(null);
+        /* v5.17.13: tiap pertanyaan baru selalu dibuka dari paling atas */
+        React.useLayoutEffect(() => { if (sc.current) sc.current.scrollTop = 0; }, [rk]);
         return h('div', { className: 'an-bd', onClick: e => { if (!lock && e.target === e.currentTarget) onClose(); } },
             h('div', { className: 'an-sh' + (fx ? ' fx' : ''), role: 'dialog', 'aria-label': title },
                 h('div', { className: 'an-gr' }),
                 h('div', { className: 'an-hd' }, h('div', null, h('h3', null, title), sub ? h('small', null, sub) : null),
                     lock ? null : h('button', { type: 'button', className: 'an-x', 'aria-label': 'Tutup', onClick: onClose }, Ic('X', 20))),
-                h('div', { className: 'an-sc' }, children),
+                h('div', { className: 'an-sc', ref: sc }, children),
                 foot ? h('div', { className: 'an-ft' }, foot) : null));
     }
     const slotChip = sl => h('span', { className: 'an-slot' }, Ic('AlAlarm', 14), h('span', null, 'Alarm ', h('b', null, sl.time), ' · Sesi ', sl.name, ' · ', h('b', null, 'Jam ' + sl.h + ' (H' + sl.h + ')'), sl.test ? h('em', { className: 'an-tst' }, 'MODE UJI') : null));
@@ -65,7 +68,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         if (v === 'ana') {
             const d = A.draft() || {}, st = A.step(), k = A.QK[Math.min(st, A.QK.length - 1)], q = A.qs(k), lock = !A.cfg().test;
             const bk = st > 0 && h('button', { type: 'button', className: 'an-bk', onClick: A.back }, 'Ubah jawaban sebelumnya');
-            return h(Frame, { title: 'Analisa sebelum entry', sub: 'Jawab satu per satu. Jujur pada chart.', onClose: close, lock, fx: true,
+            return h(Frame, { title: 'Analisa sebelum entry', sub: 'Jawab satu per satu. Jujur pada chart.', onClose: close, lock, fx: true, rk: st,
                 foot: k === 'zone' ? h(React.Fragment, null, A.zoneReady() ? null : h('div', { className: 'an-st' }, h('i', null), h('b', null, !d.zs ? 'Pilih area dulu' : 'Pilih arah tren dulu')), h('button', { type: 'button', className: 'an-cta an-lj ' + (A.zoneReady() ? 'on' : 'off'), disabled: !A.zoneReady(), onClick: A.submitZone }, 'Lanjut'), bk) : A.CK[k === 'tr' ? 'trn' : k] ? h(React.Fragment, null, stLine(k, d), h('button', { type: 'button', className: 'an-cta on an-lj', onClick: () => A.submitCk(k) }, 'Lanjut'), bk) : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
                 slotChip(sl),
                 h('div', { className: 'an-seg' }, A.QK.map((x, i) => h('i', { key: x, className: i < st ? 'd' : i === st ? 'n' : '' }))),

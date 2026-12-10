@@ -89,3 +89,6 @@ button.pin-row{cursor:pointer}.pin-row+.pin-row{border-top:1px solid var(--c4)}
 .pin-mid .pin-dots{margin:28px 0 8px}
 .pin-mid .pin-msg{margin:0 0 20px}
 .pin-mid .pin-ft{margin-top:20px}
+
+/* v5.17.13: aturan PIN baru tidak menempel ke tombol angka */
+.pin-mid .pin-rules{margin:4px 0 28px}
