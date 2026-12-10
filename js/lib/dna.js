@@ -81,7 +81,7 @@ window.DNA = (function () {
         { k: 'legenda', name: 'Legenda', lo: 90, hi: 100, col: '#fbbf24', d: 'Hampir tidak pernah melanggar. SOP sudah otomatis.' },
         { k: 'elite', name: 'Elite', lo: 80, hi: 90, col: '#34d399', d: 'Pelanggaran jarang. Tinggal merapikan kebocoran kecil.' },
         { k: 'pro', name: 'Pro', lo: 70, hi: 80, col: '#2dd4bf', d: 'Sebagian besar posisi bersih. Kebiasaan mulai terbentuk.' },
-        { k: 'rookie', name: 'Rookie', lo: 60, hi: 70, col: '#60a5fa', d: 'Lebih dari separuh posisi bersih, tapi masih sering melanggar.' },
+        { k: 'rookie', name: 'Rookie', lo: 60, hi: 70, col: '#34d399', d: 'Lebih dari separuh posisi bersih, tapi masih sering melanggar.' },
         { k: 'newbie', name: 'Newbie SOP', lo: 40, hi: 60, col: '#f5b84b', d: 'Posisi bersih dan melanggar hampir sama banyak.' },
         { k: 'pelanggar', name: 'Pelanggar SOP Sistem', lo: 0, hi: 40, col: '#ff6b81', d: 'Kebanyakan posisi melanggar. SOP belum dijalankan.' }];
     const rankOf = (cleanN, N) => N < 10 ? -1 : RANKS.findIndex(r => cleanN * 100 >= r.lo * N);
