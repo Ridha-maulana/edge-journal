@@ -77,7 +77,7 @@ window.ANA = (function () {
     let CFG = cfg0();
     let S = Object.assign({ cur: null, tc: null, drR: null, dec: {}, dr: null, open: null, pu: null }, rd(KS, {}));
     /* hasil asli ikut online (ej-ana-real). Yang lebih baru menang; id sama: yang sudah dipakai menang. Hasil uji lama yang tersimpan di S.cur dipindah ke S.tc. */
-    const newerAna = (a, b) => !b || (!!a && (a.id === b.id ? !!a.used && !b.used : (a.t || 0) > (b.t || 0)));
+    const newerAna = (a, b) => !b || (!!a && (a.id === b.id ? (!!a.used && !b.used) || (a.ub || []).length > (b.ub || []).length : (a.t || 0) > (b.t || 0)));
     function wrReal() { if (S.cur && !S.cur.test) wr(KR, S.cur); }
     function mergeReal() { const kr = rd(KR, null); if (kr && !kr.test && newerAna(kr, S.cur)) S.cur = kr; }
     if (S.cur && S.cur.test) { if (!S.tc) S.tc = S.cur; S.cur = null; }
@@ -145,7 +145,12 @@ window.ANA = (function () {
     const zoneOfCode = c => (window.ENC && window.ENC.zoneOf) ? window.ENC.zoneOf(c) : '';
 
     /* ===== Status ===== */
-    function cur(now) { const c = CFG.test ? S.tc : S.cur; if (!c || c.used) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
+    /* v5.17.14: analisa dipakai per akun. Satu hasil analisa berlaku untuk semua akun yang mencentang sesi itu, dan tiap akun boleh memakainya satu kali */
+    const usedBy = (c, aid) => !!c && (!!c.used || (c.ub || []).indexOf(aid || activeId()) >= 0);
+    const appliesTo = c => accounts().filter(a => accOn(a.id, c.sid));
+    function markUsed(c) { const aid = activeId(), ub = (c.ub || []).slice(); if (ub.indexOf(aid) < 0) ub.push(aid); return Object.assign({}, c, { ub, used: appliesTo(c).every(a => ub.indexOf(a.id) >= 0) }); }
+    function scope(c) { const ub = (c && c.ub) || [], ap = appliesTo(c || {}); return ap.length < 2 ? null : { used: ap.filter(a => ub.indexOf(a.id) >= 0).map(a => a.name), left: ap.filter(a => ub.indexOf(a.id) < 0).map(a => a.name) }; }
+    function cur(now) { const c = CFG.test ? S.tc : S.cur; if (!c || usedBy(c)) return null; return sessOf(now || Date.now()).sk === c.sk ? c : null; }
     function banner(now) {
         const ss = sessOf(now); if (!CFG.on || !applies(ss.id)) return null;
         const sl = slotAt(now);
@@ -233,7 +238,7 @@ window.ANA = (function () {
         if (S.tc && S.tc.id === c.id) S.tc = null; if (S.cur && S.cur.id === c.id) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); } if (S.pu && S.pu.id === c.id) S.pu = null;
         save(); setUi(null);
     }
-    const pending = () => (S.pu && !CFG.test && CFG.on) ? S.pu : null;
+    const pending = () => (S.pu && !CFG.test && CFG.on && !(S.pu.ub || []).includes(activeId())) ? S.pu : null;
     /* layar alarm: bila alarm berbunyi di jam sesi dan sesi belum diambil, tombol Matikan jadi tombol analisa.
        Alarm tidak terikat akun, jadi cukup bila ada satu akun yang mencentang sesi itu. Mode uji ikut (slot asli jam sekarang).
        mode: start = Mulai analisa, resume = Lanjut analisa (jawaban terakhir belum selesai), add = Tambah posisi (analisa sudah selesai) */
@@ -264,7 +269,7 @@ window.ANA = (function () {
         let c = null;
         if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) c = pu;
         else if (recent(ots, now)) c = matchCur(ots, now);
-        if (c) return { k: c.ok ? 'ok' : 'bad', c: { t: c.t, code: c.code, zone: c.zone, forb: !!c.forb, no: c.no || [], test: !!c.test }, pend: !!(pu && pu.id === c.id) };
+        if (c) return { k: c.ok ? 'ok' : 'bad', c: { t: c.t, code: c.code, zone: c.zone, forb: !!c.forb, no: c.no || [], test: !!c.test }, pend: !!(pu && pu.id === c.id), scope: c.test ? null : scope(c) };
         if (pu) return { k: 'pd', c: { t: pu.t, code: pu.code, zone: pu.zone, forb: !!pu.forb, no: pu.no || [] }, pend: true };
         if (!up && recent(ots, now)) { const sl = slotAt(now); if (sl && !S.dec[K('T', sl.sk)] && !S.dec[K('R', sl.sk, sl.h)]) return { k: 'none', slot: sl }; }
         return null;
@@ -308,13 +313,13 @@ window.ANA = (function () {
     function saved(d, up) {
         if (!d || !CFG.on) return;
         const now = Date.now(); { const o0 = tsOf2(d.date); if (!applies(sessOf(isFinite(o0) ? o0 : now).id)) return; }
-        if (up && S.pu && !CFG.test) { S.pu = null; save(); }
+        if (up && S.pu && !CFG.test) { const m = markUsed(S.pu); S.pu = m.used ? null : m; save(); }
         if (CFG.test) {
             if (!CFG.askTaken) return; const sl = slotAt(now); if (!sl) return;
             setUi({ v: 'taken', test: 1, ss: Object.assign({}, sessOf(now), { name: sl.name }), sid: sl.id, h: sl.h, time: sl.time, code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' ') }); return;
         }
         if (d.an === undefined) return;
-        if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); }
+        if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = markUsed(S.cur); wrReal(); }
         save();
         if (!CFG.askTaken) return;
         const ots = tsOf2(d.date), ss = sessOf(isFinite(ots) ? ots : now), sid = d.an ? (S.cur && S.cur.sid) || ss.id : ss.id, h = d.an ? d.an.h : 1;
@@ -336,6 +341,6 @@ window.ANA = (function () {
     restore();
     return {
         ZK, ZALL, ZN, ZSUB, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, ringGo, info
+        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, ringGo, info
     };
 })();

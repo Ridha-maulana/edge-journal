@@ -1100,3 +1100,17 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .an-cr b{display:block;font-size:14px;font-weight:500}.an-cr small{display:block;margin-top:2px}
 .an-cn{flex:none}.an-cn line{stroke:currentColor}.an-cn.hijau{color:#22b573}.an-cn.merah{color:#ff4d6a}.an-cn rect{fill:currentColor}
 .an-co.on .an-bx{background:var(--c118);border-color:var(--c118)}
+
+/* v5.17.14: baca screenshot di form posisi, satu analisa untuk semua akun */
+.an-wn .sc{margin-top:8px;font-size:12px;color:var(--c122)}
+.at-rd{margin:12px 0 0;padding:14px 16px;border-radius:12px;border:1px solid var(--c4);background:var(--c2)}
+.at-rd b{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--c0)}.at-rd b svg{color:var(--c118)}
+.at-rd small{display:block;margin-top:4px;font-size:12.5px;color:var(--c122);line-height:1.5}
+.at-rd .df{margin-top:12px;display:grid;gap:0;font-size:13px}
+.at-rd .df>div{display:grid;grid-template-columns:.9fr 1fr 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--c4);align-items:baseline}
+.at-rd .df .dh{border-top:0;padding-top:0;font-size:11.5px;color:var(--c122)}
+.at-rd .df span{color:var(--c122)}.at-rd .df em{font-style:normal;color:var(--c122);text-decoration:line-through;text-decoration-color:rgba(255,107,129,.7)}.at-rd .df strong{font-weight:500;color:var(--c118)}
+.at-rd .df .dh span{text-decoration:none}
+.at-rd .bt{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}.at-rd .bt button{min-height:46px;margin:0}
+.at-rd.ok{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.at-rd .lk{background:none;border:0;color:var(--c122);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:8px}

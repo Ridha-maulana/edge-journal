@@ -30,24 +30,67 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     const anaI = !initial && window.ANA && window.ANA.info ? window.ANA.info(form.date, !!pf) : null; /* kartu info analisa: ok / bad / pd (menunggu upload) / none */
     const anaHm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     const zlab = z => (window.ANA.ZN[z] || [''])[0] + ' ' + ((window.ANA.ZN[z] || [, ''])[1] || '');
+    /* v5.17.14: satu analisa berlaku untuk semua akun yang mencentang sesi itu */
+    const scopeEl = anaI && anaI.scope ? h("p", { className: "sc" }, "Berlaku untuk " + (anaI.scope.used.length + anaI.scope.left.length) + " akun. " + (anaI.scope.used.length ? "Sudah dipakai: " + anaI.scope.used.join(', ') + ". " : "") + (anaI.scope.left.length ? "Belum: " + anaI.scope.left.join(', ') + "." : "")) : null;
     const anaCard = !anaI ? null : anaI.k === 'ok' ? h("div", { className: "an-wn ok", role: "status" }, h("b", null, h(Icon, { name: "Check", size: 18, strokeWidth: 3 }), "Analisa terakhir \u00b7 " + anaHm(anaI.c.t) + (anaI.c.test ? " \u00b7 MODE UJI" : "")), anaI.c.code ? h("span", { className: "cd" }, anaI.c.code) : null,
-            h("p", null, "Semua jawaban sesuai aturan, area " + zlab(anaI.c.zone) + ". Kode terisi otomatis di form."), anaI.pend && h("span", { className: "pdl" }, "Menunggu upload screenshot MT5"))
+            h("p", null, "Semua jawaban sesuai aturan, area " + zlab(anaI.c.zone) + ". Kode terisi otomatis di form."), scopeEl, anaI.pend && h("span", { className: "pdl" }, "Menunggu upload screenshot MT5"))
         : anaI.k === 'bad' ? h("div", { className: "an-wn", role: "alert" }, h("b", null, h(Icon, { name: "AlertCircle", size: 18 }), anaI.c.forb ? "Analisa: area terlarang" : "Analisa belum memenuhi aturan"),
             anaI.c.forb && anaI.c.code ? h("span", { className: "cd" }, anaI.c.code) : null,
-            h("p", null, anaI.c.forb ? "Analisa " + anaHm(anaI.c.t) + " menunjukkan harga di " + zlab(anaI.c.zone) + ". Menurut SOP jangan entry. Kalau disimpan, posisi ini tercatat pelanggaran." : "Analisa " + anaHm(anaI.c.t) + ": butir ini belum terpenuhi. Kalau disimpan, posisi ini tercatat Tidak sesuai analisa."), anaI.c.no.length ? h("ul", { className: "nl" }, anaI.c.no.map((x, i) => h("li", { key: i }, x))) : null, anaI.pend && h("span", { className: "pdl" }, "Menunggu upload screenshot MT5"))
+            h("p", null, anaI.c.forb ? "Analisa " + anaHm(anaI.c.t) + " menunjukkan harga di " + zlab(anaI.c.zone) + ". Menurut SOP jangan entry. Kalau disimpan, posisi ini tercatat pelanggaran." : "Analisa " + anaHm(anaI.c.t) + ": butir ini belum terpenuhi. Kalau disimpan, posisi ini tercatat Tidak sesuai analisa."), anaI.c.no.length ? h("ul", { className: "nl" }, anaI.c.no.map((x, i) => h("li", { key: i }, x))) : null, scopeEl, anaI.pend && h("span", { className: "pdl" }, "Menunggu upload screenshot MT5"))
         : anaI.k === 'pd' ? h("div", { className: "an-wn pd", role: "status" }, h("b", null, h(Icon, { name: "Clock", size: 18 }), "Analisa menunggu upload \u00b7 " + anaHm(anaI.c.t)), anaI.c.code ? h("span", { className: "cd" }, anaI.c.code) : null,
             h("p", null, "Status ini hilang setelah kamu upload screenshot MT5 dan posisinya disimpan."))
         : h("div", { className: "an-wn am", role: "alert" }, h("b", null, h(Icon, { name: "AlertCircle", size: 18 }), "Belum ada analisa sesi ini"),
             h("p", null, "Posisi tanpa analisa setelah alarm dicatat pelanggaran. Buat analisa dulu sebelum menyimpan."),
             h("button", { type: "button", className: "go", onClick: () => { onClose(); window.ANA.start(); } }, "Buat analisa"));
     const MAXSHOT = 3;
+    /* v5.17.14: Tambah screenshot membaca data posisi seperti di My Journal, memotong bagian hasilnya, dan menawarkan mengganti isi form yang diisi manual */
+    const [rd, setRd] = useState(null), [shotTk, setShotTk] = useState('');
+    const cmp = (a, b) => String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
+    async function readShots(files) {
+        files = [...files]; if (!files.length) return;
+        if (typeof ocrImageFiles !== 'function' || typeof parseMt5Text !== 'function') { addShots(files); return; }
+        setRd({ busy: true, p: 0, t: 'Menyiapkan\u2026' });
+        try {
+            const texts = await ocrImageFiles(files, (p, t) => setRd({ busy: true, p, t }));
+            const rows = []; texts.forEach((tx, ti) => parseMt5Text(tx).rows.forEach((r, ri) => { r.shot = ((texts.crops || [])[ti] || [])[ri] || ''; rows.push(r); }));
+            rows.sort((x, y) => String(y.closeTime).localeCompare(String(x.closeTime)));
+            const row = rows.find(r => r.detailed) || null, ch = (texts.charts || []).filter(Boolean)[0] || null;
+            const got = row ? buildPrefill(row, mt5GetTz()) : ch ? buildChartPrefill(ch) : null;
+            const urls = got && got.shot ? [got.shot] : (await Promise.all(files.map(fileToDataUrl))).filter(Boolean);
+            setForm(f => ({ ...f, screenshots: [...f.screenshots, ...urls].slice(0, MAXSHOT) }));
+            setRd(got ? { got } : { none: true });
+        } catch (e) { addShots(files); setRd({ none: true }); }
+    }
+    const shotDiff = got => {
+        const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], fd = d => d ? (+d.slice(8, 10)) + ' ' + MN[+d.slice(5, 7) - 1] + ' ' + d.slice(11, 16) : '\u2014', fm = v => v == null || v === '' ? '\u2014' : (Number(v) >= 0 ? '+$' : '-$') + Math.abs(Number(v)).toFixed(2), L = [];
+        const add = (k, a, b, show) => { if (b != null && b !== '' && !cmp(a, b)) L.push([k, show ? show(a) : (a === '' || a == null ? '\u2014' : String(a)), show ? show(b) : String(b)]); };
+        add('Arah', form.side, got.side); add('Entry', form.entry, got.entry); add('Lots', form.lots, got.lots); add('Stop loss', form.sl, got.sl); add('Take profit', form.tp, got.tp);
+        if (got.exit != null && !got.chart) { add('Exit', form.exit, got.exit); add('Net', form.brokerPnl, got.net, fm); }
+        if (!got.chart) { add('Buka', form.date, got.date, fd); add('Tutup', form.closeDate, got.closeDate, fd); }
+        return L;
+    };
+    function applyRead() {
+        const g = rd && rd.got; if (!g) return;
+        setRd({ undo: { form, closed }, n: shotDiff(g).length });
+        setForm(f => ({ ...f, symbol: g.symbol || f.symbol, side: g.side || f.side, entry: str(g.entry), lots: String(g.lots), sl: str(g.sl), tp: str(g.tp), ...(g.chart ? {} : { date: g.date || f.date, closeDate: g.closeDate || '', exit: str(g.exit), fees: String(g.fees || 0), exitMethod: g.exitMethod || '', brokerPnl: g.net != null ? String(g.net) : '' }) }));
+        if (!g.chart) setClosed(g.exit != null); if (g.ticket) setShotTk(g.ticket);
+    }
+    function undoRead() { const u = rd && rd.undo; if (!u) return; setForm(u.form); setClosed(u.closed); setShotTk(''); setRd(null); }
+    const rdCard = !rd ? null : rd.busy ? h("div", { className: "at-rd", role: "status" }, h("b", null, "Membaca screenshot\u2026 " + Math.round((rd.p || 0) * 100) + "%"), h("small", null, rd.t || ''))
+        : rd.none ? h("div", { className: "at-rd", role: "status" }, h("b", null, "Data posisi tidak terbaca"), h("small", null, "Screenshot tetap dilampirkan. Isi manual saja."))
+        : rd.undo ? h("div", { className: "at-rd ok", role: "status" }, h("b", null, h(Icon, { name: "Check", size: 16, strokeWidth: 3 }), "Isi form diganti dari screenshot \u00b7 " + rd.n + " kolom"), h("button", { type: "button", className: "lk", onClick: undoRead }, "Batalkan"))
+        : (() => { const g = rd.got, L = shotDiff(g); return h("div", { className: "at-rd" },
+            h("b", null, "Terbaca dari screenshot"),
+            h("small", null, [g.symbol, g.side, g.lots + " lot", g.ticket ? "#" + g.ticket : ''].filter(Boolean).join(' \u00b7 ')),
+            L.length ? h("div", { className: "df" }, h("div", { className: "dh" }, h("span", null, "Kolom"), h("span", null, "Isi form"), h("span", null, "Screenshot")), L.map(r => h("div", { key: r[0] }, h("span", null, r[0]), h("em", null, r[1]), h("strong", null, r[2])))) : h("small", null, "Sama dengan isi form sekarang."),
+            h("div", { className: "bt" }, h("button", { type: "button", className: "secondary-btn", onClick: () => setRd(null) }, "Abaikan"), L.length ? h("button", { type: "button", className: "primary-btn", onClick: applyRead }, "Ganti isi form") : null)); })();
     async function addShots(files) { const urls = await Promise.all([...files].map(fileToDataUrl)); setForm(f => ({ ...f, screenshots: [...f.screenshots, ...urls.filter(Boolean)].slice(0, MAXSHOT) })); }
     function handlePaste(e) { const items = [...((e.clipboardData && e.clipboardData.items) || [])].filter(x => x.type.startsWith('image/')); if (items.length) { e.preventDefault(); addShots(items.map(x => x.getAsFile()).filter(Boolean)); } }
     const dupTicket = !!(pf && pf.ticket && (account.trades || []).some(t => t.mt5Ticket === pf.ticket));
     function changeTz(v) { mt5SetTz(v); setTzMode(v); setForm(f => ({ ...f, date: mt5ToWib(pf.rawOpen, v), closeDate: mt5ToWib(pf.rawClose, v) })); }
     function pickMethod(m) { const px = m === 'TP' ? form.tp : m === 'SL' ? form.sl : m === 'BE' ? form.entry : form.exit; setForm(f => ({ ...f, exitMethod: m, exit: px !== '' && px != null ? String(px) : f.exit, rvT: !f.rv && (m === 'TP' || m === 'SL') ? (m === 'TP' ? 'tp' : 'sl') : f.rvT })); }
     function pickRvType(t) { setForm(f => { const same = window.RVC.typeOf(f.rv) === t; return { ...f, rvT: t, rv: same ? f.rv : '', rvs: same ? f.rvs : [] }; }); }
-    const rvMissing = closed && !initial && !window.RVC.complete(form); /* tutup posisi baru wajib pilih kode review; trade lama boleh diedit tanpa dipaksa */
+    const rvMissing = closed && !(initial && initial.status === 'closed') && !window.RVC.complete(form); /* v5.17.14: posisi open yang diubah jadi closed (mis. dari hasil screenshot) juga wajib kode review */ /* tutup posisi baru wajib pilih kode review; trade lama boleh diedit tanpa dipaksa */
     const preview = closed && form.exit !== '' && Number(form.entry) ? (form.brokerPnl !== '' && !isNaN(Number(form.brokerPnl)) ? Number(form.brokerPnl) : pnlFor({ ...form, entry: Number(form.entry), lots: Number(form.lots) || 0, fees: Number(form.fees) || 0 }, form.exit)) : null;
     const zoneMissing = !initial && !window.ENC.get(form.en); /* trade baru wajib memilih kode entry; trade lama (tanpa kode) boleh diedit tanpa dipaksa */
     const blocked = zoneMissing || rvMissing;
@@ -55,7 +98,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
     function submit(e) {
         e.preventDefault();
         if (blocked) return;
-        const extra = pf ? { mt5Ticket: pf.ticket || undefined, source: 'screenshot' } : {};
+        const extra = pf ? { mt5Ticket: pf.ticket || undefined, source: 'screenshot' } : shotTk ? { mt5Ticket: shotTk, source: 'screenshot' } : {};
         const hasBroker = closed && form.brokerPnl !== '' && !isNaN(Number(form.brokerPnl));
         const data = { ...form, ...extra, exit: closed ? form.exit : '', closeDate: closed ? (form.closeDate || isoNow()) : '', exitMethod: closed ? (form.exitMethod || 'Manual') : '', review: form.review || '', rv: closed ? (form.rv || '') : '', rvs: closed && window.RVC.typeOf(form.rv) === 'sl' ? (form.rvs || []) : [], mt5Net: hasBroker ? Number(form.brokerPnl) : null };
         delete data.brokerPnl; delete data.rvT;
@@ -137,8 +180,9 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         closeBox,
         h("div", { className: "at-lbl" }, "Screenshot"),
         form.screenshots.length > 0 && h("div", { className: "at-shots" }, form.screenshots.map((src, i) => h("div", { key: i }, h("img", { src: src, alt: "Screenshot " + (i + 1) }), h("button", { type: "button", "aria-label": "Hapus screenshot " + (i + 1), onClick: () => setForm(f => ({ ...f, screenshots: f.screenshots.filter((_, j) => j !== i) })) }, h(X, { size: 13 }))))),
-        h("input", { ref: fileRef, type: "file", accept: "image/*", multiple: true, hidden: true, onChange: e => { addShots(e.target.files || []); e.target.value = ''; } }),
+        h("input", { ref: fileRef, type: "file", accept: "image/*", multiple: true, hidden: true, onChange: e => { readShots(e.target.files || []); e.target.value = ''; } }),
         h("button", { type: "button", className: "at-add", disabled: form.screenshots.length >= MAXSHOT, onClick: () => fileRef.current && fileRef.current.click() }, h(Icon, { name: "Image", size: 18 }), form.screenshots.length >= MAXSHOT ? "Maksimal " + MAXSHOT + " screenshot" : "Tambah screenshot"),
+        rdCard,
         adjOpen && h("div", { className: "at-adj" },
             h("label", null, "Risiko per eksekusi (%)", h("input", { type: "number", step: "0.1", min: "0", value: adjPct, onChange: e => setAdjPct(e.target.value) })),
             dist ? h(React.Fragment, null,
