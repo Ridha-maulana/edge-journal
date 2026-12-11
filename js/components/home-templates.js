@@ -316,4 +316,60 @@ function HomeT7({ d }) {
             tpE("div", { className: "t6-m2r" }, [[1, 'LineChart'], [2, 'FileText']].map(([k, n]) => tpE("div", { key: m[k][0], className: "tp-card" }, tpE("span", { className: "t6-mi", style: { '--ico': ICON_COLORS[n] } }, tpIc(n, 17)), tpE("small", null, m[k][0]), tpE("b", { className: m[k][2] }, m[k][1]))))),
         tpActions(d));
 }
-function HomeTemplate({ n, d }) { useEffect(() => { tplFontLoad(n); }, [n]); return [null, HomeT1, HomeT2, null, null, HomeT5, HomeT6, HomeT7][n] ? React.createElement([null, HomeT1, HomeT2, null, null, HomeT5, HomeT6, HomeT7][n], { d }) : null; }
+/* ===== T8: disiplin (v5.17.16). Satu layar: P&L + grafik, kartu Disiplin SOP (ringkasan Rapor DNA), Statistik, sesi berikutnya ===== */
+const T8_TFS = [['H1', '1H'], ['SES', '1S'], ['D1', '1D'], ['W1', '1W'], ['M1', '1M'], ['Y1', '1Y']];
+function t8Next(now) {
+    const w = now + 7 * 36e5, m = Math.floor(((w % 864e5) + 864e5) % 864e5 / 6e4), day0 = w - (((w % 864e5) + 864e5) % 864e5);
+    let best = null;
+    SES_FIX.forEach(([name, st]) => { let at = day0 + st * 6e4; if (at <= w) at += 864e5; if (!best || at < best.at) best = { name, st, at }; });
+    const mins = Math.max(0, Math.round((best.at - w) / 6e4)), h = Math.floor(mins / 60), mm = mins % 60;
+    return { name: best.name, time: String(Math.floor(best.st / 60)).padStart(2, '0') + ':' + String(best.st % 60).padStart(2, '0'), left: (h ? h + ' j ' : '') + mm + ' m lagi' };
+}
+function HomeT8({ d }) {
+    const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
+    const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
+    useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
+    /* tombol bagikan ada di header (varian 18): header baru menampilkannya setelah halaman ini aktif */
+    const shRef = useRef(null); shRef.current = d.onShare;
+    useEffect(() => { const f = () => { if (shRef.current) shRef.current(); }; window.addEventListener('ej-share', f); window.dispatchEvent(new CustomEvent('ej-t8', { detail: true })); return () => { window.removeEventListener('ej-share', f); window.dispatchEvent(new CustomEvent('ej-t8', { detail: false })); }; }, []);
+    /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
+    useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
+    React.useLayoutEffect(() => {
+        const el = fit.root.current, bx = fit.box.current; if (!el || !bx) return;
+        const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68) + 8;
+        const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
+        if (el.offsetHeight - bx.offsetHeight + 160 > avail && lv < 3) setLv(lv + 1);
+    }, [lv, fit.m.w, fit.m.h, d.cs]);
+    const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
+    const O = useMemo(() => R ? DNA.operator(R) : null, [R]);
+    const m = tpMetrics(d), ord = [0, 1, 3, 2, 4, 5], nx = t8Next(now), line = ctl.kind !== 'candle';
+    const COLS = 23, dots = O ? O.dots.slice(lv >= 1 ? -2 * COLS : -3 * COLS) : [], pad = dots.length ? (COLS - dots.length % COLS) % COLS : 0;
+    const enough = O && O.N >= 10, top = O && O.types && O.types[0];
+    const find = !O ? 'Belum ada posisi tertutup untuk dinilai.' : !enough ? `Data belum lengkap. Butuh ${10 - O.N} posisi lagi untuk peringkat.` : top ? null : 'Tidak ada pelanggaran. Pertahankan.';
+    const cap2 = !O ? '' : !enough ? 'Peringkat muncul di 10 posisi' : O.nextRank ? `Ke ${O.nextRank.name}: ${O.needNext} posisi bersih lagi` : 'Peringkat tertinggi';
+    return tpE("div", { className: "tp tp8" + (lv >= 1 ? " t8-s" : ""), ref: fit.root },
+        tpE("section", { className: "t8-top" },
+            tpE("div", { className: "t8-hd" }, tpE("span", { className: "t8-lb" }, "Total P&L")),
+            tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)),
+            tpE("div", { className: "t8-sub" }, tpE("b", { className: tpC(d.growthPct) }, tpIc(d.growthPct >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), tpS(d.growthPct) + Math.abs(d.growthPct).toFixed(2) + '%'), tpE("span", null, "Saldo " + money(d.aNow, c)), tpE("span", null, "Awal " + money(d.startBal, c)), tpE("span", null, d.activeDays + " hari aktif")),
+            tpE("div", { className: "t8-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(150, Math.round(500 * fit.m.h / fit.m.w)) : 300, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: money(0, c).replace(/[\d.,\s]/g, '') })),
+            tpE("div", { className: "chart-tools t8-tools" },
+                tpE("div", { className: "ct-tf", role: "group", "aria-label": "Skala grafik" }, T8_TFS.map(([k, l]) => tpE("button", { key: k, type: "button", className: ctl.tf === k ? 'ct-chip on' : 'ct-chip', onClick: () => ctl.setTf(k) }, l))),
+                tpE("button", { type: "button", className: `ct-pill ${line ? 'is-line' : 'is-candle'}`, role: "switch", "aria-checked": line, "aria-label": line ? "Beralih ke grafik kandel" : "Beralih ke grafik garis", onClick: () => ctl.setKind(line ? 'candle' : 'line') },
+                    tpE("span", { className: "ct-thumb" }),
+                    tpE("svg", { className: "ct-ic ic-candle", viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true" }, tpE("path", { d: "M7 3v3M7 18v3", stroke: EJC("#ff6b81"), strokeWidth: "2", strokeLinecap: "round" }), tpE("rect", { x: 4.5, y: 6, width: 5, height: 12, rx: 1.2, fill: EJC("#ff6b81") }), tpE("path", { d: "M17 2v3M17 17v4", stroke: EJC("#34d399"), strokeWidth: "2", strokeLinecap: "round" }), tpE("rect", { x: 14.5, y: 5, width: 5, height: 12, rx: 1.2, fill: EJC("#34d399") })),
+                    tpE("svg", { className: "ct-ic ic-line", viewBox: "0 0 24 24", width: "20", height: "20", "aria-hidden": "true" }, tpE("path", { d: "M3 16c2-4 3-5 5-3s3 3 5-1 3-6 5-3 2 3 3 2", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round" }))))),
+        tpE("section", { className: "tp-card t8-dc" },
+            tpE("button", { type: "button", className: "t8-ch", onClick: d.onDna }, tpE("b", null, "Disiplin SOP"), tpE("span", null, "Rapor DNA", tpIc('ChevronRight', 15, 2.4))),
+            R ? tpE(React.Fragment, null,
+                tpE("div", { className: "t8-dr" }, tpE("div", null, tpE("div", { className: "t8-pc" }, O.pc.toFixed(1), tpE("small", null, '%')), tpE("div", { className: "t8-pk" }, `posisi bersih, ${O.cleanN} dari ${O.N}`)),
+                    tpE("div", { className: "t8-rk" }, enough && O.rank ? tpE("span", { className: "t8-chip", style: { '--rc': O.rank.col } }, tpE("i", null), O.rank.name) : null, tpE("span", { className: "t8-gr" }, `Grade ${R.grade} · ${Math.round(R.overall)}`))),
+                tpE("div", { className: "t8-tr", role: "img", "aria-label": `Jejak ${dots.length} posisi terakhir` }, dots.map((x, i) => tpE("i", { key: i, className: (x.v ? 'r' : 'g') + (x.a ? ' d' : '') + (i === dots.length - 1 ? ' now' : '') })), Array.from({ length: pad }, (_, i) => tpE("i", { key: 'e' + i, className: 'e' }))),
+                tpE("div", { className: "t8-tc" }, tpE("span", null, `${O.streakC} bersih berturut-turut`), tpE("span", null, cap2)),
+                lv >= 3 ? null : tpE("div", { className: 't8-fd ' + (!enough ? 'mu' : top ? 'bad' : 'ok') }, tpIc(!enough || top ? 'Info' : 'TrendingUp', 16, 2), find ? tpE("p", null, find) : tpE("p", null, "Kebocoran terbesar: ", tpE("b", null, top.name), `, ${top.n} dari ${O.N} posisi.`))) : tpE("p", { className: "t8-em" }, find)),
+        tpE("section", { className: "t8-st" },
+            tpE("button", { type: "button", className: "t8-ch", onClick: d.onStats }, tpE("b", null, "Statistik"), tpE("span", null, "Lihat semua", tpIc('ChevronRight', 15, 2.4))),
+            tpE("div", { className: "t8-g" }, ord.slice(0, lv >= 2 ? 3 : 6).map(i => tpE("div", { key: m[i][0] }, tpE("small", null, m[i][0]), tpE("b", { className: m[i][2] }, m[i][1])))),
+            tpE("div", { className: "t8-nx" }, tpIc('Clock', 17, 2), tpE("span", null, "Sesi berikutnya ", tpE("b", null, nx.name + ' ' + nx.time)), tpE("em", null, nx.left))));
+}
+function HomeTemplate({ n, d }) { useEffect(() => { tplFontLoad(n); }, [n]); const L = [null, HomeT1, HomeT2, null, null, HomeT5, HomeT6, HomeT7, HomeT8]; return L[n] ? React.createElement(L[n], { d }) : null; }

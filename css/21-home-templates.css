@@ -653,3 +653,46 @@ html[data-mode="dark"] .tp6.tp7 .t7-bn,html:not([data-mode="light"]) .tp6.tp7 .t
 .tp6.tp7 .t7-lg li i{margin:0;width:calc(var(--u)*22);height:calc(var(--u)*22);border-radius:50%;flex:none}
 .tp6.tp7 .t7-lg li i.dn-w{background:#22b573}.tp6.tp7 .t7-lg li i.dn-l{background:#ef6b7b}.tp6.tp7 .t7-lg li i.dn-b{background:#9aa3ab}
 .tp6.tp7 .t7-lg li b{font-size:max(11px,calc(var(--u)*34));font-weight:800;color:var(--ej-ik)}
+
+/* ===== v5.17.16: Template 6 · Disiplin (pas satu layar, tepi 8px sama seperti template lain) ===== */
+body[data-home] .app-shell:has(.tp8){padding-bottom:var(--tp-bot,84px)!important}
+.main-content:has(.tp8){padding-bottom:0!important}
+.tp8{padding-bottom:0}
+.tp8 .tp-card{padding:12px 16px;border-radius:20px}
+.tp8{gap:12px}
+.t8-top,.t8-st{padding:0 16px;min-width:0;box-sizing:border-box}
+.t8-top{padding-top:22px}
+.t8-hd{display:flex;align-items:center;min-height:22px}
+.t8-lb{font-size:14px;font-weight:500;color:var(--t-mu)}
+.t8-big{font-size:40px;line-height:1.06;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin-top:2px}
+.t8-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:4px;font-size:12.5px;color:var(--t-mu)}
+.t8-sub b{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+.t8-sub span+span::before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.5;margin-right:12px;vertical-align:middle}
+.t8-fb{width:100%;position:relative;overflow:hidden;flex:none;margin-top:6px}
+.t8-fb .hero-chart,.t8-fb .hc-body{margin:0;height:100%}
+.t8-tools{margin:8px 0 0}
+.tp8 .t8-dc{margin:0 16px}
+.t8-st{padding-bottom:0}
+.t8-ch{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;border:0;background:none;color:var(--ej-ik);text-align:left}
+.t8-ch b{font-size:15px;font-weight:600}.t8-ch span{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--t-mu)}
+.t8-dr{display:flex;align-items:flex-end;justify-content:space-between;margin-top:6px}
+.t8-pc{font-size:32px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.t8-pc small{font-size:19px;font-weight:600;margin-left:1px}
+.t8-pk{font-size:12.5px;color:var(--t-mu);margin-top:4px}
+.t8-rk{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.t8-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;background:color-mix(in srgb,var(--rc) 16%,transparent);color:var(--rc);font-size:13px;font-weight:700}.t8-chip i{width:7px;height:7px;border-radius:50%;background:var(--rc)}
+.t8-gr{font-size:12.5px;color:var(--t-mu)}
+.t8-tr{display:grid;grid-template-columns:repeat(23,1fr);gap:3px;margin-top:10px}
+.t8-tr i{aspect-ratio:1;border-radius:3px;display:block;position:relative;background:var(--t-pos)}
+.t8-tr i.r{background:var(--t-neg)}.t8-tr i.e{background:color-mix(in srgb,var(--ej-ik) 9%,transparent)}
+.t8-tr i.d::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff}
+.t8-tr i.now{outline:1.5px solid color-mix(in srgb,var(--ej-ik) 75%,transparent);outline-offset:1.5px}
+.t8-tc{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--t-mu)}
+.t8-fd{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--ej-bd);color:var(--t-mu)}.t8-fd svg{flex:none}.t8-fd.bad svg{color:var(--t-neg)}.t8-fd.ok svg{color:var(--t-pos)}
+.t8-fd p,.t8-em{margin:0;font-size:13px;line-height:1.45}.t8-fd b{color:var(--ej-ik)}.t8-em{margin-top:8px;color:var(--t-mu)}
+.t8-g{display:grid;grid-template-columns:repeat(3,1fr);margin-top:4px}
+.t8-g>div{padding:5px 0;border-top:1px solid var(--ej-bd);min-width:0}
+.t8-g small{display:block;font-size:12px;color:var(--t-mu);white-space:nowrap}.t8-g b{display:block;font-size:18px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.t8-nx{display:flex;align-items:center;gap:10px;padding-top:8px;border-top:1px solid var(--ej-bd);font-size:13.5px;color:var(--t-mu)}.t8-nx b{color:var(--ej-ik);font-weight:600}.t8-nx em{margin-left:auto;font-style:normal;color:var(--ej-ik);font-weight:600}
+
+.tp8.t8-s .t8-top{padding-top:8px}
+@media(max-width:380px){.t8-sub{flex-wrap:nowrap;gap:0 9px;font-size:12px}.t8-sub span+span::before{margin-right:9px}.t8-sub span:nth-of-type(2){display:none}.t8-tc{font-size:11px}.t8-tc span{white-space:nowrap}}
