@@ -696,3 +696,20 @@ body[data-home] .app-shell:has(.tp8){padding-bottom:var(--tp-bot,84px)!important
 
 .tp8.t8-s .t8-top{padding-top:8px}
 @media(max-width:380px){.t8-sub{flex-wrap:nowrap;gap:0 9px;font-size:12px}.t8-sub span+span::before{margin-right:9px}.t8-sub span:nth-of-type(2){display:none}.t8-tc{font-size:11px}.t8-tc span{white-space:nowrap}}
+
+/* ===== MOCKUP v5.17.18 (belum dikirim): tepi 8px, tanpa efek kartu, statistik rata kiri-kanan ===== */
+.tp8 .t8-dc{margin:0}
+.t8-top,.t8-st{padding-left:12px;padding-right:12px}
+.t8-sh{width:34px;height:30px;margin:-4px -6px -4px 0;display:grid;place-items:center;border:0;background:none;color:var(--t-mu)}
+.t8-tools{margin:8px -12px 0}
+.t8-g{margin:4px -12px 0}
+.t8-g>div{padding:5px 12px}
+.t8-g>div:nth-child(3n+2){text-align:center}
+.t8-g>div:nth-child(3n){text-align:right}
+.t8-nx{margin:0 -12px;padding:8px 12px 0}
+html:not(#a):not(#b):not(#c) body .tp8 .t8-dc.tp-card{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#a):not(#b):not(#c) body .tp8 .t8-tools .ct-tf,html:not(#a):not(#b):not(#c) body .tp8 .t8-tools .ct-pill{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.t8-top,.tp8.t8-s .t8-top{padding-top:0;margin-top:-11px}
+.t8-bg{display:flex;align-items:center;justify-content:space-between}
+.t8-bg .t8-big{margin-top:2px}
+.t8-bg .t8-sh{margin:0 -6px 0 0}

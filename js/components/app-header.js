@@ -5,7 +5,7 @@ const HEADER_LIST = [[0, 'Standar (lama)']].concat(TPL_HEADER_LIST); /* hanya 4 
 function headerVariantGet() { try {
     let v = localStorage.getItem(HEADER_KEY);
     if (v === '11') v = '15'; // header lama Template 1 -> Hijau bersih
-    return v !== null && /^\d+$/.test(v) && (HEADER_LIST.some(x => x[0] === Number(v)) || v === '18') ? Number(v) : 0;
+    return v !== null && /^\d+$/.test(v) && HEADER_LIST.some(x => x[0] === Number(v)) ? Number(v) : 0;
 }
 catch (_) {
     return 0;
@@ -45,8 +45,6 @@ function AppHeader(props) { const v = Number(props.variant) || 0; return v >= 11
 function AppHeaderClassic({ variant, account, onCalendar, onAccount }) {
     const v = Number(variant) || 0;
     const sync = useSyncText();
-    const [shareOn, setShareOn] = React.useState(false);
-    React.useEffect(() => { if (v !== 18) return; const f = e => setShareOn(!!e.detail); window.addEventListener('ej-t8', f); return () => window.removeEventListener('ej-t8', f); }, [v]);
     const name = account.name, initial = (name || '?').trim().charAt(0).toUpperCase();
     const h = React.createElement;
     const logo = (extra) => h("div", { className: "brand-mark" }, h(Zap, { size: 18 }));
@@ -66,7 +64,6 @@ function AppHeaderClassic({ variant, account, onCalendar, onAccount }) {
         case 7: return wrap('', [brand('sync'), h("div", { className: "top-actions", key: 'r' }, cal, acc([av, nameEl]))]);
         case 9: return wrap('', h("div", { className: "hd-card" }, brand(true), h("div", { className: "top-actions" }, cal, h("i", { className: "hd-sep" }), acc([av, chev]))));
         case 10: return wrap('', [h("div", { className: "hd-row", key: 'a' }, brand(true), acc([h(UserRound, { size: 15, key: 'u' }), nameEl, chev])), h("div", { className: "hd-strip", key: 'b' }, h("button", { onClick: onCalendar }, h(CalendarDays, { size: 14 }), " " + new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })), h("span", { className: "hd-ses" }, h("i", { className: "hd-dot" }), "Sesi aktif: ", h("b", null, headerSession())))]);
-        case 18: return wrap('', [h("div", { className: "brand", key: 'b' }, logo()), h("div", { className: "top-actions", key: 'r' }, shareOn ? h("button", { className: "header-icon", onClick: () => window.dispatchEvent(new Event('ej-share')), "aria-label": "Bagikan ke story" }, h(Share2, { size: 17 })) : null, cal, acc([h(UserRound, { size: 15, key: 'u' }), nameEl, chev]))]);
         default: return h("header", { className: "topbar" }, h("div", { className: "brand" }, logo(), h("div", null, h("strong", null, "EDGE JOURNAL"), h("span", null, "TRADING LOGBOOK"))), h("div", { className: "top-actions" }, cal, acc([h(UserRound, { size: 15, key: 'u' }), nameEl, chev])));
     }
 }

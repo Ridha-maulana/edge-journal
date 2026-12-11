@@ -329,9 +329,6 @@ function HomeT8({ d }) {
     const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
     const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
     useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
-    /* tombol bagikan ada di header (varian 18): header baru menampilkannya setelah halaman ini aktif */
-    const shRef = useRef(null); shRef.current = d.onShare;
-    useEffect(() => { const f = () => { if (shRef.current) shRef.current(); }; window.addEventListener('ej-share', f); window.dispatchEvent(new CustomEvent('ej-t8', { detail: true })); return () => { window.removeEventListener('ej-share', f); window.dispatchEvent(new CustomEvent('ej-t8', { detail: false })); }; }, []);
     /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
     useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
     React.useLayoutEffect(() => {
@@ -350,7 +347,7 @@ function HomeT8({ d }) {
     return tpE("div", { className: "tp tp8" + (lv >= 1 ? " t8-s" : ""), ref: fit.root },
         tpE("section", { className: "t8-top" },
             tpE("div", { className: "t8-hd" }, tpE("span", { className: "t8-lb" }, "Total P&L")),
-            tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)),
+            tpE("div", { className: "t8-bg" }, tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)), tpE("button", { type: "button", className: "t8-sh", onClick: d.onShare, "aria-label": "Bagikan ke story" }, tpIc('Share2', 17))),
             tpE("div", { className: "t8-sub" }, tpE("b", { className: tpC(d.growthPct) }, tpIc(d.growthPct >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), tpS(d.growthPct) + Math.abs(d.growthPct).toFixed(2) + '%'), tpE("span", null, "Saldo " + money(d.aNow, c)), tpE("span", null, "Awal " + money(d.startBal, c)), tpE("span", null, d.activeDays + " hari aktif")),
             tpE("div", { className: "t8-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(150, Math.round(500 * fit.m.h / fit.m.w)) : 300, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: money(0, c).replace(/[\d.,\s]/g, '') })),
             tpE("div", { className: "chart-tools t8-tools" },
