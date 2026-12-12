@@ -3,7 +3,7 @@
     const h = React.createElement, L = window.LOTSTD;
     function LotStdCard() {
         const [, tk] = React.useState(0), [ed, setEd] = React.useState(null);
-        React.useEffect(() => { const f = () => tk(n => n + 1); window.addEventListener('ej-lot-change', f); return () => window.removeEventListener('ej-lot-change', f); }, []);
+        React.useEffect(() => { const f = () => tk(n => n + 1); window.addEventListener('ej-lot-change', f); window.addEventListener('ej-prefs-applied', f); return () => { window.removeEventListener('ej-lot-change', f); window.removeEventListener('ej-prefs-applied', f); }; }, []);
         const now = Date.now(), open = L.canEdit(now), cur = L.now(), hs = L.hist();
         const save = () => { const v = Number(String(ed).replace(',', '.')); if (L.set(v, now)) setEd(null); };
         return h('div', { className: 'ls-card' },

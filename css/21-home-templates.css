@@ -716,3 +716,20 @@ html:not(#a):not(#b):not(#c) body .tp8 .t8-tools .ct-tf,html:not(#a):not(#b):not
 .t8-bg .t8-sh{margin-right:-6px}
 
 .t8-nx span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t8-nx em{white-space:nowrap}
+
+/* ===== v5.17.19b: semua tepi 16px (sama seperti halaman Statistik), Disiplin tanpa kartu, tanpa tulisan Total P&L ===== */
+.tp8 .t8-top,.tp8 .t8-st{padding-left:8px;padding-right:8px}
+.tp8 .t8-tools{margin:8px 0 0}
+.tp8 .t8-g{margin:4px 0 0}
+.tp8 .t8-g>div{padding:5px 0}
+.tp8 .t8-nx{margin:0;padding:8px 0 0}
+.tp8 .t8-dc{margin:0 8px;padding:0 0 12px}
+html:not(#a):not(#b):not(#c) body .tp8 .t8-dc.tp-card{border:0!important;border-bottom:1px solid var(--ej-bd)!important;border-radius:0!important}
+.tp8 .t8-dc .t8-dr{margin-top:8px;padding-top:10px;border-top:1px solid var(--ej-bd)}
+.tp8 .t8-bg .t8-big{font-size:38px}
+.tp8 .t8-bg .t8-sh{margin-right:-7px}
+.tp8 .t8-fb{margin-left:-5px;margin-right:-3px;width:auto}
+.tp8 .t8-sub{justify-content:space-between;gap:2px 0}
+.tp8 .t8-fd.bad p,.tp8 .t8-fd.ok p{text-align:justify;text-align-last:justify}
+.tp8 .t8-fd.bad,.tp8 .t8-fd.ok{gap:10px}
+.tp8 .t8-fd p{flex:1;min-width:0}
