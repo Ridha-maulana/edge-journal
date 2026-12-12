@@ -92,7 +92,7 @@ window.DNA = (function () {
     function operator(R, fmt) {
         if (!R || !R.rows || !R.rows.length) return null;
         const rows = R.rows, N = rows.length, pct = (a, b) => b ? a / b * 100 : 0;
-        const m$ = fmt || (x => (x >= 0 ? '+' : '-') + '$' + Math.abs(x).toFixed(2)), pnlOf = r => Number(r.t.pnl) || 0, isB = r => BEH.some(k => r.F[k]);
+        const m$ = fmt || (x => (x >= 0 ? '+' : '-') + money(Math.abs(x), undefined, true)), pnlOf = r => Number(r.t.pnl) || 0, isB = r => BEH.some(k => r.F[k]);
         let nA = 0, vA = 0, nN = 0, vN = 0, nBeh = 0, nAna = 0;
         const grp = { c: { n: 0, w: 0, s: 0 }, v: { n: 0, w: 0, s: 0 } }, aft = [], dayN = {}, dayFirst = {}, ord = [];
         rows.forEach((r, i) => {

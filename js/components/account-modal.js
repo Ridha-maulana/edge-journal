@@ -136,7 +136,7 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                         React.createElement(DateField, { value: form.firstDeposit, onChange: v => set('firstDeposit', v) })),
                     React.createElement("label", null,
                         "Currency",
-                        React.createElement(TSelect, { title: "Mata uang", value: form.currency, options: ['USD', 'EUR', 'IDR', 'GBP'], onChange: v => set('currency', v) })),
+                        React.createElement(TSelect, { title: "Mata uang", value: form.currency, options: window.CURRENCIES, onChange: v => set('currency', v) })),
                     React.createElement("label", null,
                         "Opening balance",
                         React.createElement("input", { type: "number", value: form.balance, onChange: e => set('balance', e.target.value), placeholder: "10000" }))),

@@ -2,7 +2,7 @@
 "use strict";
 const rcNum = v => { const n = Number(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
 const rcFix = (n, d = 2) => Math.round(n * Math.pow(10, d)) / Math.pow(10, d);
-const rcMoney = (n, cur) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0); } catch (_) { return money(n, cur); } };
+const rcMoney = (n, cur) => money(n, cur, true);
 function RiskCalc({ account, onTrade }) {
     const cur = account.currency || 'USD';
     const [symbol, setSymbol] = useState('XAUUSD');

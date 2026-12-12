@@ -1,9 +1,27 @@
 /* Versi aplikasi, format uang, tanggal, waktu WIB, sesi trading, helper kecil */
 "use strict";
-const APP_VERSION = '5.17.22';
+const APP_VERSION = '5.17.23';
 // Dialog & toast sendiri (alert/confirm browser diblokir di halaman terhosting)
 function fmtLong(iso) { return new Date(iso + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
-const money = (n, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(n) || 0);
+/* v5.17.23: daftar mata uang akun. USC = akun cent (saldo dalam cent dolar AS, tampil seperti di MT5). v = kode, s = tampil di kolom, l = tampil di daftar */
+window.CURRENCIES = [
+    { v: 'USD', s: 'USD', l: 'USD \u00B7 Dolar AS' }, { v: 'USC', s: 'USC', l: 'USC \u00B7 Cent dolar AS' }, { v: 'EUR', s: 'EUR', l: 'EUR \u00B7 Euro' }, { v: 'GBP', s: 'GBP', l: 'GBP \u00B7 Poundsterling' },
+    { v: 'IDR', s: 'IDR', l: 'IDR \u00B7 Rupiah' }, { v: 'JPY', s: 'JPY', l: 'JPY \u00B7 Yen Jepang' }, { v: 'AUD', s: 'AUD', l: 'AUD \u00B7 Dolar Australia' }, { v: 'CAD', s: 'CAD', l: 'CAD \u00B7 Dolar Kanada' },
+    { v: 'CHF', s: 'CHF', l: 'CHF \u00B7 Franc Swiss' }, { v: 'SGD', s: 'SGD', l: 'SGD \u00B7 Dolar Singapura' }, { v: 'MYR', s: 'MYR', l: 'MYR \u00B7 Ringgit Malaysia' }, { v: 'CNY', s: 'CNY', l: 'CNY \u00B7 Yuan China' }
+];
+/* Lambang uang mengikuti akun aktif di semua halaman (v5.17.23). _CUR = mata uang akun aktif, diisi App lewat setCur(). IDR dan JPY tanpa desimal. */
+const CUR_SYM = { USD: '$', USC: '\u00A2', EUR: '\u20AC', GBP: '\u00A3', IDR: 'Rp', JPY: '\u00A5', AUD: 'A$', CAD: 'C$', CHF: 'Fr.', SGD: 'S$', MYR: 'RM', CNY: 'CN\u00A5' };
+const CUR_DEC = { IDR: 0, JPY: 0 };
+let _CUR = 'USD';
+window.setMoneyCur = c => { _CUR = c || 'USD'; };
+const kfmt = a => a >= 1e6 ? (a / 1e6).toFixed(1).replace('.', ',') + 'M' : (a / 1000).toFixed(1).replace('.', ',') + 'k';
+const curSym = c => { const k = c || _CUR; return CUR_SYM[k] != null ? CUR_SYM[k] : k + ' '; };
+/* fixed = selalu 2 desimal (0 untuk IDR/JPY), dipakai kalkulator dan kartu beranda */
+const money = (n, currency, fixed) => {
+    const k = currency || _CUR, v = Number(n) || 0, dec = k in CUR_DEC ? 0 : 2;
+    const body = new Intl.NumberFormat('id-ID', { minimumFractionDigits: fixed ? dec : 0, maximumFractionDigits: dec }).format(Math.abs(v));
+    return (v < 0 && /[1-9]/.test(body) ? '-' : '') + curSym(k) + body;
+};
 const number = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 const isoNow = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }; // waktu lokal HP, bukan UTC
 const dateOnly = value => String(value || '').slice(0, 10);

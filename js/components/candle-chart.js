@@ -79,7 +79,8 @@ function buildCandles(trades, tf) {
 }
 function candleNum(v) {
     const a = Math.abs(v);
-    const s = a >= 10000 ? (a / 1000).toFixed(1) + 'k' : a >= 1000 ? (a / 1000).toFixed(2) + 'k' : a >= 100 ? a.toFixed(0) : a.toFixed(2);
+    let s = a >= 10000 ? (a / 1000).toFixed(1) + 'k' : a >= 1000 ? (a / 1000).toFixed(2) + 'k' : a >= 100 ? a.toFixed(0) : a.toFixed(2);
+    s = s.replace('.', ',');
     return (v < 0 ? '-' : v > 0 ? '+' : '') + s;
 }
 const CANDLE_DEF = 120, CANDLE_MIN = 5, CANDLE_FLOOR = 8;

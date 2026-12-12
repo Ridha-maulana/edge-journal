@@ -133,7 +133,7 @@ function EntryPerf({ account, trades, rangeText, mode, hubHead, flat, onRange, r
     const cols = epCols(dim, data);
     const nCol = cols.length;
     const vis = nCol > 3 ? 5 : 3;
-    const sgc = v => Math.abs(v) >= 1000 ? `${v > 0 ? '+' : '−'}$${(Math.abs(v) / 1000).toFixed(1)}k` : sg(v);
+    const sgc = v => Math.abs(v) >= 1000 ? `${v > 0 ? '+' : '−'}${curSym(account.currency)}${kfmt(Math.abs(v))}` : sg(v);
     const pf = v => { const a = Math.abs(v), t = (vis === 5 && a >= 1000) ? `${(a / 1000).toFixed(1)}k` : a.toFixed(1); return `${v > 0 ? '+' : v < 0 ? '−' : ''}${t}`; };
     const sgx = eppV ? pf : (vis === 5 ? sgc : sg);
     const mv = s => eppV ? s.pips : s.net;

@@ -81,6 +81,7 @@ function App() {
     useEffect(() => { document.body.setAttribute('data-tab', tab); if (window.syncStatusBar) window.syncStatusBar(); }, [tab]);
     useEffect(() => { document.body.setAttribute('data-nv', String(navV)); document.body.setAttribute('data-home', String(homeT === 7 ? 6 : homeT)); const f = () => { const n = document.querySelector('.bottom-nav'); if (n) document.documentElement.style.setProperty('--nav-h', (n.offsetHeight + (parseFloat(getComputedStyle(n).bottom) || 0)) + 'px'); }; f(); const raf = requestAnimationFrame(f); window.addEventListener('resize', f); return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', f); }; }, [navV, homeT]);
     const activeAccount = accounts.find(a => a.id === activeAccountId) || accounts[0];
+    window.setMoneyCur(activeAccount && activeAccount.currency);
     const trades = (activeAccount === null || activeAccount === void 0 ? void 0 : activeAccount.trades) || [];
     function persist(nextAccounts = accounts, nextActive = activeAccountId, nextTrash = trash) { setAccounts(nextAccounts); setActiveAccountId(nextActive); setTrash(nextTrash); saveStore(nextActive, nextAccounts, nextTrash); }
     function persistTrades(nextTrades) { persist(accounts.map(a => a.id === activeAccountId ? { ...a, trades: nextTrades } : a)); }

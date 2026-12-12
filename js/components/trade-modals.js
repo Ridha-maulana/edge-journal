@@ -62,7 +62,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
         } catch (e) { addShots(files); setRd({ none: true }); }
     }
     const shotDiff = got => {
-        const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], fd = d => d ? (+d.slice(8, 10)) + ' ' + MN[+d.slice(5, 7) - 1] + ' ' + d.slice(11, 16) : '\u2014', fm = v => v == null || v === '' ? '\u2014' : (Number(v) >= 0 ? '+$' : '-$') + Math.abs(Number(v)).toFixed(2), L = [];
+        const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], fd = d => d ? (+d.slice(8, 10)) + ' ' + MN[+d.slice(5, 7) - 1] + ' ' + d.slice(11, 16) : '\u2014', fm = v => v == null || v === '' ? '\u2014' : (Number(v) >= 0 ? '+' : '-') + money(Math.abs(Number(v)), undefined, true), L = [];
         const add = (k, a, b, show) => { if (b != null && b !== '' && !cmp(a, b)) L.push([k, show ? show(a) : (a === '' || a == null ? '\u2014' : String(a)), show ? show(b) : String(b)]); };
         add('Arah', form.side, got.side); add('Entry', form.entry, got.entry); add('Lots', form.lots, got.lots); add('Stop loss', form.sl, got.sl); add('Take profit', form.tp, got.tp);
         if (got.exit != null && !got.chart) { add('Exit', form.exit, got.exit); add('Net', form.brokerPnl, got.net, fm); }
@@ -169,7 +169,7 @@ function AddTradeForm({ account, onClose, onSave, initial, prefill, step, saveLa
             h("label", null, "Stop loss", h("input", { inputMode: "decimal", value: form.sl, onChange: e => set('sl', e.target.value), placeholder: "2720.00" })),
             h("label", null, "Take profit", h("input", { inputMode: "decimal", value: form.tp, onChange: e => set('tp', e.target.value), placeholder: "2745.00" }))),
         h("div", { className: "calc-result" },
-            h("div", null, h("span", null, "Risk USD"), h("strong", { className: "negative" }, money(risk))),
+            h("div", null, h("span", null, "Risk " + curSym()), h("strong", { className: "negative" }, money(risk))),
             h("div", null, h("span", null, "Risk %"), h("strong", { className: "negative" }, riskPct.toFixed(2), "%")),
             h("div", null, h("span", null, "Reward"), h("strong", { className: "positive" }, money(reward))),
             h("div", null, h("span", null, "R:R"), h("strong", null, risk ? (reward / risk).toFixed(2) : '—'))),

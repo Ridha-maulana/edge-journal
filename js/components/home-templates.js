@@ -4,7 +4,7 @@ const tpE = React.createElement;
 const tpC = v => v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : '';
 const tpS = v => v > 0.005 ? '+' : v < -0.005 ? '-' : '';
 const tpM = (v, cur) => tpS(v) + money(Math.abs(v), cur);
-const tpM2 = (v, cur) => tpS(v) + new Intl.NumberFormat('en-US', { style: 'currency', currency: cur || 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(v));
+const tpM2 = (v, cur) => tpS(v) + money(Math.abs(v), cur || 'USD', true);
 const tpDay = iso => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const tpDayY = iso => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const tpDayS = iso => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
@@ -363,7 +363,7 @@ function HomeT8({ d }) {
         tpE("section", { className: "t8-top", ref: topRef },
             tpE("div", { className: "t8-bg" }, tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)), tpE("button", { type: "button", className: "t8-sh", onClick: d.onShare, "aria-label": "Bagikan ke story" }, tpIc('Share2', 17))),
             tpE("div", { className: "t8-sub" }, tpE("b", { className: tpC(d.growthPct) }, tpIc(d.growthPct >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), tpS(d.growthPct) + Math.abs(d.growthPct).toFixed(2) + '%'), tpE("span", null, "Saldo " + money(d.aNow, c)), tpE("span", null, "Awal " + money(d.startBal, c)), tpE("span", null, d.activeDays + " hari aktif")),
-            tpE("div", { className: "t8-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(150, Math.round(500 * fit.m.h / fit.m.w)) : 300, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: money(0, c).replace(/[\d.,\s]/g, '') })),
+            tpE("div", { className: "t8-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(150, Math.round(500 * fit.m.h / fit.m.w)) : 300, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: curSym(c) })),
             tpE("div", { className: "chart-tools t8-tools" },
                 tpE("div", { className: "ct-tf", role: "group", "aria-label": "Skala grafik" }, T8_TFS.map(([k, l]) => tpE("button", { key: k, type: "button", className: ctl.tf === k ? 'ct-chip on' : 'ct-chip', onClick: () => ctl.setTf(k) }, l))),
                 tpE("button", { type: "button", className: `ct-pill ${line ? 'is-line' : 'is-candle'}`, role: "switch", "aria-checked": line, "aria-label": line ? "Beralih ke grafik kandel" : "Beralih ke grafik garis", onClick: () => ctl.setKind(line ? 'candle' : 'line') },

@@ -7,7 +7,7 @@ function TSelect({ value, onChange, options, title }) {
     const cur = opts.find(o => o.v === value) || opts[0];
     return React.createElement(React.Fragment, null,
         React.createElement("button", { type: "button", className: "tsel", onClick: () => setOpen(true) },
-            React.createElement("span", null, cur.l),
+            React.createElement("span", null, cur.s || cur.l),
             React.createElement(ChevronDown, { size: 15 })),
         open && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
                 setOpen(false); } },

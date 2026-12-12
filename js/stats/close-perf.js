@@ -38,7 +38,7 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const cols = epCols(dim, coded), nCol = cols.length, vis = nCol > 3 ? 5 : 3;
     const fm = n => money(n, account.currency);
     const sg = n => n > 0 ? `+${fm(n)}` : n < 0 ? `−${fm(Math.abs(n))}` : fm(0);
-    const sgc = v => Math.abs(v) >= 1000 ? `${v > 0 ? '+' : '−'}$${(Math.abs(v) / 1000).toFixed(1)}k` : sg(v);
+    const sgc = v => Math.abs(v) >= 1000 ? `${v > 0 ? '+' : '−'}${curSym(account.currency)}${kfmt(Math.abs(v))}` : sg(v);
     const pf = v => { const a = Math.abs(v), t = (vis === 5 && a >= 1000) ? `${(a / 1000).toFixed(1)}k` : a.toFixed(1); return `${v > 0 ? '+' : v < 0 ? '−' : ''}${t}`; };
     const sgx = eppV ? pf : (vis === 5 ? sgc : sg);
     const mv = s => eppV ? s.pips : s.net;

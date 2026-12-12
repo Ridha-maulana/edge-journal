@@ -76,7 +76,7 @@ function validateBackup(data) {
         return null;
     const ids = new Set();
     const accounts = data.accounts.map(account => {
-        if (!account || typeof account !== 'object' || typeof account.id !== 'string' || !account.id.trim() || typeof account.name !== 'string' || !account.name.trim() || !['USD', 'EUR', 'IDR', 'GBP'].includes(account.currency) || !Number.isFinite(Number(account.balance)) || !Array.isArray(account.trades) || ids.has(account.id))
+        if (!account || typeof account !== 'object' || typeof account.id !== 'string' || !account.id.trim() || typeof account.name !== 'string' || !account.name.trim() || !(window.CURRENCIES || []).some(c => c.v === account.currency) || !Number.isFinite(Number(account.balance)) || !Array.isArray(account.trades) || ids.has(account.id))
             return null;
         ids.add(account.id);
         const trades = account.trades.map(trade => {
