@@ -1,6 +1,6 @@
 /* Versi aplikasi, format uang, tanggal, waktu WIB, sesi trading, helper kecil */
 "use strict";
-const APP_VERSION = '5.17.18';
+const APP_VERSION = '5.17.19';
 // Dialog & toast sendiri (alert/confirm browser diblokir di halaman terhosting)
 function fmtLong(iso) { return new Date(iso + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 const money = (n, currency = 'USD') => new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(n) || 0);
@@ -23,9 +23,9 @@ function tsOf(s) { let v = _TS_C.get(s); if (v === undefined) { v = +new Date(s)
 function byDateAsc(a, b) { return tsOf(a.date) - tsOf(b.date); }
 const _WIB_C = new Map();
 function wib(d) { const k = +new Date(d); let r = _WIB_C.get(k); if (r === undefined) { r = _wibRaw(d); if (_WIB_C.size > 20000) _WIB_C.clear(); _WIB_C.set(k, r); } return r; }
-/* Sesi tetap sesuai alarm (WIB, v5.17.3): Asia 08:14 sampai 16:14, London 16:14 sampai 20:14, New York 20:14 sampai 08:14 hari berikutnya.
+/* Sesi tetap sesuai alarm (WIB, v5.17.3): Asia 08:14 sampai 15:14, London 15:14 sampai 20:14 (v5.17.19: London buka 15:14), New York 20:14 sampai 08:14 hari berikutnya.
    Sama dengan jam alarm Metode: alarm pertama :14:30 dan opsi kedua +1 jam di tiap awal sesi. Tidak ada lagi sesi "Sepi". */
-const SES_FIX = [['Asia', 8 * 60 + 14], ['London', 16 * 60 + 14], ['New York', 20 * 60 + 14]];
+const SES_FIX = [['Asia', 8 * 60 + 14], ['London', 15 * 60 + 14], ['New York', 20 * 60 + 14]];
 const _SES_C = new Map();
 function sesOf(ts) {
     const ck = +ts, hit = _SES_C.get(ck); if (hit !== undefined) return hit;

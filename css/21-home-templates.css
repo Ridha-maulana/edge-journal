@@ -709,7 +709,10 @@ body[data-home] .app-shell:has(.tp8){padding-bottom:var(--tp-bot,84px)!important
 .t8-nx{margin:0 -12px;padding:8px 12px 0}
 html:not(#a):not(#b):not(#c) body .tp8 .t8-dc.tp-card{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:not(#a):not(#b):not(#c) body .tp8 .t8-tools .ct-tf,html:not(#a):not(#b):not(#c) body .tp8 .t8-tools .ct-pill{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
-.t8-top,.tp8.t8-s .t8-top{padding-top:0;margin-top:-11px}
-.t8-bg{display:flex;align-items:center;justify-content:space-between}
-.t8-bg .t8-big{margin-top:2px}
-.t8-bg .t8-sh{margin:0 -6px 0 0}
+.t8-top,.tp8.t8-s .t8-top{padding-top:0}
+.t8-bg{display:flex;align-items:baseline;gap:10px}
+.t8-bg .t8-big{margin-top:0;font-size:34px;min-width:0}
+.t8-bg .t8-sh{margin-left:auto;align-self:center}
+.t8-bg .t8-sh{margin-right:-6px}
+
+.t8-nx span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t8-nx em{white-space:nowrap}

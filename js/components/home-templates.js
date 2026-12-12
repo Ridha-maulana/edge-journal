@@ -331,23 +331,31 @@ function HomeT8({ d }) {
     useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
     /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
     useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
+    const topRef = useRef(null);
+    /* jarak ke header dihitung dari tombol header yang asli (tinggi header beda di tiap HP): kotak Total P&L mulai 2 px di bawah tombol, hasilnya sekitar 10 px sampai teks */
+    React.useLayoutEffect(() => {
+        const el = topRef.current, bt = document.querySelector('.topbar .account-switcher') || document.querySelector('.topbar .header-icon');
+        if (!el || !bt) return;
+        el.style.marginTop = '0px';
+        el.style.marginTop = Math.round(2 - (el.getBoundingClientRect().top - bt.getBoundingClientRect().bottom)) + 'px';
+    });
     React.useLayoutEffect(() => {
         const el = fit.root.current, bx = fit.box.current; if (!el || !bx) return;
         const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68) + 8;
         const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
         if (el.offsetHeight - bx.offsetHeight + 160 > avail && lv < 3) setLv(lv + 1);
     }, [lv, fit.m.w, fit.m.h, d.cs]);
+    const al = window.useAlarmSummary ? window.useAlarmSummary() : null;
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
     const O = useMemo(() => R ? DNA.operator(R) : null, [R]);
-    const m = tpMetrics(d), ord = [0, 1, 3, 2, 4, 5], nx = t8Next(now), line = ctl.kind !== 'candle';
+    const m = tpMetrics(d), ord = [0, 1, 3, 2, 4, 5], line = ctl.kind !== 'candle';
     const COLS = 23, dots = O ? O.dots.slice(lv >= 1 ? -2 * COLS : -3 * COLS) : [], pad = dots.length ? (COLS - dots.length % COLS) % COLS : 0;
     const enough = O && O.N >= 10, top = O && O.types && O.types[0];
     const find = !O ? 'Belum ada posisi tertutup untuk dinilai.' : !enough ? `Data belum lengkap. Butuh ${10 - O.N} posisi lagi untuk peringkat.` : top ? null : 'Tidak ada pelanggaran. Pertahankan.';
     const cap2 = !O ? '' : !enough ? 'Peringkat muncul di 10 posisi' : O.nextRank ? `Ke ${O.nextRank.name}: ${O.needNext} posisi bersih lagi` : 'Peringkat tertinggi';
     return tpE("div", { className: "tp tp8" + (lv >= 1 ? " t8-s" : ""), ref: fit.root },
-        tpE("section", { className: "t8-top" },
-            tpE("div", { className: "t8-hd" }, tpE("span", { className: "t8-lb" }, "Total P&L")),
-            tpE("div", { className: "t8-bg" }, tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)), tpE("button", { type: "button", className: "t8-sh", onClick: d.onShare, "aria-label": "Bagikan ke story" }, tpIc('Share2', 17))),
+        tpE("section", { className: "t8-top", ref: topRef },
+            tpE("div", { className: "t8-bg" }, tpE("span", { className: "t8-lb" }, "Total P&L"), tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)), tpE("button", { type: "button", className: "t8-sh", onClick: d.onShare, "aria-label": "Bagikan ke story" }, tpIc('Share2', 17))),
             tpE("div", { className: "t8-sub" }, tpE("b", { className: tpC(d.growthPct) }, tpIc(d.growthPct >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), tpS(d.growthPct) + Math.abs(d.growthPct).toFixed(2) + '%'), tpE("span", null, "Saldo " + money(d.aNow, c)), tpE("span", null, "Awal " + money(d.startBal, c)), tpE("span", null, d.activeDays + " hari aktif")),
             tpE("div", { className: "t8-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(150, Math.round(500 * fit.m.h / fit.m.w)) : 300, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: money(0, c).replace(/[\d.,\s]/g, '') })),
             tpE("div", { className: "chart-tools t8-tools" },
@@ -367,6 +375,6 @@ function HomeT8({ d }) {
         tpE("section", { className: "t8-st" },
             tpE("button", { type: "button", className: "t8-ch", onClick: d.onStats }, tpE("b", null, "Statistik"), tpE("span", null, "Lihat semua", tpIc('ChevronRight', 15, 2.4))),
             tpE("div", { className: "t8-g" }, ord.slice(0, lv >= 2 ? 3 : 6).map(i => tpE("div", { key: m[i][0] }, tpE("small", null, m[i][0]), tpE("b", { className: m[i][2] }, m[i][1])))),
-            tpE("div", { className: "t8-nx" }, tpIc('Clock', 17, 2), tpE("span", null, "Sesi berikutnya ", tpE("b", null, nx.name + ' ' + nx.time)), tpE("em", null, nx.left))));
+            tpE("div", { className: "t8-nx" }, tpIc('AlAlarm', 17, 1.8), al && al.next ? tpE(React.Fragment, null, tpE("span", null, "Alarm berikutnya ", tpE("b", null, al.next.label + ' ' + al.next.at)), tpE("em", null, al.next.dur + " lagi")) : tpE("span", null, "Tidak ada alarm aktif"))));
 }
 function HomeTemplate({ n, d }) { useEffect(() => { tplFontLoad(n); }, [n]); const L = [null, HomeT1, HomeT2, null, null, HomeT5, HomeT6, HomeT7, HomeT8]; return L[n] ? React.createElement(L[n], { d }) : null; }

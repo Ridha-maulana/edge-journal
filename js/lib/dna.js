@@ -5,9 +5,9 @@
      O overtrade (> 1 posisi per sesi atau > 3 per hari WIB)                   1.0  -> Risiko
      R riven (satu posisi saja: posisi baru dibuka saat posisi lain masih terbuka (dobel, kapan pun),
               atau DI LUAR JAM JADWAL: dalam 60 menit setelah posisi rugi ditutup (1 jam), atau di sesi yang sama
-              setelah posisi rugi ditutup (sesi). v5.16.3: masuk di jam jadwal (jam alarm :14 sampai :22 pada 08, 09, 16, 17, 20, 21 WIB)
+              setelah posisi rugi ditutup (sesi). v5.16.3: masuk di jam jadwal (jam alarm :14 sampai :22 pada 08, 09, 15, 16, 20, 21 WIB)
               tidak dihitung 1 jam / sesi, batas 1 posisi per sesi dijaga Overtrade. Dicatat pada posisi yang baru)       1.0  -> Risiko
-     L lot tidak baku (bukan 0.01)                                             1.0  -> Risiko
+     L lot tidak baku (beda dari lot standar)                                            1.0  -> Risiko
      M jarak target mepet (ERR-MEPET)                                          0.6  -> Risiko
      P SL atau TP tidak terpasang                                              0.6  -> Risiko
      C warna bodi tidak searah (ERR-NOCOLOR)                                   0.6  -> Disiplin
@@ -40,9 +40,9 @@ window.DNA = (function () {
         for (let x = c + 900000; x < o; x += 900000) if (sesOf(x) !== n) return false;
         return true;
     }
-    /* Jam jadwal masuk (WIB, sama dengan alarm Metode): jendela :14 sampai :22 pada jam 08, 09 (Asia), 16, 17 (London), 20, 21 (New York).
+    /* Jam jadwal masuk (WIB, sama dengan alarm Metode): jendela :14 sampai :22 pada jam 08, 09 (Asia), 15, 16 (London), 20, 21 (New York).
        Alarm berbunyi :14:30 dan alarm tutup :21:30, jadi menit 14 sampai 21 dianggap jam jadwal. */
-    const SLOT_H = [8, 9, 16, 17, 20, 21];
+    const SLOT_H = [8, 9, 15, 16, 20, 21];
     function onSlot(ts) {
         const w = ts + 7 * HOUR, h = Math.floor((w % 86400000) / HOUR), m = Math.floor((w % HOUR) / 60000);
         return SLOT_H.indexOf(h) >= 0 && m >= 14 && m < 22;
@@ -144,10 +144,10 @@ window.DNA = (function () {
             else pats.push({ k: 'O', t: 'Overtrade', n, ev: `Melebihi batas 1 posisi per sesi atau 3 posisi per hari.`, why: 'batas harian belum jadi kebiasaan', tone: 'kebiasaan' });
         }
         const Ll = F('L'); if (Ll.length) {
-            const n = Ll.length, aw = Ll.filter(x => x.i && pnlOf(rows[x.i - 1]) > 0).length, al = Ll.filter(x => aft[x.i]).length, big = Ll.filter(x => Number(x.r.t.lots) > .01).length;
+            const n = Ll.length, aw = Ll.filter(x => x.i && pnlOf(rows[x.i - 1]) > 0).length, al = Ll.filter(x => aft[x.i]).length, big = Ll.filter(x => Number(x.r.t.lots) > (window.LOTSTD ? window.LOTSTD.at(+new Date(x.r.t.date) || Date.now()) : .01)).length;
             if (bd(al, n) >= .6) pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `**${al} dari ${n}** dibuka setelah loss${big ? `, ${big} kali dengan lot lebih besar` : ''}.`, why: 'ingin menutup loss lebih cepat', tone: 'emosi' });
             else if (bd(aw, n) >= .6) pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `**${aw} dari ${n}** dibuka setelah posisi menang${big ? `, ${big} kali dengan lot lebih besar` : ''}.`, why: 'percaya diri setelah menang', tone: 'kebiasaan' });
-            else pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `Lot bukan 0.01 sebanyak ${n} kali, tidak mengikuti hasil posisi sebelumnya.`, why: 'lot baku belum jadi kebiasaan', tone: 'kebiasaan' });
+            else pats.push({ k: 'L', t: 'Lot tak baku', n, ev: `Lot beda dari lot standar sebanyak ${n} kali, tidak mengikuti hasil posisi sebelumnya.`, why: 'lot baku belum jadi kebiasaan', tone: 'kebiasaan' });
         }
         const Aa = F('A'); if (Aa.length) {
             const n = Aa.length, al = Aa.filter(x => aft[x.i]).length;
@@ -181,7 +181,7 @@ window.DNA = (function () {
             }
             if (r.F.O) cx.push(`Posisi ke-${ord[r.i]} hari itu.`);
             if (r.F.X) cx.push(exitMethodOf(r.t) === 'BE' ? 'Ditutup di titik impas (BE), bukan oleh SL atau TP.' : `Ditutup manual di ${m$(pnl)}. ${pnl > 0 ? 'TP' : 'SL'} belum kena, kamu keluar sendiri.`);
-            if (r.F.L) cx.push(`Lot ${r.t.lots}, aturan baku 0.01.`);
+            if (r.F.L) cx.push(`Lot ${r.t.lots}, aturan baku ${window.LOTSTD ? window.LOTSTD.at(+new Date(r.t.date) || Date.now()) : 0.01}.`);
             if (r.F.Z) cx.push(r.t.zone === 'balik' ? 'Entry di Zona Pembalikan, dilarang.' : 'Entry di Zona Jenuh, dilarang.');
             if (r.F.A) cx.push('Dibuka tanpa analisa setelah alarm.');
             if (r.F.S) cx.push(r.t.an && r.t.an.ok === false ? 'Syarat analisa belum lengkap saat entry.' : 'Kode entry beda dari hasil analisa.');
@@ -199,7 +199,7 @@ window.DNA = (function () {
         const FIX = { X: ['Setelah entry, jangan sentuh posisi', 'Tutup MT5 sampai TP atau SL kena. Sasaran: 0 exit manual dalam 20 posisi.'],
             R: ['Satu posisi saja', 'Posisi kedua baru boleh dibuka setelah yang pertama tertutup, dan hanya di jam jadwal.'],
             O: ['Berhenti di batas harian', 'Setelah posisi ke-3 hari itu (atau 1 per sesi), tutup MT5 dan tunggu besok.'],
-            L: ['Kunci lot di 0.01', 'Jadikan 0.01 lot default di MT5 supaya tidak perlu mengetik lot tiap entry.'],
+            L: ['Samakan lot dengan lot standar', 'Set lot standar di MT5 sama dengan Lot standar di Risk calculator. Lot standar hanya bisa diubah tanggal 1 sampai 5.'],
             V: ['Tempel aturan buatanmu di dekat chart', 'Baca aturan itu sebelum menekan tombol entry.'],
             A: ['Isi analisa tiap alarm', 'Jawab pertanyaan Analisa sebelum entry (muncul dari layar alarm) sebelum membuka form posisi. Tanpa analisa, jangan entry.'],
             S: ['Entry hanya dengan hasil analisa', 'Syarat belum lengkap berarti tunggu alarm +1 jam atau lewati. Pakai kode yang sama dengan hasil analisa.'],
@@ -231,7 +231,7 @@ window.DNA = (function () {
             /* v5.16.9: cap analisa sebelum entry. an = 0 tanpa analisa; an objek: syarat belum lengkap atau zona beda dari hasil analisa */
             if (t.an === 0) F.A = 1; else if (t.an && typeof t.an === 'object' && (t.an.ok === false || (t.an.z && t.zone && t.an.z !== t.zone))) F.S = 1;
             /* otomatis dari data posisi */
-            if (Math.abs((Number(t.lots) || 0) - .01) > 1e-9) F.L = 1;
+            const stdL = window.LOTSTD ? window.LOTSTD.at(hasTime ? ts : Date.now()) : .01; if (Math.abs((Number(t.lots) || 0) - stdL) > 1e-9) F.L = 1;
             if (num(t.sl) === null || num(t.tp) === null || !Number(t.sl) || !Number(t.tp)) F.P = 1;
             const em = exitMethodOf(t);
             if (em === 'BE' || em === 'Manual') F.X = 1;

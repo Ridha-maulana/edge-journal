@@ -1118,3 +1118,6 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .at-rd .bt{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}.at-rd .bt button{min-height:46px;margin:0}
 .at-rd.ok{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .at-rd .lk{background:none;border:0;color:var(--c122);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:8px}
+
+/* v5.17.19: pertanyaan ambil posisi */
+.an-tk .q{font-size:17px;font-weight:700;color:var(--c0);margin:0 0 10px}.an-3 .n{flex:1;min-width:0;height:60px;border-radius:14px;border:1px solid var(--c4);background:var(--c3);color:var(--c0);font:700 16px inherit;font-family:inherit}.an-q3 .an-lk{margin-top:14px;padding:10px 12px;border-radius:12px;border:1px solid var(--c4);background:var(--c3);font-size:13px}

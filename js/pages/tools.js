@@ -55,7 +55,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     if (page === 'risk')
         return React.createElement("section", null,
             React.createElement(SubHead, { title: "Risk calculator", onBack: () => go(null) }),
-            React.createElement("div", { className: "acc-panel sp-panel" }, React.createElement(RiskCalc, { account: account, onTrade: onCalcTrade })));
+            React.createElement("div", { className: "acc-panel sp-panel" }, window.LotStdCard ? React.createElement(window.LotStdCard) : null, React.createElement(RiskCalc, { account: account, onTrade: onCalcTrade })));
     const st = EJ.state, th = EJ.THEMES[st.theme], mode = { light: 'Terang', dark: 'Gelap', auto: 'Otomatis' }[st.mode] || '';
     const themeName = th ? th.name : '';
     const bal = money(acctNowBal(account), account.currency);
@@ -68,7 +68,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         { id: 'look', tc: '#ec4899', icon: React.createElement(Icon, { name: "Paintbrush", size: 28 }), cat: 'PERSONALISASI', title: 'Tampilan', nm: 'Tampilan', sb: [themeName, mode].filter(Boolean).join(' \u00B7 '), desc: 'Tema, efek kartu, latar, header, dan navigasi aplikasi.', key: 'tampilan tema efek kartu latar header navigasi personalisasi warna', open: () => go('appearance'),
             sum: { name: 'Tampilan', value: themeName, color: '#ec4899', desc: (mode ? mode + ' · ' : '') + 'Ganti tema, efek, header, dan navigasi.' } },
         { id: 'metode', tc: '#eab308', icon: React.createElement(BookOpen, { size: 28 }), cat: 'STRATEGI', title: 'Metode Satu Warna', nm: 'Metode', sb: 'Satu Warna \u00B7 H1', desc: 'SOP H1 Pure Mechanical: zoning Fibonacci, aturan zona terlarang, syarat entry per zona, opsi +1 jam, aturan Skip, jadwal alarm, evaluasi 100 posisi, dan PDF.', key: 'metode satu warna sop strategi h1 murni mekanis retest follow trend skip fibonacci opsi jam sesi asia london new york pdf', open: () => go('metode'),
-            sum: { name: 'Metode Satu Warna', value: 'H1 \u00B7 Lot 0.01', color: '#eab308', desc: 'Cek chart H1 di alarm :14:30 tiap sesi. Zona Retest atau Follow Trend terkonfirmasi = entry, beda warna = tunggu opsi +1 jam atau skip.' } },
+            sum: { name: 'Metode Satu Warna', value: 'H1 \u00B7 Lot standar', color: '#eab308', desc: 'Cek chart H1 di alarm :14:30 tiap sesi. Zona Retest atau Follow Trend terkonfirmasi = entry, beda warna = tunggu opsi +1 jam atau skip.' } },
         { id: 'codes', tc: '#06b6d4', icon: React.createElement(Icon, { name: "FolderPlus", size: 28 }), cat: 'DATA KODE', title: 'Kode & Alasan', nm: 'Kode & Alasan', sb: nCodes + ' kode', desc: 'Ubah daftar kode Entry, TP, SL, dan ERR.', key: 'kode alasan entry tp sl err tambah ubah sembunyikan sinkron cloud daftar kode', open: () => go('codes'),
             sum: { name: 'Kode & Alasan', value: nCodes + ' kode', color: '#06b6d4', desc: 'Ubah daftar kode Entry, TP, SL, ERR dari sini. Data ikut tersinkron ke cloud.' } },
         { id: 'pin', tc: '#6366f1', icon: React.createElement(Icon, { name: "Lock", size: 28 }), cat: 'KEAMANAN', title: 'Kunci aplikasi', nm: 'Kunci app', sb: pinS.enabled ? (pinS.type === 'pat' ? 'Pola' : 'PIN') + (pinS.cfg.fp || pinS.cfg.face ? ' + bio' : '') : 'Nonaktif', desc: 'PIN atau pola, ditambah sidik jari dan wajah, diminta setiap aplikasi dibuka ulang.', key: 'kunci aplikasi pin pola sidik jari wajah biometrik fingerprint face keamanan password sandi lock kode ubah hapus otomatis lupa', open: () => go('pin'),

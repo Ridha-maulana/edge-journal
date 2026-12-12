@@ -89,6 +89,11 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
             const rows = h('div', { className: 'an-dn' }, A.QK.map(x => { const bad = x === 'zone' ? c.forb : c.a[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, ansVal(x, c.a, zn + ' ' + rg + dirTxt(c.a)))); }));
             const sub = 'Selesai ' + hhmm(c.t) + ' WIB' + (c.test ? ' · MODE UJI' : '');
             const tools = ui.conf ? h('div', { className: 'an-cf' }, h('p', null, 'Hapus analisa ini? Kode dan status analisa hilang.'), h('div', null, h('button', { type: 'button', onClick: () => A.setUi(Object.assign({}, ui, { conf: false })) }, 'Batal'), h('button', { type: 'button', className: 'p', onClick: A.del }, 'Hapus')))
+                : (c.ok && !c.forb) ? h('div', { className: 'an-tk' }, h('div', { className: 'q' }, 'Ambil posisi di sesi ' + ((ui.sl && ui.sl.name) || '') + ' ini?'),
+                    h('div', { className: 'an-3' },
+                        h('button', { type: 'button', className: 'm', onClick: A.takeYes }, Ic('Check', 20, { strokeWidth: 3 }), 'Ya, ambil'),
+                        h('button', { type: 'button', className: 'n', onClick: A.takeNo }, 'Tidak'),
+                        h('button', { type: 'button', className: 'i d', 'aria-label': 'Hapus analisa', onClick: () => A.setUi(Object.assign({}, ui, { conf: true })) }, Ic('Trash2', 26))))
                 : h('div', { className: 'an-3' },
                     h('button', { type: 'button', className: 'm', onClick: openAdd }, Ic('Plus', 22), 'Tambah posisi'),
                     h('button', { type: 'button', className: 'i', 'aria-label': 'Upload file', onClick: A.askUpload }, Ic('Upload', 26)),
@@ -113,8 +118,30 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                     h('p', null, 'Pilih sekarang untuk langsung memilih file. Pilih nanti, hasil analisa tetap tersimpan dan bisa di-upload dari My Journal.'),
                     c.code ? h('span', { className: 'cd' }, c.code) : null));
         }
+        if (v === 'how') {
+            const c = ui.c;
+            return h(Frame, { title: 'Analisa sebelum entry', sub: 'Selesai ' + hhmm(c.t) + ' WIB' + (c.test ? ' \u00b7 MODE UJI' : ''), onClose: A.backResult, fx: true,
+                foot: h('div', { className: 'an-2b' }, h('button', { type: 'button', className: 'p', onClick: () => A.takeGo('manual') }, Ic('Plus', 22), 'Tambah posisi manual'), h('button', { type: 'button', onClick: () => A.takeGo('upload') }, Ic('Upload', 20), 'Upload file MT5')) },
+                h('div', { className: 'an-seg' }, A.QK.map(x => h('i', { key: x, className: 'd' }))),
+                h('div', { className: 'an-q3' }, h('div', { className: 'ic' }, Ic('Check', 30, { strokeWidth: 3 })), h('h4', null, 'Masukkan posisinya lewat mana?'),
+                    h('p', null, 'Manual: isi form tambah posisi, kode analisa terisi otomatis. Upload file: pilih screenshot atau file MT5 di My Journal. Bisa juga nanti lewat Tambah screenshot.'),
+                    c.code ? h('span', { className: 'cd' }, c.code) : null,
+                    h('p', { className: 'an-lk' }, 'Sesi ini dianggap diambil. Alarm susulan jam kedua mati, tidak ada analisa ulang.')));
+        }
         if (v === 'prev') {
-            const pos = ui.open || [], p0 = pos[0], on = ui.run == null ? pos.length > 0 : ui.run;
+            const pos = ui.open || [], p0 = pos[0], sm0 = ui.same, on = ui.run == null ? (sm0 ? true : pos.length > 0) : ui.run;
+            if (sm0) {
+                const t1 = A.slotTime(sl.id, 1), pu = sm0.pu;
+                return h(Frame, { title: 'Opsi kedua ' + sl.name, sub: 'Alarm ' + sl.time + ' · sebelum analisa', onClose: close, lock: !A.cfg().test },
+                    pu ? h('div', { className: 'an-pos' }, h('span', { className: 'an-d' }), h('div', null, h('b', null, pu.code || 'Analisa ' + t1), h('small', null, 'Analisa ' + hhmm(pu.t) + ' · menunggu upload screenshot MT5')))
+                        : p0 ? h('div', { className: 'an-pos' }, h('span', { className: 'an-d' }), h('div', null, h('b', null, [p0.symbol, p0.side, p0.lots].filter(Boolean).join(' ')), h('small', null, 'Dibuka ' + String(p0.date).slice(11, 16) + ' · masih terbuka')))
+                            : h('div', { className: 'an-pos none' }, h('div', null, h('b', null, 'Posisi dari analisa ' + t1 + ' sudah dipakai'), h('small', null, 'Kalau di MT5 masih berjalan, pilih "Masih running".'))),
+                    h('div', { className: 'an-q' }, 'Posisi dari analisa ' + t1 + ' masih running?'),
+                    op(on, true, 'Masih running', 'Analisa opsi kedua dibatalkan dan hasil analisa ' + t1 + ' tetap aman. Tidak dihitung pelanggaran.', () => setPickRun(ui, true)),
+                    op(!on, false, 'Sudah selesai', (pu ? 'Lanjut analisa baru. Hasil ' + hhmm(pu.t) + ' yang belum di-upload akan diganti. ' : 'Lanjut ke analisa. ') + 'Posisi kedua di sesi yang sama dihitung Overtrade.', () => setPickRun(ui, false)),
+                    pu && !on ? h('button', { type: 'button', className: 'an-cta', onClick: A.uploadFirst }, 'Upload screenshot dulu') : null,
+                    h('button', { type: 'button', className: 'an-cta on', onClick: () => A.answerPrev(on) }, 'Lanjut'));
+            }
             return h(Frame, { title: 'Sesi ' + sl.name + ' dimulai', sub: 'Alarm ' + sl.time + ' · sebelum analisa', onClose: close, lock: !A.cfg().test },
                 p0 ? h('div', { className: 'an-pos' }, h('span', { className: 'an-d' }), h('div', null, h('b', null, [p0.symbol, p0.side, p0.lots].filter(Boolean).join(' ')), h('small', null, 'Dibuka ' + String(p0.date).slice(11, 16) + ' · masih terbuka' + (pos.length > 1 ? ' · +' + (pos.length - 1) + ' lagi' : ''))))
                     : h('div', { className: 'an-pos none' }, h('div', null, h('b', null, 'Tidak ada posisi terbuka di aplikasi'), h('small', null, 'Kalau di MT5 masih ada yang berjalan, pilih "Masih running".'))),
@@ -125,7 +152,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         }
         if (v === 'run') {
             const nxt = sl.h === 1 ? pad(sl.hour + 1) + ':14' : '';
-            return h(Frame, { title: 'Analisa sesi ' + sl.name + ' dibatalkan', sub: 'Posisi sesi sebelumnya masih berjalan', onClose: close },
+            return h(Frame, { title: 'Analisa ' + (ui.same ? 'opsi kedua ' : 'sesi ') + sl.name + ' dibatalkan', sub: ui.same ? 'Posisi dari analisa ' + A.slotTime(sl.id, 1) + ' masih berjalan' : 'Posisi sesi sebelumnya masih berjalan', onClose: close },
                 h('div', { className: 'an-inf' }, h('div', { className: 'an-h' }, Ic('AlertCircle', 22), 'Satu posisi dulu sampai tertutup'),
                     h('p', null, 'Kamu memakai sistem satu posisi. Selama posisi sebelumnya belum tertutup, analisa baru tidak diminta dan tidak dicatat pelanggaran. Kalau tetap membuka posisi baru, dicatat Riven posisi dobel dan tanpa analisa.')),
                 sm([['Ditanya lagi', nxt ? 'Alarm ' + nxt + ' (+1 jam)' : 'Sesi berikutnya'], ['Analisa sesi ini', 'Dilewati']]),

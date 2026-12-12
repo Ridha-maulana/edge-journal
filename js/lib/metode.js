@@ -11,7 +11,7 @@
     const DEF = {
         info: [['Nama sistem', 'Metode Satu Warna (H1 Pure Mechanical System)'], ['Timeframe acuan', 'H1 Murni (Single Timeframe). Bebas dari lagging H4, mengunci harga diskon optimal di awal pergantian candle.'], ['Pasar dan ukuran lot', 'GOLD (XAU/USD) dan Major Forex Pairs. Fixed 0.01 lot (Strict Risk Management: dilarang averaging / martingale).'], ['Parameter exit', 'SL 150 pips / TP 225 pips (R:R = 1 : 1.5) atau SL 200 pips. Wajib dipasang langsung saat eksekusi posisi.'], ['Batas posisi harian', 'Maksimal 3 posisi per hari. Hanya 1 posisi per sesi: Sesi Asia, Sesi London, Sesi New York.']],
         alarmNote: 'Trading hanya dilakukan saat alarm berbunyi. Di luar jam alarm, aplikasi MT5 wajib ditutup secara disiplin.',
-        alarms: [['Sesi Asia', '08:14:30 | 08:21:30 | 09:14:30 | 09:21:30'], ['Sesi London', '16:14:30 | 16:21:30 | 17:14:30 | 17:21:30'], ['Sesi New York', '20:14:30 | 20:21:30 | 21:14:30 | 21:21:30']],
+        alarms: [['Sesi Asia', '08:14:30 | 08:21:30 | 09:14:30 | 09:21:30'], ['Sesi London', '15:14:30 | 15:21:30 | 16:14:30 | 16:21:30'], ['Sesi New York', '20:14:30 | 20:21:30 | 21:14:30 | 21:21:30']],
         zones: [['Zona Pembalikan Arah < 0.0%', 'Area penembusan struktur 0.0%. DILARANG ENTRY (SKIP TOTAL). Bekukan analisa sampai terbentuk Support Baru dan Resistance Baru untuk tren baru.'], ['Follow Trend 0.0 – 100.0%', 'Follow Trend Utama: awal dorongan impulsif. Syarat: tren utama H1 selaras + bodi H1 SATU WARNA + ruang gerak cukup.'], ['Retest / Koreksi 38.2 – 100%', 'Area ayunan normal harga. Syarat: tren S&R selaras + bodi H1 SATU WARNA + jarak target tidak mepet.'], ['Lanjutan Follow Trend 100 – 161.8%', 'Breakout lanjutan 100%. Wajib 1 candle ekstrem + 1 candle breakout + bodi H1 SATU WARNA.'], ['Zona Jenuh > 161.8%', 'Area jenuh pergerakan impulsif. DILARANG ENTRY (SKIP TOTAL). Pembekuan analisa hingga syarat reset candle ekstrem terpenuhi.']],
         unlockIntro: '',
         unlock: ['Zona Pembalikan Arah (< 0.0%): dilarang keras entry. Jika nekat masuk, eksekusi akan dicatat sebagai pelanggaran SOP (ERR-EXT0 / ENTRY-EXT0).', 'Zona Jenuh (> 161.8%): dilarang keras entry. Jika nekat masuk sebelum reset 2 candle, eksekusi dicatat sebagai pelanggaran SOP (ERR-FORBIDDEN / ENTRY-TER).'],
@@ -65,10 +65,10 @@
         return out;
     }
     const subs = [];
-    /* v5.17.3: jam alarm sesi tetap 08:14 / 16:14 / 20:14. Baris jadwal lama yang belum diubah pengguna diganti jam baru, baris yang sudah diubah dibiarkan. */
-    const OLD_AL = { 'Sesi Asia': '09:14:30 | 09:21:30 | 10:14:30 | 10:21:30', 'Sesi London': '17:14:30 | 17:21:30 | 18:14:30 | 18:21:30', 'Sesi New York': '21:14:30 | 21:21:30 | 22:14:30 | 22:21:30' };
+    /* v5.17.3: jam alarm sesi tetap 08:14 / 15:14 / 20:14 (London 15:14 sejak v5.17.19). Baris jadwal lama yang belum diubah pengguna diganti jam baru, baris yang sudah diubah dibiarkan. */
+    const OLD_AL = { 'Sesi Asia': '09:14:30 | 09:21:30 | 10:14:30 | 10:21:30', 'Sesi London': ['17:14:30 | 17:21:30 | 18:14:30 | 18:21:30', '16:14:30 | 16:21:30 | 17:14:30 | 17:21:30'], 'Sesi New York': '21:14:30 | 21:21:30 | 22:14:30 | 22:21:30' };
     function fixAl(d) {
-        if (d && Array.isArray(d.alarms)) d.alarms = d.alarms.map(p => OLD_AL[p[0]] === p[1] ? [p[0], (DEF.alarms.find(q => q[0] === p[0]) || p)[1]] : p);
+        if (d && Array.isArray(d.alarms)) d.alarms = d.alarms.map(p => [].concat(OLD_AL[p[0]] || []).indexOf(p[1]) >= 0 ? [p[0], (DEF.alarms.find(q => q[0] === p[0]) || p)[1]] : p);
         return d;
     }
     function read() {

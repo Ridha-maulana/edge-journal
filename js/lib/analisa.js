@@ -1,4 +1,4 @@
-/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, alarm + popup tetap v5.16.11). Setelah alarm sesi berbunyi (jam 08, 09, 16, 17, 20, 21 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
+/* Analisa sebelum entry (v5.16.9, tanya-jawab v5.16.10, alarm + popup tetap v5.16.11). Setelah alarm sesi berbunyi (jam 08, 09, 15, 16, 20, 21 menit :14 sampai :59), analisa wajib dijawab sebelum posisi ditambah.
    Alur: 4 pertanyaan berurutan (S&R dikonfirmasi M30, sedang tren, area Fibonacci, candle searah tren). Jawaban "Tidak" tetap lanjut sampai akhir.
    v5.17.12: pertanyaan 3 ditambah arah tren (naik / turun). Butir CND-02 jadi pertanyaan warna candle: Follow Trend dan Lanjutan searah tren (naik hijau, turun merah), Retest / Koreksi kebalikan (naik merah, turun hijau). Area terlarang tidak menanyakan arah.
    Aturan:
@@ -29,9 +29,9 @@ window.ANA = (function () {
     const ZN = { balik: ['Pembalikan', '< 0%'], follow: ['Follow Trend', '0 – 100%'], retest: ['Retest / Koreksi', '100 – 38.2%'], lanjut: ['Lanjutan Follow Trend', '100 – 161.8%'], jenuh: ['Zona Jenuh', '> 161.8%'] };
     const ZSUB = { balik: 'Fibonacci 0 ke bawah', follow: 'Fibonacci 0 ke 100%', retest: 'Fibonacci 100 ke 38.2%', lanjut: 'Fibonacci 100 ke 161.8%', jenuh: 'Fibonacci di atas 161.8%' };
     const isForb = z => z === 'balik' || z === 'jenuh';
-    const SS = [['asia', 'Asia', 8 * 60 + 14], ['london', 'London', 16 * 60 + 14], ['ny', 'New York', 20 * 60 + 14]];
+    const SS = [['asia', 'Asia', 8 * 60 + 14], ['london', 'London', 15 * 60 + 14], ['ny', 'New York', 20 * 60 + 14]];
     const PREV = { asia: 'New York', london: 'Asia', ny: 'London' };
-    const SH = [8, 9, 16, 17, 20, 21], SID = ['asia', 'asia', 'london', 'london', 'ny', 'ny'];
+    const SH = [8, 9, 15, 16, 20, 21], SID = ['asia', 'asia', 'london', 'london', 'ny', 'ny'];
     const TS = ['asia|1', 'asia|2', 'london|1', 'london|2', 'ny|1', 'ny|2'];
     /* pertanyaan: urutan tetap, teks boleh diubah di Tools */
     const QK = ['sr', 'tr', 'zone', 'cd'];
@@ -169,11 +169,18 @@ window.ANA = (function () {
     const getUi = () => ui;
     function setUi(v) { ui = v; notify(); }
     function close() { if (ui && ui.v === 'taken') { ui = null; notify(); return; } setUi(null); }
-    function needPrev(sl) { return CFG.askPrev && !S.dec[K('P', sl.sk, sl.h)] && (sl.h === 1 || !!S.dec[K('R', sl.sk, 1)]); }
+    /* v5.17.19: di alarm opsi kedua (H2), kalau di sesi yang sama ada posisi dari analisa alarm pertama (hasil menunggu upload, hasil yang sudah dipakai, atau posisi terbuka di aplikasi), tanya dulu apakah posisi itu masih running. Analisa baru tidak menimpa hasil lama sebelum pertanyaan ini dijawab. */
+    function sameOf(sl) {
+        if (CFG.test || sl.h !== 2 || S.dec[K('R', sl.sk, 1)]) return null;
+        const pu = pending(), c = S.cur && S.cur.sk === sl.sk && S.cur.h === 1 && usedBy(S.cur) ? S.cur : null, op = openPositions();
+        const p = pu && pu.sk === sl.sk ? pu : null;
+        return (p || c || op.length) ? { pu: p, c, open: op } : null;
+    }
+    function needPrev(sl) { return CFG.askPrev && !S.dec[K('P', sl.sk, sl.h)] && (sl.h === 1 || !!S.dec[K('R', sl.sk, 1)] || !!sameOf(sl)); }
     function start() {
         const now = Date.now(), sl = slotAt(now); if (!sl || ui) return;
         const c = cur(now); if (c && c.h === sl.h && !CFG.test) { setUi({ v: 'result', sl, c }); return; }
-        if (needPrev(sl)) { S.open = { v: 'prev', sl, test: CFG.test ? 1 : 0 }; wr(KS, S); setUi({ v: 'prev', sl, open: openPositions() }); return; }
+        if (needPrev(sl)) { S.open = { v: 'prev', sl, test: CFG.test ? 1 : 0 }; wr(KS, S); setUi({ v: 'prev', sl, open: openPositions(), same: sameOf(sl) }); return; }
         openAna(sl);
     }
     const blankDr = () => ({ sr: null, tr: null, zone: null, cd: null, ck: {}, zs: null, dir: null });
@@ -187,10 +194,11 @@ window.ANA = (function () {
     const slk = sl => sl.sk + '|' + sl.h;
     const stale = sl => !!(S.dr && S.dr.slk && S.dr.slk !== slk(sl));
     function openAna(sl) { if (!S.dr || stale(sl)) S.dr = blankDr(); S.dr.slk = slk(sl); S.open = { v: 'ana', sl, test: CFG.test ? 1 : 0 }; save(); setUi({ v: 'ana', sl }); }
+    function uploadFirst() { S.open = null; save(); setUi(null); try { window.dispatchEvent(new Event('ej-open-upload')); } catch (e) { } }
     function resetDraft() { S.dr = null; save(); }
     function answerPrev(running) {
         const sl = ui && ui.sl; if (!sl) return;
-        if (running) { S.dec[K('R', sl.sk, sl.h)] = 1; S.open = null; save(); setUi({ v: 'run', sl }); }
+        if (running) { S.dec[K('R', sl.sk, sl.h)] = 1; S.open = null; save(); setUi({ v: 'run', sl, same: !!ui.same }); }
         else { S.dec[K('P', sl.sk, sl.h)] = 1; delete S.dec[K('R', sl.sk, sl.h)]; openAna(sl); }
     }
     /* jawaban: sr / tr / cd = true atau false, zone = id zona. Setelah pertanyaan ke-4 dijawab, hasil langsung dibuat */
@@ -232,6 +240,18 @@ window.ANA = (function () {
         if (!CFG.test) { S.pu = { id: c.id, t: c.t, sk: c.sk, sid: c.sid, h: c.h, zone: c.zone, ok: c.ok, forb: c.forb, no: c.no || [], code: c.code || '' }; save(); }
         setUi(null);
         if (go) { try { window.dispatchEvent(new Event('ej-open-upload')); } catch (e) { } }
+    }
+    /* v5.17.19: pertanyaan ke-5 setelah hasil BOLEH. Ya = sesi diambil (kunci sesi, alarm susulan mati). Tidak = alarm susulan tetap bunyi, analisa ulang bukan pelanggaran */
+    function takeYes() { const c = ui && ui.c; if (c) setUi({ v: 'how', sl: ui.sl, c }); }
+    function takeNo() { setUi(null); }
+    function takeGo(how) {
+        const c = ui && ui.c; if (!c) return;
+        if (!CFG.test) {
+            S.dec[K('T', c.sk)] = 1; save();
+            if (CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now()); } catch (e) { } }
+        }
+        if (how === 'upload') { toUpload(true); return; }
+        setUi(null); try { window.dispatchEvent(new Event('ej-open-add')); } catch (e) { }
     }
     function del() {
         const c = ui && ui.c; if (!c) return;
@@ -278,7 +298,7 @@ window.ANA = (function () {
         const o = S.open; if (!o) return;
         const ok = CFG.on && (CFG.test || anyOn(o.sl.id)) && !!o.test === !!CFG.test && (CFG.test || sessOf(Date.now()).sk === o.sl.sk);
         if (!ok) { S.open = null; wr(KS, S); return; }
-        ui = { v: o.v, sl: o.sl, open: o.v === 'prev' ? openPositions() : undefined };
+        ui = { v: o.v, sl: o.sl, open: o.v === 'prev' ? openPositions() : undefined, same: o.v === 'prev' ? sameOf(o.sl) : undefined };
     }
 
     /* ===== Posisi baru ===== */
@@ -322,7 +342,8 @@ window.ANA = (function () {
         if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = markUsed(S.cur); wrReal(); }
         save();
         if (!CFG.askTaken) return;
-        const ots = tsOf2(d.date), ss = sessOf(isFinite(ots) ? ots : now), sid = d.an ? (S.cur && S.cur.sid) || ss.id : ss.id, h = d.an ? d.an.h : 1;
+        const ots = tsOf2(d.date), ss = sessOf(isFinite(ots) ? ots : now); if (S.dec[K('T', ss.sk)]) return;
+        const sid = d.an ? (S.cur && S.cur.sid) || ss.id : ss.id, h = d.an ? d.an.h : 1;
         setUi({ v: 'taken', ss, sid, h, time: slotTime(sid, h), code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' ') });
     }
     function answerTaken(yes) {
@@ -341,6 +362,6 @@ window.ANA = (function () {
     restore();
     return {
         ZK, ZALL, ZN, ZSUB, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, backResult, toUpload, del, pending, ringGate, ringGo, info
+        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, info
     };
 })();

@@ -92,3 +92,12 @@ button.pin-row{cursor:pointer}.pin-row+.pin-row{border-top:1px solid var(--c4)}
 
 /* v5.17.13: aturan PIN baru tidak menempel ke tombol angka */
 .pin-mid .pin-rules{margin:4px 0 28px}
+
+/* v5.17.19: lot standar */
+.ls-card{border:1px solid var(--c4);border-radius:16px;background:var(--c2);padding:16px;margin-bottom:14px}
+.ls-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.ls-top small{display:block;font-size:13px;color:var(--c122)}.ls-top b{font-size:30px;color:var(--c0);font-variant-numeric:tabular-nums}
+.ls-tag{font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid var(--c4);color:var(--c122)}.ls-tag.on{color:var(--c118);border-color:var(--c118);background:rgba(34,181,115,.10)}
+.ls-btn{margin-top:12px;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--c4);background:var(--c3);color:var(--c0);font:700 15px inherit;font-family:inherit}.ls-btn:disabled{opacity:.5}
+.ls-ed{display:flex;gap:8px;margin-top:12px}.ls-ed input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--c4);background:var(--c1);color:var(--c0);padding:0 12px;font-size:16px}.ls-ed button{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--c4);background:none;color:var(--c0);font:700 14px inherit;font-family:inherit}.ls-ed .p{background:var(--c0);color:var(--c1);border:0}
+.ls-card p{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--c122)}
+.ls-h{margin-top:12px;border-top:1px solid var(--c4);padding-top:8px}.ls-h div{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;color:var(--c122)}.ls-h b{color:var(--c0)}
