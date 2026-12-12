@@ -345,6 +345,12 @@ function HomeT8({ d }) {
         const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
         if (el.offsetHeight - bx.offsetHeight + 160 > avail && lv < 3) setLv(lv + 1);
     }, [lv, fit.m.w, fit.m.h, d.cs]);
+    /* kalimat kebocoran: satu baris direntang rata kiri-kanan, dua baris atau lebih baris terakhir tetap rata kiri */
+    React.useLayoutEffect(() => {
+        const el = fit.root.current && fit.root.current.querySelector('.t8-fd p'); if (!el) return;
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 18;
+        if (el.offsetHeight < lh * 1.6) el.setAttribute('data-one', '1'); else el.removeAttribute('data-one');
+    });
     const al = window.useAlarmSummary ? window.useAlarmSummary() : null;
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
     const O = useMemo(() => R ? DNA.operator(R) : null, [R]);

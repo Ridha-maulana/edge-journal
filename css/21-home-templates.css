@@ -730,6 +730,22 @@ html:not(#a):not(#b):not(#c) body .tp8 .t8-dc.tp-card{border:0!important;border-
 .tp8 .t8-bg .t8-sh{margin-right:-7px}
 .tp8 .t8-fb{margin-left:-5px;margin-right:-3px;width:auto}
 .tp8 .t8-sub{justify-content:space-between;gap:2px 0}
-.tp8 .t8-fd.bad p,.tp8 .t8-fd.ok p{text-align:justify;text-align-last:justify}
+.tp8 .t8-fd p{text-align:justify;text-align-last:left}.tp8 .t8-fd p[data-one]{text-align-last:justify}
 .tp8 .t8-fd.bad,.tp8 .t8-fd.ok{gap:10px}
 .tp8 .t8-fd p{flex:1;min-width:0}
+
+/* ===== v5.17.21 (contoh): header sama tepi 16px, jarak atas header dekat, judul seksi tepat di tengah dua garis ===== */
+body:has(.tp8) .topbar{height:48px;padding-left:16px;padding-right:16px}
+.tp8{row-gap:0}
+.tp8 .t8-ch{padding:12px 0}
+.tp8 .t8-g{margin:0}
+.tp8 .t8-dc{margin-top:8px;padding-bottom:12px}
+.tp8 .t8-dc .t8-dr{margin-top:0;padding-top:12px}
+.tp8 .t8-st{padding-top:0}
+.tp8 .t8-dc{margin-top:0}
+body:has(.tp8) .topbar.topbar{padding-left:16px!important;padding-right:16px!important}
+/* ===== tepi 8px seperti halaman utama lainnya (menimpa 16px di atas) ===== */
+.tp8 .t8-top,.tp8 .t8-st{padding-left:0;padding-right:0}
+.tp8 .t8-dc{margin-left:0;margin-right:0}
+body:has(.tp8) .topbar.topbar{padding-left:8px!important;padding-right:8px!important}
+.tp8 .t8-bg .t8-sh{margin-right:-9px}
