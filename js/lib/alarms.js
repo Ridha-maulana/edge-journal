@@ -438,6 +438,15 @@
     }
     function addTone(u, t) { const l = savedTones(); const i = l.findIndex(x => x.u === u); if (i >= 0) l[i].t = t || l[i].t; else l.push({ u, t: t || 'Nada pilihan dari HP' }); writeTones(l); return l; }
     function removeTone(u) { const l = savedTones().filter(x => x.u !== u); writeTones(l); return l; }
+    /* v5.17.22: status dan buka izin HP. Field batt/rev hanya ada di APK 1.10.0+ (tidak ada = baris disembunyikan) */
+    async function permStatus() {
+        if (!ejReady) return null;
+        try { const s = await ej.status(); return { notif: !!s.notif, exact: s.exact !== false, full: s.full !== false, batt: 'batt' in s ? !!s.batt : undefined, rev: 'rev' in s ? !!s.rev : undefined, sdk: s.sdk || 0 }; } catch (e) { return null; }
+    }
+    async function permOpen(k) {
+        if (!ejReady) return;
+        try { if (k === 'notif') { await ej.requestNotif(); } else { ej.openSettings({ kind: k }); } } catch (e) { }
+    }
     function openSettings(kind) { if (ejReady) { try { ej.openSettings({ kind }); } catch (e) { } } }
     /* ===== Operasi daftar ===== */
     function blank(h, m, label) {
@@ -502,7 +511,7 @@
     }
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
     window.EJAlarm = {
-        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, dayLabel, ensurePermission, openSettings, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },

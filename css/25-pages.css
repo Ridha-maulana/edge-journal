@@ -1121,3 +1121,12 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 
 /* v5.17.19: pertanyaan ambil posisi */
 .an-tk .q{font-size:17px;font-weight:700;color:var(--c0);margin:0 0 10px}.an-3 .n{flex:1;min-width:0;height:60px;border-radius:14px;border:1px solid var(--c4);background:var(--c3);color:var(--c0);font:700 16px inherit;font-family:inherit}.an-q3 .an-lk{margin-top:14px;padding:10px 12px;border-radius:12px;border:1px solid var(--c4);background:var(--c3);font-size:13px}
+
+/* v5.17.22 (contoh): pop up izin HP */
+.pm-lead{margin:0 0 6px;font-size:14px;line-height:1.5;color:var(--c122)}
+.pm-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--c4)}.pm-row:first-of-type{border-top:0}
+.pm-ic{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--c4);display:grid;place-items:center;color:var(--c122)}.pm-row.ok .pm-ic{border-color:var(--c118);color:var(--c118);background:rgba(34,181,115,.12)}
+.pm-tx{flex:1;min-width:0}.pm-tx b{display:block;font-size:16px;color:var(--c0)}.pm-tx small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--c122)}
+.pm-bt{flex:none;min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--c4);background:var(--c3);color:var(--c0);font:700 14px inherit;font-family:inherit}
+.pm-on{flex:none;font-size:13px;font-weight:700;color:var(--c118)}
+.an-2b .p{background:var(--c0);color:var(--c1);border:0}.an-2b .pm-skip{border:0;background:none;color:var(--c122);height:44px}

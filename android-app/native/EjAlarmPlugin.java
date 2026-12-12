@@ -10,6 +10,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.PowerManager;
+import android.content.pm.PackageManager;
 import android.os.Looper;
 import android.provider.Settings;
 
@@ -95,6 +97,12 @@ public class EjAlarmPlugin extends Plugin {
             }
             r.put("full", full);
             r.put("sdk", Build.VERSION.SDK_INT);
+            /* v1.10.0: bebas batasan baterai dan bebas "jeda aplikasi jika tidak digunakan" */
+            PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            r.put("batt", pm == null || pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+            boolean rev = true;
+            if (Build.VERSION.SDK_INT >= 30) { try { rev = c.getPackageManager().isAutoRevokeWhitelisted(); } catch (Throwable e2) { rev = true; } }
+            r.put("rev", rev);
             r.put("picker", true);
         } catch (Throwable e) { }
         call.resolve(r);
@@ -119,6 +127,30 @@ public class EjAlarmPlugin extends Plugin {
             Intent i;
             if ("exact".equals(kind) && Build.VERSION.SDK_INT >= 31) {
                 i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + c.getPackageName()));
+            } else if ("batt".equals(kind)) {
+                try {
+                    i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.getPackageName()));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    c.startActivity(i);
+                } catch (Throwable e3) {
+                    i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    c.startActivity(i);
+                }
+                call.resolve();
+                return;
+            } else if ("rev".equals(kind)) {
+                try {
+                    i = new Intent("android.intent.action.AUTO_REVOKE_PERMISSIONS", Uri.parse("package:" + c.getPackageName()));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    c.startActivity(i);
+                } catch (Throwable e4) {
+                    i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    c.startActivity(i);
+                }
+                call.resolve();
+                return;
             } else if ("full".equals(kind) && Build.VERSION.SDK_INT >= 34) {
                 i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + c.getPackageName()));
             } else if (Build.VERSION.SDK_INT >= 26) {

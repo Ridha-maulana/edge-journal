@@ -51,7 +51,7 @@ try {
   const M = 'android/app/src/main/AndroidManifest.xml';
   if (fs.existsSync(M)) {
     let m = fs.readFileSync(M, 'utf8');
-    for (const perm of ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'USE_FULL_SCREEN_INTENT', 'WAKE_LOCK', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'USE_BIOMETRIC']) {
+    for (const perm of ['POST_NOTIFICATIONS', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'USE_FULL_SCREEN_INTENT', 'WAKE_LOCK', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'USE_BIOMETRIC', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']) {
       if (!m.includes('android.permission.' + perm + '"')) m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.' + perm + '" />\n</manifest>');
     }
     if (!m.includes('EjAlarmService')) {
