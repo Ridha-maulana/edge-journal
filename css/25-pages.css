@@ -1130,3 +1130,9 @@ body.nav-is-hidden .modal.fs{padding-bottom:calc(28px + env(safe-area-inset-bott
 .pm-bt{flex:none;min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--c4);background:var(--c3);color:var(--c0);font:700 14px inherit;font-family:inherit}
 .pm-on{flex:none;font-size:13px;font-weight:700;color:var(--c118)}
 .an-2b .p{background:var(--c0);color:var(--c1);border:0}.an-2b .pm-skip{border:0;background:none;color:var(--c122);height:44px}
+
+/* v5.17.24: semua halaman tepi kiri-kanan 8px seperti beranda Disiplin */
+body{--pg-edge:8px}
+body.perf-adv .performance-detail-page,.performance-detail-page{padding-left:8px!important;padding-right:8px!important}
+.al-scroll{padding-left:8px!important;padding-right:8px!important}
+.al-bar{padding-left:8px!important;padding-right:8px!important}
