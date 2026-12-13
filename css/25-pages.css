@@ -1136,3 +1136,9 @@ body{--pg-edge:8px}
 body.perf-adv .performance-detail-page,.performance-detail-page{padding-left:8px!important;padding-right:8px!important}
 .al-scroll{padding-left:8px!important;padding-right:8px!important}
 .al-bar{padding-left:8px!important;padding-right:8px!important}
+
+/* v5.17.25: Kode & Alasan jadi halaman (tanpa kartu), kartu My Jurnal hanya garis tepi, modal Tambah/Ubah eksekusi tepi 8px */
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .cd-pn.acc-panel{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body[data-tab="journal"] :is(.ct-tf,.ct-pill){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.modal.fs{padding-left:8px!important;padding-right:8px!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body[data-tab="journal"] :is(.week-head,.gj-chart,.trade-card,.trade-detail,.gj-day,.day-head,.pos-strip){background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
