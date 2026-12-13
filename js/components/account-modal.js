@@ -3,7 +3,6 @@
 function AccountModal({ inline = false, initialMode = 'manage', accounts, activeAccount, onClose, onSelect, onCreate, onDelete, onUpdate, onCapital, onBackup, onRestore, onExport, trash = [], onTrashRestore, onTrashPurge, onTrashEmpty }) {
     const [mode, setMode] = useState(initialMode);
     const [editing, setEditing] = useState(false);
-    const [stdOpen, setStdOpen] = useState(false); /* v5.17.26: Standar akun (lot, SL, TP per akun) */
     const [nameDraft, setNameDraft] = useState('');
     const [form, setForm] = useState({ name: '', firstDeposit: new Date().toISOString().slice(0, 10), currency: 'USD', balance: '' });
     const nowSec = () => isoNow() + ':' + String(new Date().getSeconds()).padStart(2, '0'); /* waktu lokal HP sampai detik */
@@ -47,24 +46,24 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                 React.createElement("button", { className: mode === 'new' ? 'active' : '', onClick: () => setMode('new') }, "Add account"),
                 React.createElement("button", { className: mode === 'backup' ? 'active' : '', onClick: () => setMode('backup') }, "Backup"),
                 React.createElement("button", { className: mode === 'trash' ? 'active' : '', onClick: () => setMode('trash') }, "Sampah", trash.length ? React.createElement("em", { className: "tr-badge" }, trash.length) : null)),
-            mode === 'manage' && stdOpen && window.AcctStd && React.createElement(window.AcctStd, { inline: true, account: activeAccount, onBack: () => setStdOpen(false), onUpdateAcc: (id, p) => onUpdate(p), onOpenFx: () => window.dispatchEvent(new CustomEvent('ej-goto-tool', { detail: 'fx' })) }),
-            mode === 'manage' && !stdOpen && React.createElement(React.Fragment, null,
+            mode === 'manage' && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "account-summary" },
                     React.createElement("div", { className: "as-head" },
-                        React.createElement("span", null, "ACTIVE ACCOUNT")),
+                        React.createElement("span", null, "Akun aktif")),
                     React.createElement("div", { className: "as-namerow" },
                         editing ? React.createElement("div", { className: "as-edit-row" },
                             React.createElement("input", { value: nameDraft, maxLength: 24, autoFocus: true, placeholder: "Nama akun", onChange: e => setNameDraft(e.target.value) }),
                             React.createElement("div", { className: "as-actions" },
                                 React.createElement("button", { type: "button", onClick: () => setEditing(false) }, "Batal"),
                                 React.createElement("button", { type: "button", className: "ok", onClick: saveName }, "Simpan"))) : React.createElement("strong", null, activeAccount.name),
-                        !editing && React.createElement("button", { type: "button", className: "as-edit", onClick: () => { setNameDraft(activeAccount.name); setEditing(true); } }, "\u270E Edit")),
+                        !editing && React.createElement("button", { type: "button", className: "as-edit", onClick: () => { setNameDraft(activeAccount.name); setEditing(true); } }, "\u270E Edit nama")),
                     React.createElement("small", null,
                         "Saldo saat ini ",
                         money(acctNowBal(activeAccount), activeAccount.currency),
                         " \u00B7 First deposit ",
                         activeAccount.firstDeposit || '—')),
-                window.AcctStd && React.createElement("button", { type: "button", className: "as-std", onClick: () => setStdOpen(true) }, React.createElement("span", null, React.createElement("b", null, "Standar akun"), React.createElement("small", null, (window.LOTSTD ? (function () { const c = window.LOTSTD.cur(activeAccount.id); return 'Lot ' + c.lot + ' \u00B7 SL ' + (c.sl || '\u2014') + ' \u00B7 TP ' + (c.tp || '\u2014'); })() : ''))), React.createElement(ChevronRight, { size: 16 })),
+                window.AcctStd && React.createElement(window.AcctStd, { embed: true, account: activeAccount, onUpdateAcc: (id, p) => onUpdate(p), onOpenFx: () => window.dispatchEvent(new CustomEvent('ej-goto-tool', { detail: 'fx' })) }),
+                React.createElement("div", { className: "fx-sec" }, React.createElement("b", null, "Semua akun"), React.createElement("span", null, "ketuk untuk pindah akun")),
                 React.createElement("div", { className: "account-list" }, accounts.map(a => React.createElement("div", { key: a.id, className: a.id === activeAccount.id ? 'account-list-item selected' : 'account-list-item', onClick: () => onSelect(a.id), role: "button", tabIndex: 0, onKeyDown: e => e.key === 'Enter' && onSelect(a.id) },
                     React.createElement("div", { className: "account-avatar" }, a.name.slice(0, 1).toUpperCase()),
                     React.createElement("div", null,
@@ -79,7 +78,7 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                     React.createElement("button", { className: "account-delete", "aria-label": `Hapus ${a.name}`, onClick: e => { e.stopPropagation(); askConfirm(`Pindahkan akun ${a.name} ke Sampah? Seluruh data eksekusi di akun ini (${a.trades.length} eksekusi) ikut disimpan di Sampah. Kamu bisa mengembalikannya kapan saja.`, 'Ya, pindahkan', false).then(ok => { if (ok)
                             onDelete(a.id); }); } },
                         React.createElement(Trash2, { size: 15 })),
-                    React.createElement(ChevronRight, { size: 16 }))))),
+                    a.id === activeAccount.id ? React.createElement("span", { className: "fx-on" }, "Aktif") : React.createElement(ChevronRight, { size: 16 }))))),
             mode === 'capital' && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "capital-balance" },
                     React.createElement("span", null,

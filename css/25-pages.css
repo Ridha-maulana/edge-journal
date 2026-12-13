@@ -1176,7 +1176,45 @@ html:not(#a):not(#b):not(#c):not(#d):not(#e) body[data-tab="journal"] :is(.week-
 .as-std span{display:flex;flex-direction:column;gap:2px}.as-std b{font-size:14.5px}.as-std small{opacity:.65;font-size:12px}
 .jr-o{display:block;font-size:11px;opacity:.65;font-weight:600;margin-top:1px}
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .fx-pn.cd-pn{background:none!important;border:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .fx-pn :is(.fx-in,.fx-ed){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important}
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .fx-pn :is(.fx-in,.fx-ed) input{border:0!important;background:none!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important}
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .fx-pn .fx-in input{flex:1 1 auto!important;width:100%!important;min-width:0!important}
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .fx-pn .fx-ed input{width:64px!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body :is(.fx-pn,.fx-embed) :is(.fx-in,.fx-ed){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body :is(.fx-pn,.fx-embed) :is(.fx-in,.fx-ed) input{border:0!important;background:none!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body :is(.fx-pn,.fx-embed) .fx-in input{flex:1 1 auto!important;width:100%!important;min-width:0!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body :is(.fx-pn,.fx-embed) .fx-ed input{width:64px!important}
+/* v5.17.27: Account management, Sinkron, Backup, Export sebagai halaman tanpa kartu; Standar akun di dalam akun; Konversi lebih rapi */
+:root{--fxl:color-mix(in srgb,currentColor 10%,transparent);--fxb:color-mix(in srgb,currentColor 24%,transparent)}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat :is(.tool-card,.acct-inline,.acct-inline-body){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;backdrop-filter:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .tool-head{display:none!important}
+/* tab: teks dengan garis bawah */
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs{display:flex!important;gap:22px!important;overflow-x:auto;border:0!important;border-bottom:1px solid var(--fxl)!important;margin:4px 0 14px!important;padding:0!important;scrollbar-width:none;background:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button{flex:none;background:none!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;margin:0 0 -1px!important;padding:10px 0 11px!important;opacity:.55;font-size:14.5px!important;font-weight:600;color:inherit!important;box-shadow:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button.active{opacity:1;border-bottom-color:currentColor!important}
+/* akun aktif */
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-summary{background:none!important;border:0!important;padding:0!important;margin:0 0 4px!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-summary .as-head span{letter-spacing:0!important;text-transform:none!important;font-size:13px;opacity:.6}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .as-edit{background:none!important;border:0!important;padding:6px 0!important;height:auto!important;font-weight:600;opacity:.85}
+/* daftar akun: baris datar */
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-list{gap:0!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-list-item{background:none!important;border:0!important;border-bottom:1px solid var(--fxl)!important;border-radius:0!important;padding:12px 0!important;box-shadow:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-list-item.selected{background:none!important;border-color:var(--fxl)!important}
+.pf-flat .fx-on{font-size:11.5px;font-weight:800;color:#22b573}
+/* judul bagian */
+.fx-sec{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 6px}
+.fx-sec b{font-size:15px}.fx-sec span{font-size:12px;opacity:.55}
+.fx-row2{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:0;border:0;border-bottom:1px solid var(--fxl);background:none;color:inherit;font:inherit;font-size:15px;text-align:left}
+.fx-row2>span:first-child{opacity:.75}.fx-row2 .v{font-weight:700;text-align:right}.fx-row2 .v i{font-style:normal;font-weight:500;opacity:.55;font-size:13px;margin-left:8px}
+.fx-embed .fx-two{margin-top:12px}
+/* Konversi: tab datar dan pilihan satu baris */
+.fx-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--fxl);margin:8px 0 4px}
+.fx-tabs button{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:inherit;opacity:.55;font:700 15px var(--font,inherit);padding:11px 0;text-align:center}
+.fx-tabs button.on{opacity:1;border-bottom-color:currentColor}
+.fx-sel1{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:52px;padding:0 14px;border:1px solid var(--fxb);border-radius:14px;background:none;color:inherit;font:inherit;text-align:left}
+.fx-sel1 b{font-size:16px;flex:1;min-width:0}.fx-sel1 em{font-style:normal;font-size:13.5px;opacity:.6}.fx-sel1 svg{flex:none;opacity:.7}
+.fx-cur{display:flex;align-items:center;gap:4px;flex:none;border:0;background:none;color:inherit;font:700 15px var(--font,inherit);padding:0 0 0 12px;border-left:1px solid var(--fxl);height:28px}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .fx-pn .fx-in{min-height:52px}
+/* Sinkron, Backup, Export: tombol utama penuh, lainnya garis tepi */
+.pf-flat .button-row{display:grid!important;grid-template-columns:1fr;gap:8px;margin-top:14px}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .secondary-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;border-radius:14px;background:none!important;border:1px solid var(--fxb)!important;color:inherit!important;font-weight:700;box-shadow:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .button-row>:first-child,html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .tool-card>.secondary-btn:only-of-type{background:var(--ej-ik,#e8ecef)!important;color:var(--ej-cv,#10151a)!important;border-color:transparent!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .as-edit{color:inherit!important}
+.fx-embed .fx-btn:disabled{opacity:.35}

@@ -19,7 +19,7 @@
     function SyncLine({ right }) { return h('div', { className: 'cd-sync' }, h('i', null), 'Tersimpan otomatis dan ikut sinkron saat login online', h('span', null, right)); }
 
     /* ---------- Standar akun ---------- */
-    function AcctStd({ account, onBack, onOpenFx, onUpdateAcc, inline }) {
+    function AcctStd({ account, onBack, onOpenFx, onUpdateAcc, inline, embed }) {
         useStd();
         const now = Date.now(), cur = L.cur(account.id), open = L.canEdit(now), hs = L.hist(account.id);
         const [lot, setLot] = React.useState(dec(cur.lot)), [sl, setSl] = React.useState(cur.sl ? dec(cur.sl) : ''), [tp, setTp] = React.useState(cur.tp ? dec(cur.tp) : '');
@@ -37,29 +37,29 @@
         };
         const saveFx = () => { const m = num(fxm); if (!(m > 0)) { notify('Pengali harus lebih dari 0.'); return; } onUpdateAcc && onUpdateAcc(account.id, { fxm: m }); notify('Pengali P&L disimpan.'); };
         const body = [
-            h(SyncLine, { key: 'sy', right: hs[0] ? 'diubah ' + when(hs[0].t) : 'bawaan' }),
-            h('div', { key: 'g', className: 'cd-g' }, h('span', { className: 'gn' }, account.name)),
-            h('div', { key: 'cu', className: 'fx-lb' }, 'Mata uang'),
-            h('button', { key: 'cb', type: 'button', className: 'fx-in fx-link', onClick: onOpenFx, disabled: !onOpenFx }, h('b', null, curName(account.currency)), h('i', null, 'Konversi ›')),
+            embed ? h('div', { key: 'sh', className: 'fx-sec' }, h('b', null, 'Standar akun'), h('span', null, hs[0] ? 'diubah ' + when(hs[0].t) : 'bawaan')) : h(SyncLine, { key: 'sy', right: hs[0] ? 'diubah ' + when(hs[0].t) : 'bawaan' }),
+            embed ? null : h('div', { key: 'g', className: 'cd-g' }, h('span', { className: 'gn' }, account.name)),
+            embed ? h('button', { key: 'cb', type: 'button', className: 'fx-row2', onClick: onOpenFx, disabled: !onOpenFx }, h('span', null, 'Mata uang'), h('span', { className: 'v' }, curName(account.currency), onOpenFx ? h('i', null, 'Konversi ›') : null))
+                : h('div', { key: 'cu' }, h('div', { className: 'fx-lb' }, 'Mata uang'), h('button', { type: 'button', className: 'fx-in fx-link', onClick: onOpenFx, disabled: !onOpenFx }, h('b', null, curName(account.currency)), h('i', null, 'Konversi ›'))),
             h('div', { key: 'r1', className: 'fx-two' },
                 h(Field, { label: 'Lot standar', unit: 'lot', value: lot, onChange: setLot, disabled: lotLock }),
                 h('div', { className: 'fx-fd' }, h('div', { className: 'fx-lb' }, 'R:R'), h('div', { className: 'fx-in off' }, h('b', null, rr ? dec(Math.round(rr * 100) / 100) : '—'), h('i', null, 'otomatis')))),
             h('div', { key: 'r2', className: 'fx-two' },
                 h(Field, { label: 'SL standar', unit: 'pips', value: sl, onChange: setSl, disabled: slLock }),
                 h(Field, { label: 'TP standar', unit: 'pips', value: tp, onChange: setTp, disabled: tpLock })),
-            h('div', { key: 'ag', className: 'cd-g' }, h('span', { className: 'gn' }, 'Aturan ubah')),
-            h('p', { key: 'an', className: 'fx-note' }, open ? 'Sekarang tanggal 1 sampai 5, semua standar bisa diubah. ' : 'Standar terkunci sampai ' + L.nextOpen(now) + '. SL atau TP yang belum punya standar boleh diisi sekarang. ',
-                'Standar hanya bisa diubah tanggal 1 sampai 5 tiap bulan. Kalau tidak diubah, ikut standar bulan lalu. Posisi yang lot, SL, atau TP-nya beda dari standar bulan itu masuk pelanggaran di Rapor DNA. SL atau TP yang masih kosong tidak dihitung pelanggaran.'),
-            hs.length ? h('div', { key: 'hg', className: 'cd-g' }, h('span', { className: 'gn' }, 'Riwayat standar')) : null,
+            embed ? null : h('div', { key: 'ag', className: 'cd-g' }, h('span', { className: 'gn' }, 'Aturan ubah')),
+            h('p', { key: 'an', className: 'fx-note' }, (open ? 'Sekarang tanggal 1 sampai 5: lot, SL, dan TP bisa diubah. ' : 'Terkunci sampai ' + L.nextOpen(now) + ' (bisa diubah tanggal 1 sampai 5). SL atau TP yang masih kosong boleh diisi sekarang. ') + 'Posisi yang beda dari standar masuk pelanggaran di Rapor DNA.'),
+            hs.length ? (embed ? h('div', { key: 'hg', className: 'fx-sec' }, h('b', null, 'Riwayat standar')) : h('div', { key: 'hg', className: 'cd-g' }, h('span', { className: 'gn' }, 'Riwayat standar'))) : null,
             hs.slice(0, 6).map((x, i) => h('div', { key: x.ym, className: 'fx-kv' }, h('span', null, x.name.slice(0, 3) + ' ' + x.year + (i === 0 ? ' · sekarang' : '')), h('span', null, dec(x.lot) + ' lot'), h('b', null, x.sl || x.tp ? 'SL ' + (x.sl ? dec(x.sl) : '—') + ' · TP ' + (x.tp ? dec(x.tp) : '—') : 'SL/TP kosong'))),
             h('button', { key: 'sv', type: 'button', className: 'fx-btn', disabled: !dirty || (lotLock && slLock && tpLock), onClick: save }, 'Simpan standar'),
-            onOpenFx ? h('button', { key: 'fx', type: 'button', className: 'fx-btn2', onClick: onOpenFx }, 'Buka Konversi mata uang') : null,
+            onOpenFx && !embed ? h('button', { key: 'fx', type: 'button', className: 'fx-btn2', onClick: onOpenFx }, 'Buka Konversi mata uang') : null,
             h('button', { key: 'ad', type: 'button', className: 'fx-btn2 fx-adv', onClick: () => setAdv(!adv) }, adv ? 'Tutup lanjutan' : 'Lanjutan: pengali P&L'),
             adv ? h('div', { key: 'av', className: 'fx-adv-b' },
                 h(Field, { label: 'Pengali P&L', unit: '×', value: fxm, onChange: setFxm }),
                 h('p', { className: 'fx-note' }, 'Dipakai untuk posisi baru: P&L, risiko, reward, dan lot saran dihitung dalam dolar AS lalu dikali angka ini. Isi 1 untuk akun USD. Konversi mata uang mengisinya otomatis dari kurs. Posisi lama tidak berubah.'),
                 h('button', { type: 'button', className: 'fx-btn2', onClick: saveFx }, 'Simpan pengali')) : null
         ];
+        if (embed) return h('div', { className: 'fx-embed' }, body);
         if (inline) return h('div', { className: 'cd-pn fx-pn' }, h('button', { type: 'button', className: 'fx-back', onClick: onBack }, '‹ Kembali'), body);
         return h('section', null, h(SubHead, { title: 'Standar akun', onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, body));
     }
@@ -78,19 +78,21 @@
         const [lot, setLot] = React.useState(dec(c0.lot)), [sl, setSl] = React.useState(c0.sl ? dec(c0.sl) : ''), [tp, setTp] = React.useState(c0.tp ? dec(c0.tp) : '');
         React.useEffect(() => { const c = L.cur(aid); setLot(dec(c.lot)); setSl(c.sl ? dec(c.sl) : ''); setTp(c.tp ? dec(c.tp) : ''); }, [aid]);
         React.useEffect(() => { const a = accounts.find(x => x.id === aid); if (a && a.currency === nto) setNto(a.currency === 'IDR' ? 'USD' : 'IDR'); }, [aid, acc.currency]);
+        const selRow = (left, sub) => (cur, open) => h('button', { type: 'button', className: 'fx-sel1', onClick: open }, h('b', null, left), sub ? h('em', null, sub) : null, h(ChevronDown, { size: 16 }));
+        const curBtn = (cur, open) => h('button', { type: 'button', className: 'fx-cur', onClick: open }, cur.v, h(ChevronDown, { size: 15 }));
         const upd = fx.ok ? 'diperbarui ' + FX.hhmm(fx.t) : fx.busy ? 'mengambil kurs...' : 'belum ada kurs';
         const head = [h('div', { key: 'sy', className: 'cd-sync' }, h('i', { className: fx.fresh ? '' : 'warn' }), fx.fresh ? 'Kurs online, otomatis diperbarui' : (fx.err || 'Kurs belum diperbarui'), h('span', null, upd)),
-            h('div', { key: 'tb', className: 'cd-tabs', role: 'tablist', style: { gridTemplateColumns: '1fr 1fr' } },
-                h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'kurs', className: tab === 'kurs' ? 'on' : '', onClick: () => setTab('kurs') }, 'Kurs', h('small', null, 'hitung cepat')),
-                h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'akun', className: tab === 'akun' ? 'on' : '', onClick: () => setTab('akun') }, 'Akun', h('small', null, 'ubah mata uang akun')))];
+            h('div', { key: 'tb', className: 'fx-tabs', role: 'tablist' },
+                h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'kurs', className: tab === 'kurs' ? 'on' : '', onClick: () => setTab('kurs') }, 'Kurs'),
+                h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'akun', className: tab === 'akun' ? 'on' : '', onClick: () => setTab('akun') }, 'Akun'))];
         const refreshBtn = !fx.fresh ? h('button', { key: 'rf', type: 'button', className: 'fx-btn2', disabled: fx.busy, onClick: () => FX.refresh(true) }, fx.busy ? 'Mengambil kurs...' : 'Ambil kurs sekarang') : null;
         let body;
         if (tab === 'kurs') {
             const a = num(amt), r = FX.rate(from, to), res = r && a >= 0 ? a * r : null;
             body = [h('div', { key: 'l1', className: 'fx-lb' }, 'Jumlah'),
-                h('div', { key: 'in', className: 'fx-in' }, h('input', { inputMode: 'decimal', value: amt, 'aria-label': 'Jumlah', onChange: e => setAmt(e.target.value) }), h('span', { className: 'fx-sel' }, h(TSelect, { title: 'Dari mata uang', value: from, options: curs, onChange: setFrom }))),
+                h('div', { key: 'in', className: 'fx-in' }, h('input', { inputMode: 'decimal', value: amt, 'aria-label': 'Jumlah', onChange: e => setAmt(e.target.value) }), h(TSelect, { title: 'Dari mata uang', value: from, options: curs, onChange: setFrom, trigger: curBtn })),
                 h('div', { key: 'l2', className: 'fx-lb' }, 'Ke mata uang'),
-                h('div', { key: 'to', className: 'fx-in' }, h('b', null, curName(to)), h('span', { className: 'fx-sel' }, h(TSelect, { title: 'Ke mata uang', value: to, options: curs, onChange: setTo }))),
+                h(TSelect, { key: 'to', title: 'Ke mata uang', value: to, options: curs, onChange: setTo, trigger: selRow(curName(to)) }),
                 h('div', { key: 'bg', className: 'fx-big' }, res === null ? 'Kurs belum tersedia' : money(res, to, true)),
                 h('p', { key: 'sb', className: 'fx-sub' }, r ? '1 ' + from + ' = ' + fmtRate(r) + ' ' + to : (fx.err || 'Hubungkan internet untuk mengambil kurs.')),
                 r ? h('div', { key: 'cg', className: 'cd-g' }, h('span', { className: 'gn' }, 'Jumlah yang sama di mata uang lain')) : null,
@@ -128,10 +130,10 @@
             const kv = (k, a, b2, ed) => h('div', { className: 'fx-kv' }, h('span', null, k), h('span', null, a), ed ? ed : h('b', null, b2));
             const ed = (v, set, unit) => h('div', { className: 'fx-ed' }, h('input', { inputMode: 'decimal', value: v, 'aria-label': unit, onChange: e => set(e.target.value) }), unit ? h('i', null, unit) : null);
             body = [h('div', { key: 'l1', className: 'fx-lb' }, 'Akun'),
-                h('div', { key: 'ac', className: 'fx-in' }, h('b', null, acc.name), h('span', { className: 'fx-sel' }, h(TSelect, { title: 'Pilih akun', value: aid, options: accounts.map(a => ({ v: a.id, s: a.currency + ' · ' + money(acctNowBal(a), a.currency), l: a.name + ' · ' + a.currency })), onChange: setAid }))),
+                h(TSelect, { key: 'ac', title: 'Pilih akun', value: aid, options: accounts.map(a => ({ v: a.id, l: a.name + ' · ' + a.currency })), onChange: setAid, trigger: selRow(acc.name, acc.currency + ' · ' + money(acctNowBal(acc), acc.currency)) }),
                 h('div', { key: 'l2', className: 'fx-lb' }, 'Ubah ke mata uang'),
-                h('div', { key: 'nt', className: 'fx-in' }, h('b', null, curName(nto)), h('span', { className: 'fx-sel' }, h(TSelect, { title: 'Ubah ke mata uang', value: nto, options: curs.filter(c => c.v !== acc.currency), onChange: setNto }))),
-                r ? h('p', { key: 'rt', className: 'fx-sub' }, '1 ' + acc.currency + ' = ' + fmtRate(r) + ' ' + nto) : h('p', { key: 'rt', className: 'fx-sub warn' }, fx.err || 'Kurs belum tersedia. Hubungkan internet.'),
+                h(TSelect, { key: 'nt', title: 'Ubah ke mata uang', value: nto, options: curs.filter(c => c.v !== acc.currency), onChange: setNto, trigger: selRow(curName(nto), r ? '1 ' + acc.currency + ' = ' + fmtRate(r) : '') }),
+                r ? null : h('p', { key: 'rt', className: 'fx-sub warn' }, fx.err || 'Kurs belum tersedia. Hubungkan internet.'),
                 h('div', { key: 'l3', className: 'fx-lb' }, 'Posisi yang sudah tutup (' + nOld + ')'),
                 h('div', { key: 'sg', className: 'fx-seg' }, h('button', { type: 'button', className: keep === 'new' ? 'on' : '', onClick: () => setKeep('new') }, 'Ikut mata uang baru'), h('button', { type: 'button', className: keep === 'old' ? 'on' : '', onClick: () => setKeep('old') }, 'Tetap mata uang lama')),
                 h('p', { key: 'sn', className: 'fx-note' }, keep === 'new' ? 'Semua angka riwayat dikali kurs, jadi seluruh halaman memakai ' + curSym(nto).trim() + '.' : 'Posisi lama tetap tertulis dalam ' + acc.currency + ' di My Journal. Semua total (kartu, grafik, statistik, DNA) dihitung ke ' + nto + ' pakai kurs hari ini.'),

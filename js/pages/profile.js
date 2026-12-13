@@ -45,6 +45,8 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
     const st = useCloudStatus();
     const [page, setPage] = useState(null);
     useEffect(() => { const f = e => { if (e.detail === 'account') setPage(null); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
+    const [aMode, setAMode] = useState('manage'), [from, setFrom] = useState(null);
+    useEffect(() => { const f = () => { const o = window.__acctOpen; if (!o) return; window.__acctOpen = null; setAMode(o.mode || 'manage'); setFrom(o.from && o.from !== 'account' ? o.from : null); setPage('account'); }; f(); window.addEventListener('acct-open', f); return () => window.removeEventListener('acct-open', f); }, []);
     const go = v => { setPage(v); try { window.scrollTo(0, 0); } catch (e) { } };
     const sy = syncShort(st), ss = acctStats(activeAccount), cur = activeAccount.currency;
     const email = st && st.user && st.user.email ? String(st.user.email) : '';
@@ -55,7 +57,7 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
     if (page) {
         const titles = { account: 'Account management', sync: 'Sinkron online', backup: 'Cloud backup', export: 'Export & share' };
         const body = page === 'account'
-            ? React.createElement(AccountModal, { inline: true, key: activeAccount.id + ':' + accounts.length, accounts: accounts, activeAccount: activeAccount, onSelect: onSelect, onCreate: onCreate, onDelete: onDelete, onUpdate: onUpdate, onCapital: onCapital, onBackup: onBackup, onRestore: onRestore, onExport: onExport, trash: trash, onTrashRestore: onTrashRestore, onTrashPurge: onTrashPurge, onTrashEmpty: onTrashEmpty })
+            ? React.createElement(AccountModal, { inline: true, initialMode: aMode, key: activeAccount.id + ':' + accounts.length + ':' + aMode, accounts: accounts, activeAccount: activeAccount, onSelect: onSelect, onCreate: onCreate, onDelete: onDelete, onUpdate: onUpdate, onCapital: onCapital, onBackup: onBackup, onRestore: onRestore, onExport: onExport, trash: trash, onTrashRestore: onTrashRestore, onTrashPurge: onTrashPurge, onTrashEmpty: onTrashEmpty })
             : page === 'sync' ? React.createElement(CloudSyncCard, null)
             : page === 'backup'
                 ? React.createElement("div", { className: "tool-card" }, React.createElement("p", { className: "sync-note", style: { marginTop: 0 } }, "Buat atau pulihkan file backup JSON."),
@@ -66,8 +68,8 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
                 : React.createElement("div", { className: "tool-card" }, React.createElement("p", { className: "sync-note", style: { marginTop: 0 } }, "Bagikan jurnal " + activeAccount.name + " ke CSV."),
                     React.createElement("button", { className: "secondary-btn", onClick: onExport }, React.createElement(Download, { size: 16 }), " Share CSV"));
         return React.createElement("section", null,
-            React.createElement(SubHead, { title: titles[page], onBack: () => go(null) }),
-            React.createElement("div", { className: "acc-panel sp-panel" }, body));
+            React.createElement(SubHead, { title: titles[page], onBack: () => { if (page === 'account' && from) { const t = from; setFrom(null); setPage(null); setAMode('manage'); window.dispatchEvent(new CustomEvent('ej-goto', { detail: t })); } else go(null); } }),
+            React.createElement("div", { className: "pf-flat" }, body));
     }
     return React.createElement("section", { className: "pf" },
         React.createElement("div", { className: "pf-top" },

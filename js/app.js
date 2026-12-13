@@ -78,6 +78,8 @@ function App() {
     useBackLayer(!!batch, () => setBatch(null));
     useBackLayer(!!editingTrade, () => setEditingTrade(null));
     useBackLayer(!!closingTrade, () => setClosingTrade(null));
+    /* v5.17.27: Account management tidak lagi popup: dibuka sebagai halaman (tab Profil), tombol kembali pulang ke halaman asal */
+    useEffect(() => { if (!showAccount) return; window.__acctOpen = { mode: accountMode, from: tab }; setShowAccount(false); setAccountMode('manage'); setTab('account'); try { window.scrollTo(0, 0); } catch (x) { } setTimeout(() => window.dispatchEvent(new Event('acct-open')), 30); }, [showAccount]);
     useBackLayer(showAccount, () => { setShowAccount(false); setAccountMode('manage'); });
     useBackLayer(showCalendar, () => setShowCalendar(false));
     useEffect(() => { document.body.setAttribute('data-tab', tab); if (window.syncStatusBar) window.syncStatusBar(); }, [tab]);
@@ -192,6 +194,5 @@ function App() {
         scan && React.createElement(ScanOverlay, { progress: scan.p, text: scan.t }),
         editingTrade && React.createElement(AddTradeModal, { initial: editingTrade, account: activeAccount, onClose: () => setEditingTrade(null), onSave: updateTrade }),
         closingTrade && React.createElement(CloseTradeModal, { trade: closingTrade, onClose: () => setClosingTrade(null), onSave: closeTrade }),
-        showAccount && React.createElement(AccountModal, { initialMode: accountMode, accounts: accounts, activeAccount: activeAccount, onClose: () => { setShowAccount(false); setAccountMode('manage'); }, onSelect: selectAccount, onCreate: addAccount, onDelete: deleteAccount, onUpdate: updateAccount, onCapital: recordCapital, onBackup: backupJson, onRestore: restoreJson, onExport: exportCsv, trash: trash, onTrashRestore: trashRestore, onTrashPurge: trashPurge, onTrashEmpty: trashEmpty }),
         showCalendar && React.createElement(CalendarModal, { trades: trades, onClose: () => setShowCalendar(false), onSelectDate: chooseCalendarDate }));
 }
