@@ -266,5 +266,5 @@ function AdjustRiskModal({ calc, suggestedLots, onClose, onApply }) { const [ris
                 React.createElement("strong", null, lots ? lots.toFixed(2) : '—')),
             React.createElement("div", null,
                 React.createElement("span", null, "Contract"),
-                React.createElement("strong", null, contractSize(calc.symbol).toLocaleString()))),
+                React.createElement("strong", null, contractSize0(calc.symbol).toLocaleString()))),
         React.createElement("button", { className: "primary-btn", onClick: () => onApply(lots ? lots.toFixed(2) : calc.lots) }, "Apply lot size"))); }

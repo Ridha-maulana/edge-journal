@@ -35,7 +35,7 @@ Object.assign(ICONS, { OpCheck: [["path", { d: "M20 6 9 17l-5-5" }]], OpFlag: [[
 try { if (typeof ICON_COLORS === 'object' && !ICON_COLORS.UserCheck) ICON_COLORS.UserCheck = '#f472b6'; } catch (er) { }
 const DNA_OPT = [['op', 'Operator', 'Peringkat kebersihan SOP dan sebab pelanggaran', 'UserCheck'], ['ring', 'Ringkasan', 'Skor, grade, Di-SOP-kan, empat dimensi', 'Trophy'], ['vio', 'Pelanggaran', 'Daftar posisi yang menurunkan skor', 'ClipboardCheck'], ['how', 'Cara hitung', 'Bobot, rumus, aturan Riven', 'BarChart3']];
 const DIM_SHORT = { disiplin: 'Disiplin', risiko: 'Risiko', ketahanan: 'Ketahanan', konsistensi: 'Konsistensi' };
-const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin', A: 'Disiplin', S: 'Disiplin' };
+const FLAG_DIM = { Z: 'Ketahanan', O: 'Risiko', R: 'Risiko', L: 'Risiko', K: 'Risiko', T: 'Risiko', M: 'Risiko', P: 'Risiko', C: 'Disiplin', X: 'Disiplin', V: 'Disiplin', A: 'Disiplin', S: 'Disiplin' };
 /* v5.17.9: peringkat Operator = persen posisi bersih (tanpa satu pun pelanggaran). Rumus di DNA.operator (js/lib/dna.js). */
 const rkNum = (a, n) => n ? Math.floor(a * 1000 / n) / 10 : 0;
 const rkTxt = x => (x % 1 ? x.toFixed(1) : String(x)) + '%';
@@ -111,7 +111,7 @@ function rankHow(e, O) {
     return e("div", { style: { '--tc': col } },
         e("div", { className: "dh-sec" }, "Cara peringkat dihitung"),
         e("p", { className: "dh-f" }, "Peringkat hanya melihat satu hal: berapa persen posisimu yang bersih, tidak pernah melanggar SOP. Baris bertanda ", e("b", null, "Datamu"), " dihitung dari posisimu sendiri."),
-        st(1, 'Tandai tiap posisi bersih atau kotor', 'Kotor bila ada satu saja pelanggaran: Riven, Overtrade, Exit manual, Lot tak baku, Tanpa analisa, Tidak sesuai analisa, Aturan lain, Zona terlarang, Warna bodi, Target mepet, atau SL/TP tidak terpasang. Selain itu bersih.', `Datamu: ${O.cleanN} posisi bersih, ${O.N - O.cleanN} posisi kotor.`),
+        st(1, 'Tandai tiap posisi bersih atau kotor', 'Kotor bila ada satu saja pelanggaran: Riven, Overtrade, Exit manual, Lot tak baku, SL tak baku, TP tak baku, Tanpa analisa, Tidak sesuai analisa, Aturan lain, Zona terlarang, Warna bodi, Target mepet, atau SL/TP tidak terpasang. Selain itu bersih.', `Datamu: ${O.cleanN} posisi bersih, ${O.N - O.cleanN} posisi kotor.`),
         st(2, 'Hitung persen bersih', 'Posisi bersih dibagi semua posisi tertutup.', `Datamu: ${O.cleanN} ÷ ${O.N} = ${rkTxt(fp)}.`),
         st(3, 'Cocokkan ke tangga peringkat', 'Peringkatmu adalah yang batas bawahnya sudah kamu lewati. Kurang dari 10 posisi tertutup: Data belum lengkap.', rk ? `Datamu: ${rkTxt(fp)} masuk ${rkRange(rk)}, yaitu ${rk.name}.` : `Datamu: baru ${O.N} posisi, butuh ${10 - O.N} lagi.`),
         e("div", { style: { marginTop: 6 } }, RK.map((t, i) => { const now = i === O.rk;

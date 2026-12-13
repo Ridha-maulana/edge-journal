@@ -20,10 +20,10 @@
    Skor akhir = 0.30 Disiplin + 0.30 Risiko + 0.25 Ketahanan + 0.15 Konsistensi. Grade S>=95, A>=85, B>=75, C>=60, D. */
 "use strict";
 window.DNA = (function () {
-    const SEV = { Z: 1, O: 1, R: 1, L: 1, A: 1, C: .6, M: .6, P: .6, X: .6, V: .6, S: .6 };
-    const DIM = { disiplin: ['C', 'X', 'V', 'A', 'S'], risiko: ['O', 'R', 'L', 'M', 'P'], ketahanan: ['Z'] };
+    const SEV = { Z: 1, O: 1, R: 1, L: 1, A: 1, K: .6, T: .6, C: .6, M: .6, P: .6, X: .6, V: .6, S: .6 };
+    const DIM = { disiplin: ['C', 'X', 'V', 'A', 'S'], risiko: ['O', 'R', 'L', 'K', 'T', 'M', 'P'], ketahanan: ['Z'] };
     const WEIGHT = { disiplin: .30, risiko: .30, ketahanan: .25, konsistensi: .15 };
-    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', R: 'Riven', L: 'Lot tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain', A: 'Tanpa analisa', S: 'Tidak sesuai analisa' };
+    const NAME = { Z: 'Zona terlarang', O: 'Overtrade', R: 'Riven', L: 'Lot tak baku', K: 'SL tak baku', T: 'TP tak baku', C: 'Warna bodi', M: 'Target mepet', P: 'SL/TP tidak terpasang', X: 'Exit manual', V: 'Pelanggaran aturan lain', A: 'Tanpa analisa', S: 'Tidak sesuai analisa' };
     const GRADE = {
         S: ['SOP Automaton', 'Eksekusi mekanis sempurna.'],
         A: ['SOP Disciplined', 'Sangat patuh, deviasi minimal.'],
@@ -72,7 +72,7 @@ window.DNA = (function () {
     }
 
     /* v5.16.4: Operator. Apakah pelanggaran datang dari emosi (terpicu loss) atau dari SOP / analisa?
-       Perilaku = Riven, Overtrade, Exit manual, Lot tak baku, Aturan lain (termasuk entry di luar jadwal). Analisa = Zona terlarang, Warna bodi, Target mepet.
+       Perilaku = Riven, Overtrade, Exit manual, Lot tak baku, SL/TP tak baku, Aturan lain (termasuk entry di luar jadwal). Analisa = Zona terlarang, Warna bodi, Target mepet.
        "Setelah loss" = posisi yang dibuka dalam 24 jam setelah posisi tepat sebelumnya ditutup rugi (BE tidak dihitung rugi). Selain itu = normal.
        Vonis: selisih >= 20 poin (setelah loss vs normal) = emosi; kebersihan perilaku < 75 = belum jadi kebiasaan; zona/warna/target salah >= 25% atau posisi bersih (>= 10) menang < 45% = analisa;
        selain itu hampir operator (75-84) atau operator sejati (>= 85). Di bawah 100 posisi = indikasi. */
@@ -87,8 +87,8 @@ window.DNA = (function () {
     const rankOf = (cleanN, N) => N < 10 ? -1 : RANKS.findIndex(r => cleanN * 100 >= r.lo * N);
     /* jumlah posisi bersih berturut-turut yang dibutuhkan agar persen bersih mencapai t (pakai bilangan bulat, tanpa pembulatan desimal) */
     const needTo = (cleanN, N, t) => Math.max(0, Math.ceil((t * N - 100 * cleanN) / (100 - t)));
-    const BEH = ['R', 'O', 'X', 'L', 'V', 'A', 'S'], ANA = ['Z', 'C', 'M'];
-    const TYPE_ORDER = ['X', 'R', 'O', 'L', 'V', 'A', 'S', 'Z', 'C', 'M', 'P'];
+    const BEH = ['R', 'O', 'X', 'L', 'K', 'T', 'V', 'A', 'S'], ANA = ['Z', 'C', 'M'];
+    const TYPE_ORDER = ['X', 'R', 'O', 'L', 'K', 'T', 'V', 'A', 'S', 'Z', 'C', 'M', 'P'];
     function operator(R, fmt) {
         if (!R || !R.rows || !R.rows.length) return null;
         const rows = R.rows, N = rows.length, pct = (a, b) => b ? a / b * 100 : 0;
@@ -162,6 +162,10 @@ window.DNA = (function () {
             const c = {}; Vv.forEach(x => x.r.vn.forEach(nm => { c[nm] = (c[nm] || 0) + 1; })); const top = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 3);
             pats.push({ k: 'V', t: 'Aturan lain', n: Vv.length, ev: top.length ? `Aturan buatanmu yang dilanggar: **${top.map(x => x + ' (' + c[x] + 'x)').join(', ')}**.` : `Melanggar aturan buatanmu sendiri ${Vv.length} kali.`, why: 'aturan belum jadi kebiasaan', tone: 'kebiasaan' });
         }
+        [['K', 'SL tak baku', 'jarak SL dihitung ulang tiap entry'], ['T', 'TP tak baku', 'jarak TP dihitung ulang tiap entry']].forEach(a => {
+            const A = F(a[0]); if (!A.length) return; const w = A.filter(x => pnlOf(x.r) > 0).length, sum = A.reduce((t, x) => t + pnlOf(x.r), 0);
+            pats.push({ k: a[0], t: a[1], n: A.length, ev: `**${A.length} posisi** dengan ${a[0] === 'K' ? 'SL' : 'TP'} beda dari standar akun, menang ${Math.round(bd(w, A.length) * 100)}% dengan total ${m$(sum)}.`, why: a[2], tone: 'kebiasaan' });
+        });
         [['Z', 'Zona terlarang', 'menilai zona entry'], ['C', 'Warna bodi', 'membaca warna bodi H1'], ['M', 'Target mepet', 'menilai jarak target']].forEach(a => {
             const A = F(a[0]); if (!A.length) return; const w = A.filter(x => pnlOf(x.r) > 0).length, sum = A.reduce((t, x) => t + pnlOf(x.r), 0);
             pats.push({ k: a[0], t: a[1], n: A.length, ev: `**${A.length} posisi**, menang ${Math.round(bd(w, A.length) * 100)}% dengan total ${m$(sum)}.`, why: a[2] + ' (analisa / SOP)', tone: 'sop' });
@@ -182,6 +186,8 @@ window.DNA = (function () {
             if (r.F.O) cx.push(`Posisi ke-${ord[r.i]} hari itu.`);
             if (r.F.X) cx.push(exitMethodOf(r.t) === 'BE' ? 'Ditutup di titik impas (BE), bukan oleh SL atau TP.' : `Ditutup manual di ${m$(pnl)}. ${pnl > 0 ? 'TP' : 'SL'} belum kena, kamu keluar sendiri.`);
             if (r.F.L) cx.push(`Lot ${r.t.lots}, aturan baku ${window.LOTSTD ? window.LOTSTD.at(+new Date(r.t.date) || Date.now()) : 0.01}.`);
+            if (r.F.K) cx.push(`SL ${r.pSl} pips, aturan baku ${r.sd.sl} pips.`);
+            if (r.F.T) cx.push(`TP ${r.pTp} pips, aturan baku ${r.sd.tp} pips.`);
             if (r.F.Z) cx.push(r.t.zone === 'balik' ? 'Entry di Zona Pembalikan, dilarang.' : 'Entry di Zona Jenuh, dilarang.');
             if (r.F.A) cx.push('Dibuka tanpa analisa setelah alarm.');
             if (r.F.S) cx.push(r.t.an && r.t.an.ok === false ? 'Syarat analisa belum lengkap saat entry.' : 'Kode entry beda dari hasil analisa.');
@@ -205,6 +211,8 @@ window.DNA = (function () {
             S: ['Entry hanya dengan hasil analisa', 'Syarat belum lengkap berarti tunggu alarm +1 jam atau lewati. Pakai kode yang sama dengan hasil analisa.'],
             Z: ['Bekukan analisa di zona terlarang', 'Tunggu S&R baru terbentuk utuh atau reset candle ekstrem terpenuhi.'],
             C: ['Cek warna bodi H1 sebelum entry', 'Bodi beda warna? Pakai Opsi +1 Jam, jangan paksa entry.'],
+            K: ['Pasang SL sesuai standar akun', 'Hitung jarak SL dengan Risk calculator sebelum entry. Standar SL ada di Standar akun.'],
+            T: ['Pasang TP sesuai standar akun', 'Hitung jarak TP dengan Risk calculator sebelum entry. Standar TP ada di Standar akun.'],
             M: ['Lewati target mepet', 'Bila jarak target kurang dari 150 pips, jangan entry.'] };
         const fixes = []; const addFx = f => { if (f && !fixes.some(x => x[0] === f[0])) fixes.push(f); };
         if (v === 'emosi') { addFx(['Aturan jika-maka, ditulis sebelum loss', 'Jika posisi rugi, tutup MT5 dan tunggu alarm jadwal berikutnya. Jangan buka chart.']); addFx(['Dua loss beruntun, selesai hari itu', 'Hentikan hari itu sebelum emosi sempat bekerja.']); }
@@ -231,7 +239,15 @@ window.DNA = (function () {
             /* v5.16.9: cap analisa sebelum entry. an = 0 tanpa analisa; an objek: syarat belum lengkap atau zona beda dari hasil analisa */
             if (t.an === 0) F.A = 1; else if (t.an && typeof t.an === 'object' && (t.an.ok === false || (t.an.z && t.zone && t.an.z !== t.zone))) F.S = 1;
             /* otomatis dari data posisi */
-            const stdL = window.LOTSTD ? window.LOTSTD.at(hasTime ? ts : Date.now()) : .01; if (Math.abs((Number(t.lots) || 0) - stdL) > 1e-9) F.L = 1;
+            const SD = window.LOTSTD ? window.LOTSTD.std(hasTime ? ts : Date.now()) : { lot: .01, sl: null, tp: null }, stdL = SD.lot; if (Math.abs((Number(t.lots) || 0) - stdL) > 1e-9) F.L = 1;
+            /* v5.17.26: SL dan TP baku per akun (pips). Toleransi 5 pips. Standar kosong atau SL/TP tidak terpasang (flag P) tidak dihitung di sini. */
+            let pSl = null, pTp = null; const pz = typeof pipSizeOf === 'function' ? pipSizeOf(t.symbol) : 0, ent = Number(t.entry);
+            if (pz > 0 && ent > 0) {
+                if (Number(t.sl) > 0) pSl = Math.round(Math.abs(ent - Number(t.sl)) / pz * 10) / 10;
+                if (Number(t.tp) > 0) pTp = Math.round(Math.abs(Number(t.tp) - ent) / pz * 10) / 10;
+                if (SD.sl && pSl !== null && Math.abs(pSl - SD.sl) > 5) F.K = 1;
+                if (SD.tp && pTp !== null && Math.abs(pTp - SD.tp) > 5) F.T = 1;
+            }
             if (num(t.sl) === null || num(t.tp) === null || !Number(t.sl) || !Number(t.tp)) F.P = 1;
             const em = exitMethodOf(t);
             if (em === 'BE' || em === 'Manual') F.X = 1;
@@ -239,7 +255,7 @@ window.DNA = (function () {
             perDay[day] = (perDay[day] || 0) + 1;
             if (ses) perSes[sk] = (perSes[sk] || 0) + 1;
             if (perDay[day] > 3 || (ses && perSes[sk] > 1)) F.O = 1;
-            rows.push({ t, i, F, ses, day, sk, rv, rvs, rg, rgp, vn, bad: Object.keys(F).length > 0 });
+            rows.push({ t, i, F, ses, day, sk, rv, rvs, rg, rgp, vn, sd: SD, pSl, pTp, bad: Object.keys(F).length > 0 });
         });
         const count = {}; rows.forEach(r => Object.keys(r.F).forEach(k => { count[k] = (count[k] || 0) + 1; }));
         const dim = {};

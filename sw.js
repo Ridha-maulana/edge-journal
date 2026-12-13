@@ -1,4 +1,4 @@
-const C='ej3-5.17.25';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.17.26';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -32,7 +32,7 @@ const SHELL=[
   './js/components/app-header.js',
   './js/components/home-parts.js',
   './js/components/home-templates.js',
-  './js/components/nav-variants.js', './js/components/risk-calc.js', './js/lib/lotstd.js', './js/components/lotstd-ui.js', './js/components/perm-ui.js', './js/components/alarm-ui.js', './js/lib/alarms.js', './js/lib/metode.js', './js/lib/review-codes.js', './js/lib/entry-codes.js', './js/lib/code-store.js', './js/lib/dna.js', './js/components/metode-ui.js', './js/components/subpage.js', './js/components/appearance-ui.js',
+  './js/components/nav-variants.js', './js/components/risk-calc.js', './js/lib/lotstd.js', './js/components/lotstd-ui.js', './js/components/fx-ui.js', './js/lib/fx.js', './js/components/perm-ui.js', './js/components/alarm-ui.js', './js/lib/alarms.js', './js/lib/metode.js', './js/lib/review-codes.js', './js/lib/entry-codes.js', './js/lib/code-store.js', './js/lib/dna.js', './js/components/metode-ui.js', './js/components/subpage.js', './js/components/appearance-ui.js',
   './js/watchdog.js',
   './js/lib/concentric.js',
   './js/components/account-modal.js',
@@ -87,6 +87,7 @@ self.addEventListener('fetch',e=>{
   if(req.method!=='GET')return;
   const u=new URL(req.url);
   if(u.protocol!=='http:'&&u.protocol!=='https:')return;
+  if(/open\.er-api\.com/i.test(req.url))return; /* kurs mata uang: selalu langsung dari internet, jangan dari cache */
   if(/tesseract|projectnaptha/i.test(req.url))return; /* mesin OCR berukuran besar: biarkan browser/Tesseract menyimpannya sendiri */
   const same=u.origin===self.location.origin;
   e.respondWith(caches.open(C).then(async cache=>{

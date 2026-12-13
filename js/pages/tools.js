@@ -13,7 +13,7 @@ function TlRow({ name, value, color, desc }) {
         React.createElement("div", { className: "tl-rd" }, desc),
         React.createElement("div", { className: "tl-dash" }));
 }
-function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNavVariant, account, onCalcTrade }) {
+function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNavVariant, account, onCalcTrade, accounts, onUpdateAcc }) {
     const [page, setPage] = useState(null);
     const [alarmOpen, setAlarmOpen] = useState(false);
     const [q, setQ] = useState('');
@@ -22,6 +22,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     const [ap, setAp] = useState({ dlg: null, scroll: null });
     const [more, setMore] = useState({});
     useEffect(() => { const f = e => { if (e.detail !== 'tools') return; setPage(null); setAlarmOpen(false); setQ(''); setAp({ dlg: null, scroll: null }); setMore({}); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
+    /* v5.17.26: dibuka dari menu Akun (Konversi / Standar akun) lewat window.__toolsOpen */
+    useEffect(() => { const f = () => { const v = window.__toolsOpen; window.__toolsOpen = null; if (v === 'fx' || v === 'std') { setAp({ dlg: null, scroll: null }); setPage(v); } }; f(); window.addEventListener('tools-open', f); return () => window.removeEventListener('tools-open', f); }, []);
     const MT = window.METODE.useMetode();
     window.CODES.useCodes();
     const pinS = usePinState();
@@ -46,6 +48,10 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         return React.createElement(window.MetodePage, { onBack: () => go(null), sec: ap.sec, tab: ap.tab });
     if (page === 'codes')
         return React.createElement(window.CodesPage, { onBack: () => go(null), tab: ap.tab });
+    if (page === 'fx' && window.FxPage)
+        return React.createElement(window.FxPage, { onBack: () => go(null), accounts: accounts || [account], account: account, onUpdateAcc: onUpdateAcc, onOpenStd: () => go('std') });
+    if (page === 'std' && window.AcctStd)
+        return React.createElement(window.AcctStd, { account: account, onBack: () => go(null), onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
     if (page === 'pin')
         return React.createElement(window.PinPage, { onBack: () => go(null) });
     if (page === 'ana')
@@ -76,7 +82,9 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         ,{ id: 'ana', tc: '#22b573', icon: React.createElement(Icon, { name: "ClipboardCheck", size: 28 }), cat: 'DISIPLIN', title: 'Analisa entry', nm: 'Analisa', sb: anaS.cfg.on ? 'Wajib' : 'Nonaktif', desc: 'Jawab 4 pertanyaan analisa setelah alarm sebelum entry.', key: 'analisa entry checklist centang syarat sebelum alarm sesi wajib kode h1 h2 pelanggaran tanpa analisa', open: () => go('ana'),
             sum: { name: 'Analisa entry', value: anaS.cfg.on ? 'Wajib' : 'Nonaktif', color: anaS.cfg.on ? '#22b573' : undefined, desc: 'Setelah alarm sesi, jawab pertanyaan analisa dulu. Hasilnya jadi kode entry otomatis. Posisi tanpa analisa dicatat pelanggaran di Rapor DNA.' } }
         ,{ id: 'sync', tc: '#0ea5e9', icon: React.createElement(Icon, { name: "Cloud", size: 28 }), cat: 'DATA', title: 'Pengaturan tersimpan', nm: 'Tersimpan', sb: 'Online', desc: 'Pengaturan Tools ikut tersimpan online, tidak perlu atur ulang setelah pasang ulang.', key: 'pengaturan tersimpan online sinkron cloud backup pasang ulang ganti hp data', open: () => go('sync'),
-            sum: { name: 'Pengaturan tersimpan', value: 'Online', color: '#0ea5e9', desc: 'Tampilan, analisa, alarm, kode, dan metode ikut tersimpan di akun online. PIN dan nada dering tetap di HP ini.' } }
+            sum: { name: 'Pengaturan tersimpan', value: 'Online', color: '#0ea5e9', desc: 'Tampilan, analisa, alarm, kode, dan metode ikut tersimpan di akun online. PIN dan nada dering tetap di HP ini.' } },
+        { id: 'fx', tc: '#14b8a6', icon: React.createElement(Icon, { name: "Coins", size: 28 }), cat: 'KALKULATOR', title: 'Konversi mata uang', nm: 'Konversi', sb: account.currency + ' \u00B7 kurs online', desc: 'Kurs online, ubah mata uang akun, dan atur lot, SL, TP standar per akun.', key: 'konversi mata uang kurs online usd idr eur gbp usc cent rupiah dolar ubah akun lot sl tp standar pips', open: () => go('fx'),
+            sum: { name: 'Konversi mata uang', value: account.currency, color: '#14b8a6', desc: 'Hitung kurs dan ubah mata uang akun. Lot, SL, dan TP standar diatur per akun dan dipakai Rapor DNA.' } }
     ];
     const onScroll = e => {
         const el = e.currentTarget, g = carGeom(el); if (!g) return;
@@ -85,7 +93,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         clearTimeout(carT.current);
         carT.current = setTimeout(() => { if (!carRef.current) return; const x = carRef.current.scrollLeft; if (x < g.set * 0.5) carJump(carRef.current, g.set); else if (x > g.set * 1.5) carJump(carRef.current, -g.set); }, 160);
     };
-    const TOOL = { risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' }, sync: { name: 'DATA', tc: '#0ea5e9', icon: 'Cloud' } };
+    const TOOL = { fx: { name: 'KALKULATOR', tc: '#14b8a6', icon: 'Coins' }, risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' }, sync: { name: 'DATA', tc: '#0ea5e9', icon: 'Cloud' } };
     let results = null;
     if (needle) {
         const E = [];
@@ -94,6 +102,9 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         rk('Risk %', 'persentase risiko per trade'); rk('Saldo akun', 'balance modal'); rk('Entry', 'harga masuk open'); rk('Stop loss', 'sl batas rugi defisit'); rk('Take profit', 'tp target untung surplus');
         rk('Lot disarankan', 'ukuran posisi volume lots'); rk('Reward', 'rasio risk reward rr'); rk('Mata uang', 'currency usd idr'); rk('Symbol', 'pair instrumen xauusd'); rk('Arah', 'long short buy sell');
         rk('Buat posisi', 'pakai lot ini jurnal catat'); rk('Tukar lot dan risk persen', 'ganti isian');
+        const fr = (title, key, pg) => E.push({ tool: 'fx', title, sub: 'Konversi mata uang', key: key || '', act: () => go(pg || 'fx') });
+        fr('Kurs mata uang', 'kurs online hitung cepat dolar rupiah euro'); fr('Ubah mata uang akun', 'konversi ganti usd idr usc cent saldo'); fr('Posisi lama ikut atau tetap', 'mata uang lama baru riwayat tutup');
+        fr('Standar akun', 'lot standar sl standar tp standar pips r:r per akun', 'std'); fr('SL standar', 'stop loss pips baku tak baku', 'std'); fr('TP standar', 'take profit pips baku tak baku', 'std'); fr('Pengali P&L', 'fxm kali kurs', 'std');
         const ar = (title, key) => E.push({ tool: 'alarm', title, sub: 'Alarm', key: key || '', act: () => setAlarmOpen(true) });
         ar('Nada dering', 'pilih dari daftar nada dering hp suara ringtone'); ar('Berbunyi selama', 'durasi menit lama bunyi'); ar('Getar saat alarm berbunyi', 'getaran vibrasi');
         ar('Hapus setelah alarm berbunyi', 'sekali pakai'); ar('Label', 'nama alarm'); ar('Ulangi', 'hari senin selasa rabu kamis jumat sabtu minggu'); ar('Jam alarm', 'waktu menit detik');
@@ -117,7 +128,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         const words = needle.split(/\s+/).filter(Boolean);
         const sc = e => { const t = e.title.toLowerCase(), h = t + ' ' + e.sub.toLowerCase() + ' ' + e.key.toLowerCase(); if (!words.every(w => h.indexOf(w) >= 0)) return -1; return (e.top ? 0 : 10) + (t.indexOf(needle) === 0 ? 0 : t.indexOf(needle) > 0 ? 2 : 5) + (words.every(w => t.indexOf(w) >= 0) ? 0 : 3); };
         const hit = E.map(e => ({ e, s: sc(e) })).filter(x => x.s >= 0);
-        results = ['risk', 'alarm', 'metode', 'codes', 'ana', 'pin', 'look', 'sync'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
+        results = ['risk', 'fx', 'alarm', 'metode', 'codes', 'ana', 'pin', 'look', 'sync'].map(k => ({ k, rows: hit.filter(x => x.e.tool === k).sort((a, b) => a.s - b.s).map(x => x.e) })).filter(g => g.rows.length);
     }
     const total = results ? results.reduce((n, g) => n + g.rows.length, 0) : 0;
     return React.createElement("section", { className: "tl" },

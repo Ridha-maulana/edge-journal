@@ -3,6 +3,7 @@
 function AccountModal({ inline = false, initialMode = 'manage', accounts, activeAccount, onClose, onSelect, onCreate, onDelete, onUpdate, onCapital, onBackup, onRestore, onExport, trash = [], onTrashRestore, onTrashPurge, onTrashEmpty }) {
     const [mode, setMode] = useState(initialMode);
     const [editing, setEditing] = useState(false);
+    const [stdOpen, setStdOpen] = useState(false); /* v5.17.26: Standar akun (lot, SL, TP per akun) */
     const [nameDraft, setNameDraft] = useState('');
     const [form, setForm] = useState({ name: '', firstDeposit: new Date().toISOString().slice(0, 10), currency: 'USD', balance: '' });
     const nowSec = () => isoNow() + ':' + String(new Date().getSeconds()).padStart(2, '0'); /* waktu lokal HP sampai detik */
@@ -46,7 +47,8 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                 React.createElement("button", { className: mode === 'new' ? 'active' : '', onClick: () => setMode('new') }, "Add account"),
                 React.createElement("button", { className: mode === 'backup' ? 'active' : '', onClick: () => setMode('backup') }, "Backup"),
                 React.createElement("button", { className: mode === 'trash' ? 'active' : '', onClick: () => setMode('trash') }, "Sampah", trash.length ? React.createElement("em", { className: "tr-badge" }, trash.length) : null)),
-            mode === 'manage' && React.createElement(React.Fragment, null,
+            mode === 'manage' && stdOpen && window.AcctStd && React.createElement(window.AcctStd, { inline: true, account: activeAccount, onBack: () => setStdOpen(false), onUpdateAcc: (id, p) => onUpdate(p), onOpenFx: () => window.dispatchEvent(new CustomEvent('ej-goto-tool', { detail: 'fx' })) }),
+            mode === 'manage' && !stdOpen && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "account-summary" },
                     React.createElement("div", { className: "as-head" },
                         React.createElement("span", null, "ACTIVE ACCOUNT")),
@@ -62,6 +64,7 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                         money(acctNowBal(activeAccount), activeAccount.currency),
                         " \u00B7 First deposit ",
                         activeAccount.firstDeposit || '—')),
+                window.AcctStd && React.createElement("button", { type: "button", className: "as-std", onClick: () => setStdOpen(true) }, React.createElement("span", null, React.createElement("b", null, "Standar akun"), React.createElement("small", null, (window.LOTSTD ? (function () { const c = window.LOTSTD.cur(activeAccount.id); return 'Lot ' + c.lot + ' \u00B7 SL ' + (c.sl || '\u2014') + ' \u00B7 TP ' + (c.tp || '\u2014'); })() : ''))), React.createElement(ChevronRight, { size: 16 })),
                 React.createElement("div", { className: "account-list" }, accounts.map(a => React.createElement("div", { key: a.id, className: a.id === activeAccount.id ? 'account-list-item selected' : 'account-list-item', onClick: () => onSelect(a.id), role: "button", tabIndex: 0, onKeyDown: e => e.key === 'Enter' && onSelect(a.id) },
                     React.createElement("div", { className: "account-avatar" }, a.name.slice(0, 1).toUpperCase()),
                     React.createElement("div", null,

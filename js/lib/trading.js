@@ -3,7 +3,12 @@
 const CONTRACT_SIZES = { XAUUSD: 100, GOLD: 100, EURUSD: 100000, GBPUSD: 100000, USDJPY: 100000, GBPJPY: 100000, AUDUSD: 100000, USDCAD: 100000, USDCHF: 100000, NAS100: 1, BTCUSD: 1 };
 const SYMBOLS = Object.keys(CONTRACT_SIZES);
 /* ukuran kontrak: simbol bawaan dari tabel; simbol lain ditebak dari namanya (emas, perak, minyak, indeks, kripto), selain itu dianggap pair forex */
-function contractSize(symbol) { if (CONTRACT_SIZES[symbol]) return CONTRACT_SIZES[symbol]; const u = String(symbol || '').toUpperCase(); if (/^(XAU|GOLD)/.test(u)) return 100; if (/^(XAG|SILVER)/.test(u)) return 5000; if (/(OIL|WTI|BRENT|XTI|XBR)/.test(u)) return 1000; if (/^(US30|US500|US100|NAS|SPX|DJ|DAX|GER|DE40|DE30|UK100|FTSE|JP225|NIKKEI|HK50|FRA40|AUS200|STOXX|USTEC|BTC|ETH|LTC|XRP|SOL|DOGE|ADA)/.test(u)) return 1; return 100000; }
+/* v5.17.26: pengali P&L akun (fxm). 1 = hitungan dolar AS biasa. Akun yang dikonversi ke Rupiah dll memakai kurs, jadi P&L, risk, reward dan lot saran langsung dalam mata uang akun. Diisi App lewat setPnlMult(). */
+let _PM = 1;
+window.setPnlMult = m => { m = Number(m); _PM = m > 0 && isFinite(m) ? m : 1; };
+window.pnlMult = () => _PM;
+function contractSize(symbol) { return contractSize0(symbol) * _PM; }
+function contractSize0(symbol) { if (CONTRACT_SIZES[symbol]) return CONTRACT_SIZES[symbol]; const u = String(symbol || '').toUpperCase(); if (/^(XAU|GOLD)/.test(u)) return 100; if (/^(XAG|SILVER)/.test(u)) return 5000; if (/(OIL|WTI|BRENT|XTI|XBR)/.test(u)) return 1000; if (/^(US30|US500|US100|NAS|SPX|DJ|DAX|GER|DE40|DE30|UK100|FTSE|JP225|NIKKEI|HK50|FRA40|AUS200|STOXX|USTEC|BTC|ETH|LTC|XRP|SOL|DOGE|ADA)/.test(u)) return 1; return 100000; }
 /* simbol trade boleh simbol apa saja (bukan hanya daftar bawaan) */
 function isTradeSymbol(s) { return typeof s === 'string' && /^[A-Za-z0-9._#$+\-]{2,24}$/.test(s); }
 /* daftar pilihan simbol: bawaan + simbol lain yang pernah dicatat di semua akun + simbol yang sedang dipilih */
