@@ -1,6 +1,6 @@
 /* Versi aplikasi, format uang, tanggal, waktu WIB, sesi trading, helper kecil */
 "use strict";
-const APP_VERSION = '5.17.31';
+const APP_VERSION = '5.17.32';
 // Dialog & toast sendiri (alert/confirm browser diblokir di halaman terhosting)
 function fmtLong(iso) { return new Date(iso + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 /* v5.17.23: daftar mata uang akun. USC = akun cent (saldo dalam cent dolar AS, tampil seperti di MT5). v = kode, s = tampil di kolom, l = tampil di daftar */

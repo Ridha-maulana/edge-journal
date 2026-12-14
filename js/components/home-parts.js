@@ -11,7 +11,7 @@ function TplHeader({ n, account, onCalendar, onAccount }) {
     const brand = (a, b) => h("div", { className: "ht-brand" }, logo, h("div", { className: "ht-bt" }, h("strong", null, a), h("span", null, b)));
     const dateChip = h("button", { type: "button", className: "ht-date", onClick: onCalendar, "aria-label": "Buka kalender" }, tpI('CalendarDays', 18), h("span", null, dText), tpI('ChevronDown', 14, 2.2));
     const calBtn = h("button", { type: "button", className: "ht-cal", onClick: onCalendar, "aria-label": "Buka kalender" }, tpI('CalendarDays', 18));
-    const accChip = h("button", { type: "button", className: "ht-acc", onClick: onAccount, "aria-label": "Account management" }, tpI('UserRound', 18), h("span", null, account.name), tpI('ChevronDown', 14, 2.2));
+    const accChip = h("button", { type: "button", className: "ht-acc", onClick: onAccount, "aria-label": "Account management" }, tpI('UserRound', 18), h("span", null, account.name), tpI('ChevronRight', 14, 2.2));
     const wrap = (kids) => h("header", { className: "ht ht" + n }, kids);
     switch (n) {
         case 1: return wrap([brand('EDGE JOURNAL', 'TRADING LOGBOOK'), h("div", { className: "ht-r", key: 'r' }, dateChip, accChip)]);

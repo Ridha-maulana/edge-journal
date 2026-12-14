@@ -99,7 +99,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     if (page === 'risk')
         return React.createElement("section", null,
             React.createElement(SubHead, { title: "Risk calculator", tool: true, onBack: () => go(null) }),
-            React.createElement("div", { className: "acc-panel sp-panel" }, window.LotStdCard ? React.createElement(window.LotStdCard) : null, React.createElement(RiskCalc, { account: account, onTrade: onCalcTrade })));
+            React.createElement("div", { className: "acc-panel sp-panel rk-pn" }, window.LotStdCard ? React.createElement(window.LotStdCard) : null, React.createElement(RiskCalc, { account: account, onTrade: onCalcTrade })));
     let results = null;
     if (needle) {
         const E = [];

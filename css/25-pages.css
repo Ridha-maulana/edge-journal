@@ -1246,3 +1246,17 @@ body.sub-open .app-shell,body.add-open .app-shell{padding-bottom:24px!important}
 .pk-tool .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--c123,rgba(128,128,128,.14));color:var(--c109,inherit);flex:none}
 html body.add-open .modal-backdrop.fs{bottom:0!important}
 html body.add-open .modal.fs{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
+
+/* v5.17.32: judul grup Tampilan lebih besar, status Kurs online lebih besar, jarak catatan-tombol di Profil, Risk calculator tanpa kartu */
+html body .sec-label{font-size:15px;letter-spacing:.08em}
+html body .fx-st .r1{font-size:16px;font-weight:700}
+html body .fx-st .r1 i{width:10px;height:10px}
+html body .fx-st .r1 button{font-size:13px;height:34px;min-height:34px}
+html body .fx-st p{font-size:12.5px}
+html body .pf-flat .tool-card>.sync-note:first-child{margin:0 0 16px}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .rk-pn.acc-panel{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .rk-pn .ls-card{background:none!important;border:0!important;border-bottom:1px solid var(--c255,rgba(128,128,128,.2))!important;border-radius:0!important;padding:0 0 16px!important;margin:0 0 16px!important;box-shadow:none!important}
+/* v5.17.32: jarak judul halaman -> judul grup -> baris lebih rapat */
+html body .acc-list>.sec-label{padding:20px 0 6px}
+html body .acc-list>.sec-label:first-child{padding-top:4px}
+html body .sp-hd2+.acc-list{margin-top:0}

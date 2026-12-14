@@ -52,7 +52,7 @@ function AppHeaderClassic({ variant, account, onCalendar, onAccount }) {
     const cal = h("button", { className: "header-icon", onClick: onCalendar, "aria-label": "Buka kalender" }, h(CalendarDays, { size: 17 }));
     const av = h("span", { className: "hd-av" }, initial);
     const acc = (kids, cls) => h("button", { className: "account-switcher" + (cls ? ' ' + cls : ''), onClick: onAccount, "aria-label": "Account management" }, kids);
-    const chev = h(ChevronDown, { size: 13 });
+    const chev = h(ChevronRight, { size: 14 }); /* v5.17.32: panah ke samping */
     const nameEl = h("span", { className: "acc-name" }, name);
     const wrap = (cls, kids) => h("header", { className: "topbar hd-v" + v + (cls ? ' ' + cls : '') }, kids);
     switch (v) {
