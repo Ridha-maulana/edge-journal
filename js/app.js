@@ -69,6 +69,7 @@ function App() {
     useEffect(() => { document.body.classList.toggle('nav-is-hidden', navHidden); }, [navHidden]);
     /* v5.15.10: menu bawah ikut muncul lagi saat kembali ke halaman utama dari Statistik / DNA (sebelumnya tetap tersembunyi karena status "tergulir ke bawah" ikut terbawa), dan saat aplikasi dibuka kembali dari latar belakang */
     useEffect(() => { const show = () => setNavHidden(false), vis = () => { if (!document.hidden) show(); }; window.addEventListener('ej-nav-show', show); document.addEventListener('visibilitychange', vis); window.addEventListener('pageshow', show); return () => { window.removeEventListener('ej-nav-show', show); document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', show); }; }, []);
+    useEffect(() => { document.body.classList.toggle('add-open', !!(showAdd || editingTrade)); }, [showAdd, editingTrade]); /* v5.17.31: menu bawah tidak tampil di form tambah / ubah posisi */
     useEffect(() => { document.body.classList.toggle('popup-open', !!(showAdd || editingTrade || closingTrade || showAccount)); setNavHidden(false); }, [showAdd, editingTrade, closingTrade, showAccount]); /* v5.17.2: form tambah posisi di-scroll ke bawah = menu bawah hilang; buka/tutup form = muncul lagi */
     /* gestur kembali sistem: tiap popup / tab selain Beranda adalah satu lapisan (js/lib/back.js) */
     /* v5.17.26: menu Akun membuka Konversi / Standar akun di Tools */

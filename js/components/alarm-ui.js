@@ -336,9 +336,7 @@
                     })));
         };
         return ReactDOM.createPortal(h("div", { className: "al-page", role: "dialog", "aria-modal": "true", "aria-label": "Alarm" },
-            h("div", { className: "al-bar" },
-                h("button", { type: "button", className: "al-ib", "aria-label": "Kembali", onClick: onClose }, ic("AlBack", 22, 2)),
-                h("b", null, "Alarm"), A.isNative ? h("button", { type: "button", className: "al-ib", "aria-label": "Izin HP", onClick: () => { try { window.dispatchEvent(new Event("ej-open-perm")); } catch (e) { } } }, ic("Shield", 21, 1.8)) : h("span", { className: "al-ib ph" })),
+            h(PageHead, { title: "Alarm", tool: true, curId: "alarm", sub: "Pengingat \u00B7 " + A.list.filter(a => a.on).length + " aktif", onBack: onClose, right: A.isNative ? h("button", { type: "button", className: "icon-btn hub-back", "aria-label": "Izin HP", onClick: () => { try { window.dispatchEvent(new Event("ej-open-perm")); } catch (e) { } } }, ic("Shield", 19, 1.8)) : null }),
             h("div", { className: "al-scroll", onScroll: onScroll },
                 h("div", { className: "al-next" },
                     h("small", null, nx ? "Alarm berikutnya" : "Tidak ada alarm aktif"),

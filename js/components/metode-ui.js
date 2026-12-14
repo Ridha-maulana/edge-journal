@@ -124,10 +124,7 @@ const mvDlIcon = size => React.createElement("svg", { width: size || 20, height:
 function MetodePdfView({ onBack }) {
     const [z, setZ] = useState(0), Z = [100, 160, 240];
     return React.createElement("section", { className: "mt mv" },
-        React.createElement("div", { className: "sp-head" },
-            React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Kembali ke penjelasan", onClick: onBack }, React.createElement(ChevronLeft, { size: 24 })),
-            React.createElement("h1", { style: { margin: 0 } }, "SOP Master Lengkap"),
-            React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Unduh PDF", onClick: mvDownloadPdf }, mvDlIcon(20))),
+        React.createElement(PageHead, { title: "SOP Master Lengkap", sub: "PDF asli \u00B7 " + MV_PDF.pages.length + " halaman", onBack: onBack, backLabel: "Kembali ke penjelasan", right: React.createElement("button", { type: "button", className: "icon-btn hub-back", "aria-label": "Unduh PDF", onClick: mvDownloadPdf }, mvDlIcon(18)) }),
         React.createElement("div", { className: "mv-zm" },
             React.createElement("span", null, "PDF asli · " + MV_PDF.pages.length + " halaman · geser untuk melihat sisi lain"),
             React.createElement("button", { type: "button", "aria-label": "Perkecil", disabled: z === 0, onClick: () => setZ(Math.max(0, z - 1)) }, "−"),
@@ -159,6 +156,7 @@ function MetodePage({ onBack, sec, tab }) {
         document.addEventListener('keydown', k);
         return () => document.removeEventListener('keydown', k);
     }, [edit, pdf]);
+    useSubOpen();
     useBackLayer(true, onBack);
     useBackLayer(pdf, () => { setPdf(false); try { window.scrollTo(0, 0); } catch (e) { } });
     useBackLayer(edit, () => setEdit(false));
@@ -174,9 +172,7 @@ function MetodePage({ onBack, sec, tab }) {
         return React.createElement(MetodePdfView, { onBack: () => { setPdf(false); try { window.scrollTo(0, 0); } catch (e) { } } });
     if (edit)
         return React.createElement("section", { className: "mt" },
-            React.createElement("div", { className: "sp-head" },
-                React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Batal", onClick: () => setEdit(false) }, React.createElement(ChevronLeft, { size: 24 })),
-                React.createElement("h1", { style: { margin: '0 44px 0 0' } }, "Ubah metode")),
+            React.createElement(PageHead, { title: "Ubah metode", sub: "Metode Satu Warna \u00B7 perubahan ikut tersinkron", onBack: () => setEdit(false), backLabel: "Batal" }),
             React.createElement("p", { className: "mt-help" }, "Ubah teks seperlunya. Perubahan tersimpan di akun ini dan ikut tersinkron ke perangkat lain."),
             M.SECS.map(s => React.createElement("div", { key: s.n, className: "mt-eg" },
                 React.createElement("div", { className: "mt-eh" }, React.createElement("span", { className: "mt-nn" }, s.n), React.createElement("b", null, secTitle(s))),
@@ -235,10 +231,7 @@ function MetodePage({ onBack, sec, tab }) {
             React.createElement("div", { className: "mt-lg" }, d.logFormat));
     };
     return React.createElement("section", { className: "mt mv" },
-        React.createElement("div", { className: "sp-head" },
-            React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Kembali", onClick: onBack }, React.createElement(ChevronLeft, { size: 24 })),
-            React.createElement("h1", { style: { margin: 0 } }, "Metode Satu Warna"),
-            React.createElement("button", { type: "button", className: "sp-back", "aria-label": "Ubah teks metode", onClick: startEdit }, React.createElement(Pencil, { size: 20 }))),
+        React.createElement(PageHead, { title: "Metode Satu Warna", tool: true, onBack: onBack, right: React.createElement("button", { type: "button", className: "icon-btn hub-back", "aria-label": "Ubah teks metode", onClick: startEdit }, React.createElement(Pencil, { size: 18 })) }),
         React.createElement("button", { type: "button", className: "mt-all", onClick: toAll }, (allOpen ? "Tutup semua" : "Buka semua") + " · " + M.SECS.length + " bagian"),
         React.createElement("div", { className: "mv-pn" }, M.SECS.map(s => React.createElement("div", { key: s.n, className: "mt-ac" + (open[s.n] ? " open" : ""), "data-n": s.n },
             React.createElement("button", { type: "button", className: "mt-ach", "aria-expanded": !!open[s.n], onClick: () => toggle(s.n) },

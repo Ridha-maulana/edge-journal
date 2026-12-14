@@ -61,7 +61,7 @@
         ];
         if (embed) return h('div', { className: 'fx-embed' }, body);
         if (inline) return h('div', { className: 'cd-pn fx-pn' }, h('button', { type: 'button', className: 'fx-back', onClick: onBack }, '‹ Kembali'), body);
-        return h('section', null, h(SubHead, { title: 'Standar akun', onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, body));
+        return h('section', null, h(SubHead, { title: 'Standar akun', sub: 'Lot, SL, dan TP standar akun ' + acc.name, tool: true, onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, body));
     }
 
     /* ---------- Konversi mata uang ---------- */
@@ -156,7 +156,7 @@
                 onOpenStd ? h('button', { key: 'os', type: 'button', className: 'fx-btn2', onClick: onOpenStd }, 'Buka Standar akun') : null,
                 h('p', { key: 'fn', className: 'fx-note' }, 'Lot, SL dan TP di kolom kanan bisa kamu ubah sebelum diterapkan. Hasilnya langsung jadi standar akun dan dipakai Rapor DNA. Kurs 1 USD = 100 USC. Cadangan akun dibuat otomatis, jadi bisa dibatalkan.')];
         }
-        return h('section', null, h(SubHead, { title: 'Konversi mata uang', onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, head, body));
+        return h('section', null, h(SubHead, { title: 'Konversi mata uang', tool: true, onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, head, body));
     }
     window.AcctStd = AcctStd; window.FxPage = FxPage;
 })();

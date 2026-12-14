@@ -94,7 +94,7 @@ function CodesPage({ onBack, tab: tab0 }) {
             h(ChevronRight, { size: 16 }));
     };
     return h("section", null,
-        h(SubHead, { title: "Kode & Alasan", onBack: onBack }),
+        h(SubHead, { title: "Kode & Alasan", tool: true, onBack: onBack }),
         h("div", { className: "acc-panel sp-panel cd-pn" },
             h("div", { className: "cd-sync" }, h("i", null), "Tersimpan otomatis dan ikut sinkron saat login online", h("span", null, when ? "diubah " + when : "bawaan")),
             h("div", { className: "cd-tabs", role: "tablist" }, CD_TABS.map(t => h("button", { type: "button", key: t[0], role: "tab", "aria-selected": tab === t[0], className: tab === t[0] ? "on" : "", onClick: () => setTab(t[0]) }, t[1], h("small", null, nums[t[0]] + " " + t[2])))),

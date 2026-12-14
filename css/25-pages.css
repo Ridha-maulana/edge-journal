@@ -1230,3 +1230,19 @@ html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .as-edit{color:inheri
 .fx-st .r1 button{margin-left:auto;display:flex;align-items:center;gap:6px;height:32px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:none;color:inherit;font-weight:600;font-size:12px;line-height:1}.fx-st .r1 button:disabled{opacity:.6}
 .fx-st .r1 button.sp svg{animation:fxspin 1s linear infinite}@keyframes fxspin{to{transform:rotate(360deg)}}
 .fx-st p{margin:6px 0 0;font-size:11.5px;line-height:1.5;opacity:.65;text-align:justify}
+
+/* v5.17.31: kepala halaman dalam bergaya Statistik, judul tool = menu, menu bawah hanya di 4 halaman utama */
+.sp-hd2{margin:2px 0 var(--s4,16px);padding-bottom:var(--s4,16px);border-bottom:1px solid var(--c255,rgba(128,128,128,.2))}
+.sp-hd2 .hub-row{gap:12px}
+.sp-hd2 .hub-ttl.st{cursor:default}
+.sp-hd2 .hub-ttl h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-hd2 .hub-ttl h3.sm{font-size:23px!important}
+.sp-hd2 .hub-sub{margin-top:6px}
+.sp-hd2 .hub-row .hub-back+.hub-ttl{margin-right:auto}
+.al-page .sp-hd2{margin:0 16px;padding:8px 0 14px}
+body.sub-open .bottom-nav,body.sub-open .fab,body.add-open .bottom-nav,body.add-open .fab{display:none!important}
+body.sub-open .app-shell,body.add-open .app-shell{padding-bottom:24px!important}
+.pk-tool{gap:12px}
+.pk-tool .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--c123,rgba(128,128,128,.14));color:var(--c109,inherit);flex:none}
+html body.add-open .modal-backdrop.fs{bottom:0!important}
+html body.add-open .modal.fs{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}

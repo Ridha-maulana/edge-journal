@@ -358,7 +358,7 @@ function PinPage({ onBack }) {
     const bioRow = (kind, icon, name, ok) => row(icon, name, bioSub(kind, ok), sw(cfg[kind], () => toggleBio(kind), name, !cfg[kind] && !(bs && bs.native && bs[kind])));
     const w = lockWord(type);
     return h("section", { className: "pin-page" },
-        h(SubHead, { title: "Kunci aplikasi", onBack }),
+        h(SubHead, { title: "Kunci aplikasi", tool: true, onBack }),
         h("div", { className: "pin-grp" }, row('Lock', 'Kunci aplikasi', enabled ? 'Minta kunci saat aplikasi dibuka' : 'Aplikasi minta PIN atau pola setiap dibuka ulang', sw(enabled, () => enabled ? verifyThen(() => { window.PIN.clear(); close(); }) : setFlow({ k: 'pick' }), 'Kunci aplikasi', !enabled && !(can && cl.hasAcct)))),
         !enabled && !can && h("p", { className: "pin-note" }, "Perangkat atau peramban ini tidak mendukung penyimpanan kunci yang aman (perlu koneksi https)."),
         !enabled && can && !cl.hasAcct && h("p", { className: "pin-note" }, "Masuk ke akun online dulu (Profil atau Tools). Kunci yang lupa direset dengan password akun, jadi akun diperlukan."),

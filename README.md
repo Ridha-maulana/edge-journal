@@ -1,4 +1,4 @@
-# Edge Journal v5.17.30
+# Edge Journal v5.17.31
 
 Jurnal trading pribadi (PWA) — React 19, tanpa build tool, jalan langsung di GitHub Pages.
 Data tersimpan lokal (localStorage) dan bisa disinkronkan online lewat Firebase (Auth + Firestore).

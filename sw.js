@@ -1,4 +1,4 @@
-const C='ej3-5.17.30';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.17.31';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',

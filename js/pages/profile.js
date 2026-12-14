@@ -56,6 +56,7 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
     const signed = !!(st && st.user);
     if (page) {
         const titles = { account: 'Account management', sync: 'Sinkron online', backup: 'Cloud backup', export: 'Export & share' };
+        const subs = { account: 'Akun, deposit & WD, sampah', sync: 'Simpan dan sinkron data ke akun online', backup: 'File cadangan JSON', export: 'Bagikan jurnal ' + activeAccount.name + ' ke CSV' };
         const body = page === 'account'
             ? React.createElement(AccountModal, { inline: true, initialMode: aMode, key: activeAccount.id + ':' + accounts.length + ':' + aMode, accounts: accounts, activeAccount: activeAccount, onSelect: onSelect, onCreate: onCreate, onDelete: onDelete, onUpdate: onUpdate, onCapital: onCapital, onBackup: onBackup, onRestore: onRestore, onExport: onExport, trash: trash, onTrashRestore: onTrashRestore, onTrashPurge: onTrashPurge, onTrashEmpty: onTrashEmpty })
             : page === 'sync' ? React.createElement(CloudSyncCard, null)
@@ -68,7 +69,7 @@ function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, on
                 : React.createElement("div", { className: "tool-card" }, React.createElement("p", { className: "sync-note", style: { marginTop: 0 } }, "Bagikan jurnal " + activeAccount.name + " ke CSV."),
                     React.createElement("button", { className: "secondary-btn", onClick: onExport }, React.createElement(Download, { size: 16 }), " Share CSV"));
         return React.createElement("section", null,
-            React.createElement(SubHead, { title: titles[page], onBack: () => { if (page === 'account' && from) { const t = from; setFrom(null); setPage(null); setAMode('manage'); window.dispatchEvent(new CustomEvent('ej-goto', { detail: t })); } else go(null); } }),
+            React.createElement(SubHead, { title: titles[page], sub: subs[page], onBack: () => { if (page === 'account' && from) { const t = from; setFrom(null); setPage(null); setAMode('manage'); window.dispatchEvent(new CustomEvent('ej-goto', { detail: t })); } else go(null); } }),
             React.createElement("div", { className: "pf-flat" }, body));
     }
     return React.createElement("section", { className: "pf" },

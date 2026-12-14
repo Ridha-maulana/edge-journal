@@ -28,7 +28,7 @@
         const ok = st.user && st.state === 'synced', busy = st.state === 'syncing' || st.state === 'dirty';
         const label = !st.user ? 'Belum masuk akun' : ok ? 'Tersinkron' : busy ? 'Menyinkronkan' : st.state === 'offline' ? 'Offline' : st.state === 'conflict' ? 'Perlu pilih data' : 'Belum tersinkron';
         return h('section', { className: 'an-page' },
-            h(SubHead, { title: 'Pengaturan tersimpan', onBack }),
+            h(SubHead, { title: 'Pengaturan tersimpan', tool: true, onBack }),
             h('div', { className: 'sv-top' }, h('i', { style: ok ? null : { background: 'var(--c122)' } }), h('b', null, label), h('span', null, ok ? ago(st.lastSyncAt) : '')),
             h('div', { className: 'an-lb' }, 'Tersimpan online'),
             h('div', { className: 'sv-g' }, ON.map(r => row(r, 'online'))),

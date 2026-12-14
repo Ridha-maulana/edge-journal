@@ -193,7 +193,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         const sw = (key, t, s) => h('div', { className: 'pin-row', key }, h('div', { className: 'pin-tx' }, h('b', null, t), h('small', null, s)),
             h('button', { type: 'button', className: 'pin-sw' + (cfg[key] ? ' on' : ''), role: 'switch', 'aria-checked': !!cfg[key], 'aria-label': t, onClick: () => A.setCfg({ [key]: !cfg[key] }) }));
         return h('section', { className: 'an-page' },
-            h(SubHead, { title: 'Analisa sebelum entry', onBack }),
+            h(SubHead, { title: 'Analisa sebelum entry', tool: true, onBack }),
             h('div', { className: 'pin-grp' },
                 sw('on', 'Wajib analisa sebelum entry', 'Posisi tanpa analisa setelah alarm dicatat pelanggaran'),
                 sw('askTaken', 'Tanya "sesi diambil?"', 'Muncul setelah posisi disimpan'),

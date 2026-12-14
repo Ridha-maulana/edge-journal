@@ -39,29 +39,6 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         return () => clearTimeout(carT.current);
     }, [page, needle]);
     const go = (v, o) => { setAp(o || { dlg: null, scroll: null }); setPage(v); try { window.scrollTo(0, 0); } catch (e) { } };
-    if (page === 'appearance')
-        return React.createElement("section", null,
-            React.createElement(SubHead, { title: "Tampilan aplikasi", onBack: () => go(null) }),
-            React.createElement("div", { className: "acc-list" },
-                React.createElement(AppearanceRows, { openDlg: ap.dlg, scrollTo: ap.scroll, homeT: homeT, onHome: onHome, headerVariant: headerVariant, onHeaderVariant: onHeaderVariant, navVariant: navVariant, onNavVariant: onNavVariant })));
-    if (page === 'metode')
-        return React.createElement(window.MetodePage, { onBack: () => go(null), sec: ap.sec, tab: ap.tab });
-    if (page === 'codes')
-        return React.createElement(window.CodesPage, { onBack: () => go(null), tab: ap.tab });
-    if (page === 'fx' && window.FxPage)
-        return React.createElement(window.FxPage, { onBack: () => go(null), accounts: accounts || [account], account: account, onUpdateAcc: onUpdateAcc, onOpenStd: () => go('std') });
-    if (page === 'std' && window.AcctStd)
-        return React.createElement(window.AcctStd, { account: account, onBack: () => go(null), onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
-    if (page === 'pin')
-        return React.createElement(window.PinPage, { onBack: () => go(null) });
-    if (page === 'ana')
-        return React.createElement(window.AnaPage, { onBack: () => go(null) });
-    if (page === 'sync')
-        return React.createElement(window.PrefsPage, { onBack: () => go(null) });
-    if (page === 'risk')
-        return React.createElement("section", null,
-            React.createElement(SubHead, { title: "Risk calculator", onBack: () => go(null) }),
-            React.createElement("div", { className: "acc-panel sp-panel" }, window.LotStdCard ? React.createElement(window.LotStdCard) : null, React.createElement(RiskCalc, { account: account, onTrade: onCalcTrade })));
     const st = EJ.state, th = EJ.THEMES[st.theme], mode = { light: 'Terang', dark: 'Gelap', auto: 'Otomatis' }[st.mode] || '';
     const themeName = th ? th.name : '';
     const bal = money(acctNowBal(account), account.currency);
@@ -94,6 +71,35 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         carT.current = setTimeout(() => { if (!carRef.current) return; const x = carRef.current.scrollLeft; if (x < g.set * 0.5) carJump(carRef.current, g.set); else if (x > g.set * 1.5) carJump(carRef.current, -g.set); }, 160);
     };
     const TOOL = { fx: { name: 'KALKULATOR', tc: '#14b8a6', icon: 'Coins' }, risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' }, sync: { name: 'DATA', tc: '#0ea5e9', icon: 'Cloud' } };
+    /* v5.17.31: daftar tool untuk menu pop up di judul halaman tool (SubHead tool:true) */
+    const PT = { risk: 'Risk calculator', alarm: 'Alarm', look: 'Tampilan aplikasi', metode: 'Metode Satu Warna', codes: 'Kode & Alasan', pin: 'Kunci aplikasi', ana: 'Analisa sebelum entry', sync: 'Pengaturan tersimpan', fx: 'Konversi mata uang' };
+    const I2P = { look: 'appearance' }, P2I = { appearance: 'look', std: 'fx' };
+    const pickTool = id => { if (id === 'alarm') { setAp({ dlg: null, scroll: null }); setPage(null); setAlarmOpen(true); } else { setAlarmOpen(false); go(I2P[id] || id); } };
+    window.__toolNav = { items: all.map(t => ({ id: t.id, title: PT[t.id] || t.title, sb: t.sb, cat: t.cat.charAt(0) + t.cat.slice(1).toLowerCase(), icon: TOOL[t.id].icon })), cur: alarmOpen ? 'alarm' : (P2I[page] || page), go: pickTool };
+    useEffect(() => () => { window.__toolNav = null; }, []);
+    if (page === 'appearance')
+        return React.createElement("section", null,
+            React.createElement(SubHead, { title: "Tampilan aplikasi", tool: true, onBack: () => go(null) }),
+            React.createElement("div", { className: "acc-list" },
+                React.createElement(AppearanceRows, { openDlg: ap.dlg, scrollTo: ap.scroll, homeT: homeT, onHome: onHome, headerVariant: headerVariant, onHeaderVariant: onHeaderVariant, navVariant: navVariant, onNavVariant: onNavVariant })));
+    if (page === 'metode')
+        return React.createElement(window.MetodePage, { onBack: () => go(null), sec: ap.sec, tab: ap.tab });
+    if (page === 'codes')
+        return React.createElement(window.CodesPage, { onBack: () => go(null), tab: ap.tab });
+    if (page === 'fx' && window.FxPage)
+        return React.createElement(window.FxPage, { onBack: () => go(null), accounts: accounts || [account], account: account, onUpdateAcc: onUpdateAcc, onOpenStd: () => go('std') });
+    if (page === 'std' && window.AcctStd)
+        return React.createElement(window.AcctStd, { account: account, onBack: () => go(null), onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
+    if (page === 'pin')
+        return React.createElement(window.PinPage, { onBack: () => go(null) });
+    if (page === 'ana')
+        return React.createElement(window.AnaPage, { onBack: () => go(null) });
+    if (page === 'sync')
+        return React.createElement(window.PrefsPage, { onBack: () => go(null) });
+    if (page === 'risk')
+        return React.createElement("section", null,
+            React.createElement(SubHead, { title: "Risk calculator", tool: true, onBack: () => go(null) }),
+            React.createElement("div", { className: "acc-panel sp-panel" }, window.LotStdCard ? React.createElement(window.LotStdCard) : null, React.createElement(RiskCalc, { account: account, onTrade: onCalcTrade })));
     let results = null;
     if (needle) {
         const E = [];
