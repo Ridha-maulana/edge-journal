@@ -1,6 +1,6 @@
 /* Pilihan (TSelect) dan pemilih tanggal/waktu (DateField) */
 "use strict";
-function TSelect({ value, onChange, options, title, trigger }) {
+function TSelect({ value, onChange, options, title, trigger, sheet, sub }) {
     const [open, setOpen] = useState(false);
     useBackLayer(open, () => setOpen(false));
     const opts = options.map(o => typeof o === 'string' ? { v: o, l: o } : o);
@@ -9,7 +9,11 @@ function TSelect({ value, onChange, options, title, trigger }) {
         trigger ? trigger(cur, () => setOpen(true)) : React.createElement("button", { type: "button", className: "tsel", onClick: () => setOpen(true) },
             React.createElement("span", null, cur.s || cur.l),
             React.createElement(ChevronDown, { size: 15 })),
-        open && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
+        open && sheet && React.createElement(PickSheet, { title: title || 'Pilih', sub: sub || '', onClose: () => setOpen(false),
+            body: React.createElement("div", { role: "listbox" }, opts.map(o => React.createElement("button", { type: "button", key: o.v, role: "option", "aria-selected": o.v === value, className: "pk-r" + (o.v === value ? " on" : ""), onClick: () => { setOpen(false); onChange(o.v); } },
+                React.createElement("span", { className: "t" }, React.createElement("b", null, o.l), o.d ? React.createElement("small", null, o.d) : null),
+                React.createElement("span", { className: "rdo" })))) }),
+        open && !sheet && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
                 setOpen(false); } },
             React.createElement("div", { className: "tsel-sheet" },
                 React.createElement("div", { className: "tsel-title" }, title || 'Pilih'),

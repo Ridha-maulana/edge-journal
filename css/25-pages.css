@@ -1218,3 +1218,8 @@ html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .secondary-btn{displa
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .button-row>:first-child,html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .tool-card>.secondary-btn:only-of-type{background:var(--ej-ik,#e8ecef)!important;color:var(--ej-cv,#10151a)!important;border-color:transparent!important}
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .as-edit{color:inherit!important}
 .fx-embed .fx-btn:disabled{opacity:.35}
+
+/* v5.17.28: baris risiko satu baris, catatan rata kanan-kiri, kolom terkunci */
+.fx-rk{gap:8px}.fx-rk>span,.fx-rk>b{white-space:nowrap;font-size:13px;flex:0 0 auto}.fx-rk>span:first-child{flex:1 1 auto;min-width:0;font-size:14px}
+.fx-note,.fx-ht,.fx-sub{text-align:justify;text-justify:inter-word}
+.fx-ed.off{opacity:.55}
