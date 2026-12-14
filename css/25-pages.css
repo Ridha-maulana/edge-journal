@@ -1186,9 +1186,11 @@ html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat{background:none!impor
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat :is(.tool-card,.acct-inline,.acct-inline-body){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;backdrop-filter:none!important}
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .tool-head{display:none!important}
 /* tab: teks dengan garis bawah */
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs{display:flex!important;gap:22px!important;overflow-x:auto;border:0!important;border-bottom:1px solid var(--fxl)!important;margin:4px 0 14px!important;padding:0!important;scrollbar-width:none;background:none!important}
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button{flex:none;background:none!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;margin:0 0 -1px!important;padding:10px 0 11px!important;opacity:.55;font-size:14.5px!important;font-weight:600;color:inherit!important;box-shadow:none!important}
-html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button.active{opacity:1;border-bottom-color:currentColor!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs{display:flex!important;gap:6px!important;overflow-x:auto;border:0!important;border-bottom:1px solid var(--fxl)!important;margin:2px 0 14px!important;padding:0 0 12px!important;scrollbar-width:none;background:none!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs::-webkit-scrollbar{display:none}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button{flex:none;display:inline-flex!important;align-items:center;justify-content:center;gap:5px!important;height:34px;min-height:34px!important;margin:0!important;padding:0 10px!important;border-radius:999px!important;background:none!important;border:1px solid color-mix(in srgb,currentColor 28%,transparent)!important;font-size:12px!important;font-weight:600!important;line-height:1!important;letter-spacing:0!important;color:inherit!important;box-shadow:none!important;opacity:1;white-space:nowrap}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button.active{background:var(--ej-ik,#e8ecef)!important;color:var(--ej-cv,#10151a)!important;border-color:transparent!important;font-weight:700!important}
+html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-tabs button .tr-badge{margin:0 0 0 1px;min-width:15px;height:15px;font-size:10px;padding:0 4px}
 /* akun aktif */
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-summary{background:none!important;border:0!important;padding:0!important;margin:0 0 4px!important}
 html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .account-summary .as-head span{letter-spacing:0!important;text-transform:none!important;font-size:13px;opacity:.6}
@@ -1223,3 +1225,8 @@ html:not(#a):not(#b):not(#c):not(#d):not(#e) body .pf-flat .as-edit{color:inheri
 .fx-rk{gap:8px}.fx-rk>span,.fx-rk>b{white-space:nowrap;font-size:13px;flex:0 0 auto}.fx-rk>span:first-child{flex:1 1 auto;min-width:0;font-size:14px}
 .fx-note,.fx-ht,.fx-sub{text-align:justify;text-justify:inter-word}
 .fx-ed.off{opacity:.55}
+/* v5.17.30: status kurs + tombol Perbarui */
+.fx-st{margin:0 0 12px}.fx-st .r1{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}.fx-st .r1 i{width:8px;height:8px;border-radius:50%;background:#22b573;flex:none}.fx-st .r1 i.w{background:#e0a23a}
+.fx-st .r1 button{margin-left:auto;display:flex;align-items:center;gap:6px;height:32px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);background:none;color:inherit;font-weight:600;font-size:12px;line-height:1}.fx-st .r1 button:disabled{opacity:.6}
+.fx-st .r1 button.sp svg{animation:fxspin 1s linear infinite}@keyframes fxspin{to{transform:rotate(360deg)}}
+.fx-st p{margin:6px 0 0;font-size:11.5px;line-height:1.5;opacity:.65;text-align:justify}

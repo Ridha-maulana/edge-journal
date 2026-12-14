@@ -81,12 +81,15 @@
         const curOpts = (base, now) => curs.map(c => { const rr = base && c.v !== base ? FX.rate(base, c.v) : null; return { v: c.v, l: c.l, d: c.v === now ? 'Dipakai sekarang' : rr ? '1 ' + base + ' = ' + fmtRate(rr) + ' ' + c.v : '' }; });
         const selRow = (left, sub) => (cur, open) => h('button', { type: 'button', className: 'fx-sel1', onClick: open }, h('b', null, left), sub ? h('em', null, sub) : null, h(ChevronDown, { size: 16 }));
         const curBtn = (cur, open) => h('button', { type: 'button', className: 'fx-cur', onClick: open }, cur.v, h(ChevronDown, { size: 15 }));
-        const upd = fx.ok ? 'diperbarui ' + FX.hhmm(fx.t) : fx.busy ? 'mengambil kurs...' : 'belum ada kurs';
-        const head = [h('div', { key: 'sy', className: 'cd-sync' }, h('i', { className: fx.fresh ? '' : 'warn' }), fx.fresh ? 'Kurs online, otomatis diperbarui' : (fx.err || 'Kurs belum diperbarui'), h('span', null, upd)),
+        const stTitle = fx.busy ? 'Mengambil kurs...' : fx.err ? (fx.ok ? 'Tidak ada internet' : 'Kurs belum tersedia') : fx.fresh ? 'Kurs online' : 'Kurs belum diperbarui';
+        const stNote = fx.ok ? (fx.err ? 'Memakai kurs terakhir yang diambil ' + when(fx.t) + '. Hubungkan internet lalu tekan Perbarui.' : 'Terakhir diambil ' + when(fx.t) + '. Otomatis diperbarui tiap 6 jam saat halaman ini dibuka.') : 'Belum ada kurs. Hubungkan internet lalu tekan Perbarui.';
+        const head = [h('div', { key: 'sy', className: 'fx-st' },
+                h('div', { className: 'r1' }, h('i', { className: fx.err || (!fx.fresh && !fx.busy) ? 'w' : '' }), stTitle,
+                    h('button', { type: 'button', className: fx.busy ? 'sp' : '', disabled: fx.busy, onClick: () => FX.refresh(true) }, h(Icon, { name: 'AmSync', size: 14 }), 'Perbarui')),
+                h('p', null, stNote)),
             h('div', { key: 'tb', className: 'fx-tabs', role: 'tablist' },
                 h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'kurs', className: tab === 'kurs' ? 'on' : '', onClick: () => setTab('kurs') }, 'Kurs'),
                 h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'akun', className: tab === 'akun' ? 'on' : '', onClick: () => setTab('akun') }, 'Akun'))];
-        const refreshBtn = !fx.fresh ? h('button', { key: 'rf', type: 'button', className: 'fx-btn2', disabled: fx.busy, onClick: () => FX.refresh(true) }, fx.busy ? 'Mengambil kurs...' : 'Ambil kurs sekarang') : null;
         let body;
         if (tab === 'kurs') {
             const a = num(amt), r = FX.rate(from, to), res = r && a >= 0 ? a * r : null;
@@ -98,7 +101,6 @@
                 h('p', { key: 'sb', className: 'fx-sub' }, r ? '1 ' + from + ' = ' + fmtRate(r) + ' ' + to : (fx.err || 'Hubungkan internet untuk mengambil kurs.')),
                 r ? h('div', { key: 'cg', className: 'cd-g' }, h('span', { className: 'gn' }, 'Jumlah yang sama di mata uang lain')) : null,
                 r ? curs.filter(c => c.v !== from && c.v !== to).map(c => { const rr = FX.rate(from, c.v); return rr ? h('div', { key: c.v, className: 'cd-r fx-row' }, h('span', { className: 't' }, h('b', null, c.l), h('small', null, '1 ' + from + ' = ' + fmtRate(rr) + ' ' + c.v)), h('b', null, a >= 0 ? money(a * rr, c.v, true) : '—')) : null; }) : null,
-                refreshBtn,
                 h('p', { key: 'nt', className: 'fx-note' }, 'Kurs diambil dari internet dan disimpan di HP. Tanpa internet, memakai kurs terakhir dan tertulis jam diperbaruinya. Sumber: ExchangeRate-API. USC dihitung dari USD × 100. Kurs hanya perkiraan, bukan kurs broker.')];
         } else {
             const same = nto === acc.currency, r = same ? 1 : FX.rate(acc.currency, nto), bal = Number(acc.balance) || 0, balNow = acctNowBal(acc);
@@ -152,7 +154,6 @@
                 h('button', { key: 'ap', type: 'button', className: 'fx-btn', disabled: !valid || blocked, onClick: apply }, same ? 'Simpan standar' : 'Terapkan ke akun'),
                 bak ? h('button', { key: 'un', type: 'button', className: 'fx-btn2', onClick: undo }, 'Batalkan konversi terakhir (' + when(bak.t) + ')') : null,
                 onOpenStd ? h('button', { key: 'os', type: 'button', className: 'fx-btn2', onClick: onOpenStd }, 'Buka Standar akun') : null,
-                refreshBtn,
                 h('p', { key: 'fn', className: 'fx-note' }, 'Lot, SL dan TP di kolom kanan bisa kamu ubah sebelum diterapkan. Hasilnya langsung jadi standar akun dan dipakai Rapor DNA. Kurs 1 USD = 100 USC. Cadangan akun dibuat otomatis, jadi bisa dibatalkan.')];
         }
         return h('section', null, h(SubHead, { title: 'Konversi mata uang', onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, head, body));

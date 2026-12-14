@@ -2,6 +2,8 @@
 "use strict";
 function AccountModal({ inline = false, initialMode = 'manage', accounts, activeAccount, onClose, onSelect, onCreate, onDelete, onUpdate, onCapital, onBackup, onRestore, onExport, trash = [], onTrashRestore, onTrashPurge, onTrashEmpty }) {
     const [mode, setMode] = useState(initialMode);
+    const tabsRef = React.useRef(null);
+    React.useEffect(() => { const t = tabsRef.current, a = t && t.querySelector('button.active'); if (t && a) t.scrollTo({ left: Math.max(0, a.offsetLeft - 16), behavior: 'smooth' }); }, [mode]);
     const [editing, setEditing] = useState(false);
     const [nameDraft, setNameDraft] = useState('');
     const [form, setForm] = useState({ name: '', firstDeposit: new Date().toISOString().slice(0, 10), currency: 'USD', balance: '' });
@@ -40,12 +42,11 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                     React.createElement("h2", null, "Account management")),
                 !inline && React.createElement("button", { className: "icon-btn", onClick: onClose },
                     React.createElement(X, { size: 19 }))),
-            React.createElement("div", { className: "account-tabs" },
-                React.createElement("button", { className: mode === 'manage' ? 'active' : '', onClick: () => setMode('manage') }, "Accounts"),
-                React.createElement("button", { className: mode === 'capital' ? 'active' : '', onClick: () => setMode('capital') }, "Deposit / WD"),
-                React.createElement("button", { className: mode === 'new' ? 'active' : '', onClick: () => setMode('new') }, "Add account"),
-                React.createElement("button", { className: mode === 'backup' ? 'active' : '', onClick: () => setMode('backup') }, "Backup"),
-                React.createElement("button", { className: mode === 'trash' ? 'active' : '', onClick: () => setMode('trash') }, "Sampah", trash.length ? React.createElement("em", { className: "tr-badge" }, trash.length) : null)),
+            React.createElement("div", { className: "account-tabs", ref: tabsRef },
+                React.createElement("button", { className: mode === 'manage' ? 'active' : '', onClick: () => setMode('manage') }, React.createElement(Icon, { name: "AmUsers", size: 14 }), "Accounts"),
+                React.createElement("button", { className: mode === 'capital' ? 'active' : '', onClick: () => setMode('capital') }, React.createElement(Icon, { name: "Wallet", size: 14 }), "Deposit / WD"),
+                React.createElement("button", { className: mode === 'new' ? 'active' : '', onClick: () => setMode('new') }, React.createElement(Icon, { name: "AmPlus", size: 14 }), "Add account"),
+                React.createElement("button", { className: mode === 'trash' ? 'active' : '', onClick: () => setMode('trash') }, React.createElement(Icon, { name: "Trash2", size: 14 }), "Sampah", trash.length ? React.createElement("em", { className: "tr-badge" }, trash.length) : null)),
             mode === 'manage' && React.createElement(React.Fragment, null,
                 React.createElement("div", { className: "account-summary" },
                     React.createElement("div", { className: "as-head" },
@@ -145,36 +146,5 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                 React.createElement("button", { className: "primary-btn", type: "submit" },
                     React.createElement(Plus, { size: 16 }),
                     " Create account")),
-            mode === 'backup' && React.createElement("div", { className: "backup-panel" },
-                React.createElement("div", { className: "backup-row" },
-                    React.createElement("div", { className: "tool-icon purple" },
-                        React.createElement(Cloud, null)),
-                    React.createElement("div", null,
-                        React.createElement("strong", null, "Create Cloud Backup"),
-                        React.createElement("p", null, "Unduh seluruh akun dan eksekusi dalam satu file JSON yang bisa dipulihkan.")),
-                    React.createElement("button", { className: "secondary-btn", onClick: onBackup },
-                        React.createElement(Download, { size: 14 }),
-                        " Backup")),
-                React.createElement("div", { className: "backup-row" },
-                    React.createElement("div", { className: "tool-icon green" },
-                        React.createElement(Upload, null)),
-                    React.createElement("div", null,
-                        React.createElement("strong", null, "Restore Last Backup"),
-                        React.createElement("p", null, "Masukkan file JSON backup yang pernah disimpan.")),
-                    React.createElement("label", { className: "secondary-btn" },
-                        React.createElement(Upload, { size: 14 }),
-                        " Restore",
-                        React.createElement("input", { type: "file", accept: "application/json", hidden: true, onChange: e => { var _a; return onRestore((_a = e.target.files) === null || _a === void 0 ? void 0 : _a[0]); } }))),
-                React.createElement("div", { className: "backup-row" },
-                    React.createElement("div", { className: "tool-icon orange" },
-                        React.createElement(Share2, null)),
-                    React.createElement("div", null,
-                        React.createElement("strong", null, "Share CSV"),
-                        React.createElement("p", null, "Ekspor eksekusi akun aktif untuk spreadsheet.")),
-                    React.createElement("button", { className: "secondary-btn", onClick: onExport },
-                        React.createElement(Download, { size: 14 }),
-                        " CSV")),
-                React.createElement("p", { className: "helper-note" },
-                    React.createElement(CircleHelp, { size: 13 }),
-                    " Backup file ini bekerja lokal tanpa server; formatnya siap dipindahkan ke perangkat lain."))));
+            null));
 }
