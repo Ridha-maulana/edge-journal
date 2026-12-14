@@ -258,7 +258,8 @@ window.ANA = (function () {
         if (S.tc && S.tc.id === c.id) S.tc = null; if (S.cur && S.cur.id === c.id) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); } if (S.pu && S.pu.id === c.id) S.pu = null;
         save(); setUi(null);
     }
-    const pending = () => (S.pu && !CFG.test && CFG.on && !(S.pu.ub || []).includes(activeId())) ? S.pu : null;
+    /* v5.17.29: hanya akun yang mencentang sesi analisa itu yang melihat status Menunggu upload (akun tanpa sesi itu tidak) */
+    const pending = () => (S.pu && !CFG.test && CFG.on && !(S.pu.ub || []).includes(activeId()) && (!S.pu.sid || accOn(activeId(), S.pu.sid))) ? S.pu : null;
     /* layar alarm: bila alarm berbunyi di jam sesi dan sesi belum diambil, tombol Matikan jadi tombol analisa.
        Alarm tidak terikat akun, jadi cukup bila ada satu akun yang mencentang sesi itu. Mode uji ikut (slot asli jam sekarang).
        mode: start = Mulai analisa, resume = Lanjut analisa (jawaban terakhir belum selesai), add = Tambah posisi (analisa sudah selesai) */
