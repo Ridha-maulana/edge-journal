@@ -63,7 +63,7 @@ function AccountModal({ inline = false, initialMode = 'manage', accounts, active
                         money(acctNowBal(activeAccount), activeAccount.currency),
                         " \u00B7 First deposit ",
                         activeAccount.firstDeposit || '—')),
-                window.AcctStd && React.createElement(window.AcctStd, { embed: true, account: activeAccount, onUpdateAcc: (id, p) => onUpdate(p), onOpenFx: () => window.dispatchEvent(new CustomEvent('ej-goto-tool', { detail: 'fx' })) }),
+                window.AcctStd && React.createElement(window.AcctStd, { embed: true, account: activeAccount, onUpdateAcc: (id, p) => onUpdate(p), onOpenFx: () => { window.__toolsReturn = { from: window.__acctFrom || null }; window.dispatchEvent(new CustomEvent('ej-goto-tool', { detail: 'fx' })); } }),
                 React.createElement("div", { className: "fx-sec" }, React.createElement("b", null, "Semua akun"), React.createElement("span", null, "ketuk untuk pindah akun")),
                 React.createElement("div", { className: "account-list" }, accounts.map(a => React.createElement("div", { key: a.id, className: a.id === activeAccount.id ? 'account-list-item selected' : 'account-list-item', onClick: () => onSelect(a.id), role: "button", tabIndex: 0, onKeyDown: e => e.key === 'Enter' && onSelect(a.id) },
                     React.createElement("div", { className: "account-avatar" }, a.name.slice(0, 1).toUpperCase()),

@@ -43,10 +43,11 @@ function PfTile({ icon, title, sub, onOpen }) {
 }
 function AccountPage({ accounts, activeAccount, onSelect, onCreate, onDelete, onUpdate, onCapital, onExport, onBackup, onRestore, trash, onTrashRestore, onTrashPurge, onTrashEmpty }) {
     const st = useCloudStatus();
-    const [page, setPage] = useState(null);
+    /* v5.17.33: dibuka dari header / Konversi: langsung ke Account management, tanpa sempat tampil menu Profil */
+    const [page, setPage] = useState(() => window.__acctOpen ? 'account' : null);
     useEffect(() => { const f = e => { if (e.detail === 'account') setPage(null); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
-    const [aMode, setAMode] = useState('manage'), [from, setFrom] = useState(null);
-    useEffect(() => { const f = () => { const o = window.__acctOpen; if (!o) return; window.__acctOpen = null; setAMode(o.mode || 'manage'); setFrom(o.from && o.from !== 'account' ? o.from : null); setPage('account'); }; f(); window.addEventListener('acct-open', f); return () => window.removeEventListener('acct-open', f); }, []);
+    const [aMode, setAMode] = useState(() => (window.__acctOpen && window.__acctOpen.mode) || 'manage'), [from, setFrom] = useState(() => { const o = window.__acctOpen; return o && o.from && o.from !== 'account' ? o.from : null; });
+    useEffect(() => { const f = () => { const o = window.__acctOpen; if (!o) return; window.__acctOpen = null; setAMode(o.mode || 'manage'); setFrom(o.from && o.from !== 'account' ? o.from : null); window.__acctFrom = o.from && o.from !== 'account' ? o.from : null; setPage('account'); }; f(); window.addEventListener('acct-open', f); return () => window.removeEventListener('acct-open', f); }, []);
     const go = v => { setPage(v); try { window.scrollTo(0, 0); } catch (e) { } };
     const sy = syncShort(st), ss = acctStats(activeAccount), cur = activeAccount.currency;
     const email = st && st.user && st.user.email ? String(st.user.email) : '';

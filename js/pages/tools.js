@@ -14,14 +14,18 @@ function TlRow({ name, value, color, desc }) {
         React.createElement("div", { className: "tl-dash" }));
 }
 function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNavVariant, account, onCalcTrade, accounts, onUpdateAcc }) {
-    const [page, setPage] = useState(null);
+    /* v5.17.33: dibuka dari menu Akun (Konversi / Standar akun): langsung ke halaman itu, tanpa sempat tampil daftar Tools */
+    const [page, setPage] = useState(() => { const v = window.__toolsOpen; return (v === 'fx' || v === 'std') ? v : null; });
+    /* v5.17.33: dibuka dari Account management: tombol kembali dari Konversi / Standar akun pulang ke Account management */
+    const [ret] = useState(() => { const r = window.__toolsReturn || null; window.__toolsReturn = null; return { cur: r }; });
+    const backFx = () => { const r = ret.cur; if (r) { ret.cur = null; window.__acctOpen = { mode: 'manage', from: r.from || null }; window.dispatchEvent(new CustomEvent('ej-goto', { detail: 'account' })); } else go(null); };
     const [alarmOpen, setAlarmOpen] = useState(false);
     const [q, setQ] = useState('');
     const [dot, setDot] = useState(0);
     const carRef = useRef(null), carT = useRef(0);
     const [ap, setAp] = useState({ dlg: null, scroll: null });
     const [more, setMore] = useState({});
-    useEffect(() => { const f = e => { if (e.detail !== 'tools') return; setPage(null); setAlarmOpen(false); setQ(''); setAp({ dlg: null, scroll: null }); setMore({}); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
+    useEffect(() => { const f = e => { if (e.detail !== 'tools') return; ret.cur = null; setPage(null); setAlarmOpen(false); setQ(''); setAp({ dlg: null, scroll: null }); setMore({}); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
     /* v5.17.26: dibuka dari menu Akun (Konversi / Standar akun) lewat window.__toolsOpen */
     useEffect(() => { const f = () => { const v = window.__toolsOpen; window.__toolsOpen = null; if (v === 'fx' || v === 'std') { setAp({ dlg: null, scroll: null }); setPage(v); } }; f(); window.addEventListener('tools-open', f); return () => window.removeEventListener('tools-open', f); }, []);
     const MT = window.METODE.useMetode();
@@ -74,7 +78,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     /* v5.17.31: daftar tool untuk menu pop up di judul halaman tool (SubHead tool:true) */
     const PT = { risk: 'Risk calculator', alarm: 'Alarm', look: 'Tampilan aplikasi', metode: 'Metode Satu Warna', codes: 'Kode & Alasan', pin: 'Kunci aplikasi', ana: 'Analisa sebelum entry', sync: 'Pengaturan tersimpan', fx: 'Konversi mata uang' };
     const I2P = { look: 'appearance' }, P2I = { appearance: 'look', std: 'fx' };
-    const pickTool = id => { if (id === 'alarm') { setAp({ dlg: null, scroll: null }); setPage(null); setAlarmOpen(true); } else { setAlarmOpen(false); go(I2P[id] || id); } };
+    const pickTool = id => { ret.cur = null; if (id === 'alarm') { setAp({ dlg: null, scroll: null }); setPage(null); setAlarmOpen(true); } else { setAlarmOpen(false); go(I2P[id] || id); } };
     window.__toolNav = { items: all.map(t => ({ id: t.id, title: PT[t.id] || t.title, sb: t.sb, cat: t.cat.charAt(0) + t.cat.slice(1).toLowerCase(), icon: TOOL[t.id].icon })), cur: alarmOpen ? 'alarm' : (P2I[page] || page), go: pickTool };
     useEffect(() => () => { window.__toolNav = null; }, []);
     if (page === 'appearance')
@@ -87,9 +91,9 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     if (page === 'codes')
         return React.createElement(window.CodesPage, { onBack: () => go(null), tab: ap.tab });
     if (page === 'fx' && window.FxPage)
-        return React.createElement(window.FxPage, { onBack: () => go(null), accounts: accounts || [account], account: account, onUpdateAcc: onUpdateAcc, onOpenStd: () => go('std') });
+        return React.createElement(window.FxPage, { onBack: backFx, accounts: accounts || [account], account: account, onUpdateAcc: onUpdateAcc, onOpenStd: () => go('std') });
     if (page === 'std' && window.AcctStd)
-        return React.createElement(window.AcctStd, { account: account, onBack: () => go(null), onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
+        return React.createElement(window.AcctStd, { account: account, onBack: backFx, onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
     if (page === 'pin')
         return React.createElement(window.PinPage, { onBack: () => go(null) });
     if (page === 'ana')
