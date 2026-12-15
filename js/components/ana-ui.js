@@ -81,8 +81,15 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                         h('p', { className: 'an-gt' }, 'Ciri tren'), h('div', { className: 'an-cl' }, A.CK.trn.map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))),
                         h('p', { className: 'an-gt' }, 'Ciri sideways'), h('div', { className: 'an-cl' }, A.CK.sdw.map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))))
                     : h(React.Fragment, null, h('div', { className: 'an-cl' }, A.CK[k].map(it => (k === 'cd' && it[0] === 'CND-02' && d.dir && !A.isForb(d.zone)) ? cdColorRow(d) : ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))))),
-                k === 'zone' ? h('div', { className: 'an-zl' }, A.ZALL.map(z => h('button', { type: 'button', key: z, className: (A.isForb(z) ? 'r' : '') + (d.zs === z ? ' on' : ''), 'aria-pressed': d.zs === z, onClick: () => A.pickZone(z) }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1])))) : null,
-                k === 'zone' ? (d.zs && A.isForb(d.zs) ? h('p', { className: 'an-hn an-nd' }, 'Area terlarang. Arah tren tidak perlu dijawab.') : h('div', { className: 'an-dq' }, h('p', { className: 'an-gt' }, 'Arah tren sekarang'), h('h4', { className: 'an-q2' }, 'Apakah sekarang tren naik atau turun?'), h('p', { className: 'an-hn' }, 'Dipakai untuk menentukan warna candle di pertanyaan 4.'), h('div', { className: 'an-drs' }, dirBtn(d, 'up', 'Naik', 'TrendingUp', () => A.pickDir('up')), dirBtn(d, 'down', 'Turun', 'TrendingDown', () => A.pickDir('down'))))) : null);
+                k === 'zone' ? h(React.Fragment, null,
+                    h('p', { className: 'an-hn an-zn' }, 'Jawab satu per satu. Centang pertanyaan yang jawabannya ya, area yang cocok menyala di bawah.'),
+                    h('div', { className: 'an-cl' }, A.ZALL.map(z => h('button', { type: 'button', key: z, className: 'an-it' + (d.zs === z ? ' on' : ''), role: 'checkbox', 'aria-checked': d.zs === z, onClick: () => A.pickZone(z) },
+                        h('span', { className: 'an-bx' }, d.zs === z ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null),
+                        h('span', { className: 'an-tx' }, h('b', null, h('i', null, A.ZQ[z][0]), A.ZQ[z][1]), h('small', null, A.ZQ[z][2]))))),
+                    h('p', { className: 'an-gt an-zh' }, 'Hasil area'),
+                    h('div', { className: 'an-zl ro', 'aria-hidden': 'true' }, A.ZALL.map(z => h('button', { type: 'button', key: z, tabIndex: -1, className: (A.isForb(z) ? 'r' : '') + (d.zs === z ? ' on' : '') }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1])))))
+                    : null,
+                k === 'zone' ? (!d.zs ? null : A.isForb(d.zs) ? h('p', { className: 'an-hn an-nd' }, 'Area terlarang. Arah tren tidak perlu dijawab, jangan entry.') : h('div', { className: 'an-dq' }, h('p', { className: 'an-gt' }, 'Arah tren sekarang'), h('h4', { className: 'an-q2' }, 'Apakah sekarang tren naik atau turun?'), h('p', { className: 'an-hn' }, 'Dipakai untuk menentukan warna candle di pertanyaan 4.'), h('div', { className: 'an-drs' }, dirBtn(d, 'up', 'Naik', 'TrendingUp', () => A.pickDir('up')), dirBtn(d, 'down', 'Turun', 'TrendingDown', () => A.pickDir('down'))))) : null);
         }
         if (v === 'result') {
             const c = ui.c, zn = A.ZN[c.zone][0], rg = A.ZN[c.zone][1], nTdk = (c.no || []).length;

@@ -28,6 +28,14 @@ window.ANA = (function () {
     const ZALL = ['balik', 'follow', 'retest', 'lanjut', 'jenuh'];
     const ZN = { balik: ['Pembalikan', '< 0%'], follow: ['Follow Trend', '0 – 100%'], retest: ['Retest / Koreksi', '100 – 38.2%'], lanjut: ['Lanjutan Follow Trend', '100 – 161.8%'], jenuh: ['Zona Jenuh', '> 161.8%'] };
     const ZSUB = { balik: 'Fibonacci 0 ke bawah', follow: 'Fibonacci 0 ke 100%', retest: 'Fibonacci 100 ke 38.2%', lanjut: 'Fibonacci 100 ke 161.8%', jenuh: 'Fibonacci di atas 161.8%' };
+    /* v5.17.35: pertanyaan 3 berupa 5 pertanyaan ceklis, satu per area; area yang dicentang menyalakan tombol hasilnya */
+    const ZQ = {
+        balik: ['< 0%', 'Apakah harga sudah melewati Fibonacci 0%, yaitu ada di area < 0%?', 'Centang bila ya. Ini area pembalikan, terlarang.'],
+        follow: ['0 – 100%', 'Apakah harga sudah sampai di Fibonacci 50–38,2% lalu mulai balik arah ke 100%?', 'Pantulan dari koreksi, kembali searah tren.'],
+        retest: ['100 – 38,2%', 'Apakah harga masih di bawah Fibonacci 100% dan di atas 50–38,2%, masih satu arah dan belum ada pembalikan?', 'Harga sedang koreksi menuju area 50–38,2%.'],
+        lanjut: ['100 – 161,8%', 'Apakah harga sudah melewati Fibonacci 100% dan masih di bawah 161,8%?', 'Harga lanjut searah tren melewati 100%.'],
+        jenuh: ['> 161,8%', 'Apakah harga sudah melewati Fibonacci 161,8%?', 'Terlalu jauh, area jenuh dan terlarang.']
+    };
     const isForb = z => z === 'balik' || z === 'jenuh';
     const SS = [['asia', 'Asia', 8 * 60 + 14], ['london', 'London', 15 * 60 + 14], ['ny', 'New York', 20 * 60 + 14]];
     const PREV = { asia: 'New York', london: 'Asia', ny: 'London' };
@@ -187,7 +195,7 @@ window.ANA = (function () {
     /* v5.17.12: arah tren sekarang (up / down) dan warna candle H1 yang dibutuhkan.
        Follow Trend dan Lanjutan: searah tren (naik = hijau, turun = merah). Retest / Koreksi: kebalikan (naik = merah, turun = hijau). */
     const needColor = (zone, dir) => { if (!dir || isForb(zone) || !zone) return null; const base = dir === 'up' ? 'hijau' : 'merah', inv = base === 'hijau' ? 'merah' : 'hijau'; return zone === 'retest' ? inv : base; };
-    function pickZone(z) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { zs: z }); save(); }
+    function pickZone(z) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { zs: S.dr.zs === z ? null : z }); save(); }
     function pickDir(v) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { dir: v }); save(); }
     const zoneReady = () => { const d = S.dr; return !!(d && d.zs && (isForb(d.zs) || d.dir)); };
     function submitZone() { if (zoneReady()) answer('zone', S.dr.zs); }
@@ -373,7 +381,7 @@ window.ANA = (function () {
     window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur; mergeReal(); if (S.cur !== before) wr(KS, S); notify(); });
     restore();
     return {
-        ZK, ZALL, ZN, ZSUB, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
         ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, info
     };
 })();

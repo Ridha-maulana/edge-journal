@@ -1260,3 +1260,5 @@ html:not(#a):not(#b):not(#c):not(#d):not(#e) body .rk-pn .ls-card{background:non
 html body .acc-list>.sec-label{padding:20px 0 6px}
 html body .acc-list>.sec-label:first-child{padding-top:4px}
 html body .sp-hd2+.acc-list{margin-top:0}
+/* v5.17.35: pertanyaan 3 ceklis per area, tombol area hanya penanda hasil */
+.an-zn{margin-top:14px}.an-zh{margin-top:18px}.an-zl.ro{pointer-events:none;margin-top:8px}
