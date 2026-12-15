@@ -90,7 +90,7 @@
     }
     function TonePage({ a, set, onBack }) {
         const cur = a.tone || 'klasik';
-        const ids = A.TONE_IDS.concat(A.isEj ? ['sistem'] : []);
+        /* v5.17.34: kartu nada bawaan (Alarm klasik dst. dan Alarm bawaan HP) dihapus dari pilihan, hanya sisa daftar "Dari HP Anda" */
         const [lib, setLib] = useState(() => A.savedTones());
         async function pickHp() {
             A.stopPreview();
@@ -110,10 +110,6 @@
                 h("div", { className: "al-shc" }, h("b", null, "Nada dering")),
                 h("span", { className: "al-ib ph" })),
             h("div", { className: "al-sbody" },
-                h("div", { className: "al-grp" }, ids.map(id => h("button", { type: "button", key: id, className: "al-op" + (cur === id ? " sel" : ""), role: "radio", "aria-checked": cur === id, onClick: () => { set({ tone: id }); A.preview(id); } },
-                    h("b", null, A.toneName(id)),
-                    id === 'sistem' && h("small", null, "Nada alarm bawaan HP"),
-                    cur === id && ic("AlCheck", 18, 2.4)))),
                 h("div", { className: "al-cap" }, "Dari HP Anda"),
                 h("div", { className: "al-grp" },
                     lib.map(t => { const on = cur === 'hp' && a.tu === t.u; return h("div", { key: t.u, className: "al-op al-hpt" + (on ? " sel" : "") },

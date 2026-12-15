@@ -40,7 +40,7 @@ window.ANA = (function () {
         sr: { t: 'Apakah kamu sudah menentukan area Support dan Resistance, dan sudah dikonfirmasi di timeframe M30?', s: 'Candle area S&R dipastikan di M30, bukan hanya di H1.' },
         tr: { t: 'Apakah sekarang sedang tren?', s: 'Bukan sideways dan bukan baru berbalik.' },
         zone: { t: 'Di mana area posisi harga sekarang?', s: '' },
-        cd: { t: 'Apakah candle H1 sudah sesuai warna yang dibutuhkan?', s: 'Warna ditentukan dari area dan arah tren di pertanyaan 3.' }
+        cd: { t: 'Apakah candle H1 sudah memenuhi syarat entry?', s: 'Centang butir yang terpenuhi. Warna ditentukan dari area dan arah tren di pertanyaan 3.' }
     };
     /* v5.17.4: butir ceklis fisik tiap pertanyaan (Dokumen Master Spesifikasi Ceklis SOP H1). Pertanyaan 3 tetap pilihan area. */
     const CK = {
@@ -53,7 +53,7 @@ window.ANA = (function () {
         sdw: [['SDW-01', 'Puncak dan lembah saling tumpang tindih', 'Overlap tindih di rentang yang sempit.'],
             ['SDW-02', 'Tembus tipis lalu cepat balik', 'Fakeout atau wick tipis, lalu balik ke dalam kotak atau rentang.'],
             ['SDW-03', 'Bolak-balik di sekitar level tengah', 'Pergerakan bolak-balik berulang di sekitar level tengah.']],
-        cd: [['CND-01', 'Waktu tepat jam alarm', 'Eksekusi saat alarm sesi berbunyi (:14 WIB), bukan running trade.'],
+        cd: [['CND-01', 'H1 & M30 belum lewat setengah SL', 'Jangan masuk bila candle H1 dan M30 sudah running lebih dari setengah batas Stop Loss (contoh SL 150 pip: sudah lewat 75 pip = jangan masuk). Centang bila belum lewat, jangan centang bila sudah.'],
             ['CND-02', 'Bodi H1 satu warna searah', 'Bodi H1 tertutup SATU WARNA murni: hijau untuk Buy, merah untuk Sell.'],
             ['CND-03', 'Didorong bodi, bukan wick', 'Arah pergerakan didorong bodi murni, bukan ekor penolakan yang berlawanan.']]
     };
@@ -247,12 +247,23 @@ window.ANA = (function () {
     function takeGo(how) {
         const c = ui && ui.c; if (!c) return;
         if (!CFG.test) {
-            S.dec[K('T', c.sk)] = 1; save();
+            S.dec[K('T', c.sk)] = Date.now(); save();
             if (CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now()); } catch (e) { } }
         }
         if (how === 'upload') { toUpload(true); return; }
         setUi(null); try { window.dispatchEvent(new Event('ej-open-add')); } catch (e) { }
     }
+    /* v5.17.34: sesi sudah diambil tetapi alarm susulan masih terpasang (tanda hilang): pasang lagi. Dicek tiap 20 detik dan saat aplikasi dibuka. */
+    function reassertCut() {
+        try {
+            if (CFG.test || !CFG.muteH2 || !window.EJAlarm || !window.EJAlarm.cutRest) return;
+            const now = Date.now(), sk = sessOf(now).sk, v = S.dec[K('T', sk)];
+            if (!v || window.EJAlarm.cutOf(now)) return;
+            window.EJAlarm.cutRest(typeof v === 'number' && v > 1e12 ? v : now);
+        } catch (e) { }
+    }
+    setInterval(reassertCut, 20000); setTimeout(reassertCut, 3000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reassertCut(); });
     function del() {
         const c = ui && ui.c; if (!c) return;
         if (S.tc && S.tc.id === c.id) S.tc = null; if (S.cur && S.cur.id === c.id) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); } if (S.pu && S.pu.id === c.id) S.pu = null;

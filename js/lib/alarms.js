@@ -25,9 +25,9 @@
     function load() {
         try {
             const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-            return { list: Array.isArray(s.list) ? s.list : [], fired: (s.fired && typeof s.fired === 'object') ? s.fired : {}, snz: Array.isArray(s.snz) ? s.snz : [], seq: s.seq | 0 };
+            return { list: Array.isArray(s.list) ? s.list : [], cuts: (s.cuts && typeof s.cuts === 'object') ? s.cuts : {}, fired: (s.fired && typeof s.fired === 'object') ? s.fired : {}, snz: Array.isArray(s.snz) ? s.snz : [], seq: s.seq | 0 };
         }
-        catch (e) { return { list: [], fired: {}, snz: [], seq: 0 }; }
+        catch (e) { return { list: [], cuts: {}, fired: {}, snz: [], seq: 0 }; }
     }
     function persist(sync) {
         try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { }
@@ -100,7 +100,7 @@
         for (; d.getTime() <= to; d.setDate(d.getDate() + 1)) {
             if (!matchDay(a, d)) continue;
             if (a.skip && a.skip === ymd(d)) continue; /* "matikan hari ini": kejadian pada tanggal ini dilewati */
-            const base = baseOfDate(a, d), cutMin = a.cut && a.cut.day === ymd(d) ? a.cut.min : -1;
+            const base = baseOfDate(a, d), ct = (st.cuts && st.cuts[a.id]) || a.cut, cutMin = ct && ct.day === ymd(d) ? ct.min : -1;
             steps.forEach(s => {
                 if (cutMin >= 0 && s.min > cutMin) return; /* v5.16.9: sesi sudah diambil, sisa alarm susulan hari ini dilewati */
                 const t = base + s.min * 60000;
@@ -375,7 +375,7 @@
     }
     function syncNative() {
         if (ejReady) {
-            syncChain = syncChain.then(async () => { try { await ej.schedule({ items: buildEj() }); } catch (e) { } });
+            syncChain = syncChain.then(async () => { try { await ej.schedule({ items: buildEj() }); } catch (e) { try { await new Promise(r => setTimeout(r, 3000)); await ej.schedule({ items: buildEj() }); } catch (e2) { } } });
             return;
         }
         if (!native || !nativeReady) return;
@@ -457,30 +457,36 @@
         const o = Object.assign({}, a, { dur: durOf(a), s: Math.max(0, Math.min(59, +a.s || 0)), tone: (a.tone === 'sistem' || (a.tone === 'hp' && a.tu) || TONES[a.tone]) ? a.tone : 'klasik', tu: String(a.tu || '').slice(0, 400), tt: String(a.tt || '').slice(0, 80), follows: (a.follows || []).map(f => ({ min: Math.max(1, Math.min(720, +f.min || 5)), msg: String(f.msg || '').slice(0, 80) })).sort((x, y) => x.min - y.min), label: String(a.label || '').slice(0, 60) });
         if (o.repeat !== 'once' && !(o.days && o.days.length)) o.repeat = 'once';
         if (o.repeat === 'once') o.date = ymd(new Date(nextAt(o.h, o.m, o.s)));
-        o.on = true; o.skip = ''; o.cut = '';
+        o.on = true; o.skip = '';
         if (!o.id) { o.id = 'al' + Date.now().toString(36) + (++st.seq); o.n = (st.list.reduce((m, x) => Math.max(m, x.n | 0), 0)) + 1; st.list.push(o); }
         else st.list = st.list.map(x => x.id === o.id ? Object.assign({}, x, o) : x);
         persist();
         return o;
     }
-    /* v5.16.9: sesi diambil. Alarm sesi (jam 08, 16, 20 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
+    /* v5.16.9: sesi diambil. Alarm sesi (jam 08, 15/16, 20 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
     function cutRest(now) {
         let best = null; const d = new Date(now);
         st.list.forEach(a => {
-            if (!a.on || !matchDay(a, d) || [8, 16, 20].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
+            if (!a.on || !matchDay(a, d) || [8, 15, 16, 20].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
             const base = baseOfDate(a, d); if (base > now || now > base + 6 * 3600000) return;
             if (!best || base > best.base) best = { a, base };
         });
         if (!best) return null;
         const min = Math.max(0, Math.floor((now - best.base) / 60000)), day = ymd(d), id = best.a.id;
-        st.list = st.list.map(x => x.id === id ? Object.assign({}, x, { cut: { day, min } }) : x);
+        /* v5.17.34: tanda "sesi diambil" disimpan di HP ini saja (st.cuts), terpisah dari daftar alarm yang ikut online, supaya tidak hilang oleh data online atau ubah alarm */
+        const cuts = {}; Object.keys(st.cuts || {}).forEach(k => { if (st.cuts[k] && st.cuts[k].day === day) cuts[k] = st.cuts[k]; });
+        cuts[id] = { day, min }; st.cuts = cuts;
+        st.list = st.list.map(x => x.id === id && x.cut ? Object.assign({}, x, { cut: '' }) : x);
         persist();
+        setTimeout(syncNative, 4000);
         return { id, time: hm(best.a.h, best.a.m, 0) };
     }
+    /* v5.17.34: apakah alarm sesi yang sedang berjalan sudah ditandai sesi diambil hari ini */
+    function cutOf(now) { const d = new Date(now); return st.list.some(a => { const c = (st.cuts && st.cuts[a.id]) || a.cut; return c && c.day === ymd(d); }); }
     function toggle(id, on) {
         st.list = st.list.map(a => {
             if (a.id !== id) return a;
-            const b = Object.assign({}, a, { on, skip: '', cut: '' });
+            const b = Object.assign({}, a, { on, skip: '', cut: '' }); if (st.cuts) { st.cuts = Object.assign({}, st.cuts); delete st.cuts[id]; }
             if (on && b.repeat === 'once') b.date = ymd(new Date(nextAt(b.h, b.m, b.s || 0)));
             return b;
         });
@@ -511,7 +517,7 @@
     }
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
     window.EJAlarm = {
-        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, cutOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },
