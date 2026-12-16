@@ -51,7 +51,7 @@ window.ANA = (function () {
         cd: { t: 'Apakah candle H1 sudah memenuhi syarat entry?', s: 'Centang butir yang terpenuhi. Warna ditentukan dari area dan arah tren di pertanyaan 3.' }
     };
     /* v5.17.4: butir ceklis fisik tiap pertanyaan (Dokumen Master Spesifikasi Ceklis SOP H1). Pertanyaan 3 tetap pilihan area. */
-    /* v5.17.37: pertanyaan tambahan di pertanyaan 3 (di bawah arah tren): jarak entri cukup untuk TP. Dicentang = cukup. Tidak dicentang = tidak boleh entry. */
+    /* v5.17.37: pertanyaan tambahan di pertanyaan 3 (di bawah arah tren), hanya untuk area Retest: jarak entri cukup untuk TP. Dicentang = cukup. Tidak dicentang = tidak boleh entry. */
     const JK = ['JRK-01', 'Jarak entri cukup untuk TP', 'Tidak mendekati angka Fibonacci 38% atau 0%.'];
     const CK = {
         sr: [['SR-01', 'Rejection atau pantulan M30 jelas', 'Minimal 2 candle M30 menolak (wick rejection) atau memantul di area S&R yang sama.'],
@@ -255,7 +255,7 @@ window.ANA = (function () {
         if (d.sr === false) miss('sr').forEach(x => no.push(x));
         if (d.tr === false) { const tv = trendOf(ck); if (tv.v === 'side') CK.sdw.filter(x => ck[x[0]]).forEach(x => no.push(x[0] + ' ' + x[1] + ' (sideways)')); else no.push('Ciri tren kurang dari 2'); }
         if (forb) no.push('Area ' + ZN[d.zone][0]);
-        if (!forb && !ck[JK[0]]) no.push(JK[0] + ' Jarak entri belum cukup untuk TP, terlalu dekat Fibonacci 38% atau 0%');
+        if (!forb && d.zone === 'retest' && !ck[JK[0]]) no.push(JK[0] + ' Jarak entri belum cukup untuk TP, terlalu dekat Fibonacci 38% atau 0%');
         if (d.cd === false) miss('cd').forEach(x => no.push(x));
         const ok = no.length === 0;
         const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck, dir: forb ? null : d.dir }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
