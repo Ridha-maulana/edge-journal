@@ -1262,3 +1262,9 @@ html body .acc-list>.sec-label:first-child{padding-top:4px}
 html body .sp-hd2+.acc-list{margin-top:0}
 /* v5.17.35: pertanyaan 3 ceklis per area, tombol area hanya penanda hasil */
 .an-zn{margin-top:14px}.an-zh{margin-top:18px}.an-zl.ro{pointer-events:none;margin-top:8px}
+
+/* v5.17.37: semua popup analisa satu tinggi, tombol aksi di dasar; centang tombol Naik/Turun; kartu ringkasan berjarak dari garis */
+.an-sh .an-fc{display:flex;flex-direction:column}.an-sh .an-fc .an-cta{margin-top:10px}.an-sh .an-fc .an-cta:first-child{margin-top:0}
+.an-dr .an-bx svg,.an-dr.up.on .an-bx svg,.an-dr.down.on .an-bx svg{margin:0;color:#06130d}
+div.an-sm>div{padding:12px 14px}
+.an-jh{margin-top:22px}

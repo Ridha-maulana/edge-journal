@@ -8,11 +8,13 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     const openAdd = () => { A.setUi(null); try { window.dispatchEvent(new Event('ej-open-add')); } catch (e) { } };
     const Tick = () => h(Icon, { name: 'Check', size: 16, strokeWidth: 3 });
 
-    function Frame({ title, sub, onClose, lock, fx, foot, rk, children }) {
+    function Frame({ title, sub, onClose, lock, fx = true, foot, rk, children }) {
         useBackLayer(true, lock ? () => { } : onClose);
         const sc = React.useRef(null);
         /* v5.17.13: tiap pertanyaan baru selalu dibuka dari paling atas */
         React.useLayoutEffect(() => { if (sc.current) sc.current.scrollTop = 0; }, [rk]);
+        /* v5.17.37: semua popup analisa satu tinggi. Tombol aksi di akhir isi (an-cta) pindah ke bawah, tetap di dasar popup */
+        if (!foot) { const ks = React.Children.toArray(children), ct = []; while (ks.length) { const k = ks[ks.length - 1]; if (k && k.props && /\ban-cta\b/.test(k.props.className || '')) ct.unshift(ks.pop()); else break; } if (ct.length) { foot = h('div', { className: 'an-fc' }, ct); children = ks; } }
         return h('div', { className: 'an-bd', onClick: e => { if (!lock && e.target === e.currentTarget) onClose(); } },
             h('div', { className: 'an-sh' + (fx ? ' fx' : ''), role: 'dialog', 'aria-label': title },
                 h('div', { className: 'an-gr' }),
@@ -89,7 +91,9 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                     h('p', { className: 'an-gt an-zh' }, 'Hasil area'),
                     h('div', { className: 'an-zl ro', 'aria-hidden': 'true' }, A.ZALL.map(z => h('button', { type: 'button', key: z, tabIndex: -1, className: (A.isForb(z) ? 'r' : '') + (d.zs === z ? ' on' : '') }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1])))))
                     : null,
-                k === 'zone' ? (!d.zs ? null : A.isForb(d.zs) ? h('p', { className: 'an-hn an-nd' }, 'Area terlarang. Arah tren tidak perlu dijawab, jangan entry.') : h('div', { className: 'an-dq' }, h('p', { className: 'an-gt' }, 'Arah tren sekarang'), h('h4', { className: 'an-q2' }, 'Apakah sekarang tren naik atau turun?'), h('p', { className: 'an-hn' }, 'Dipakai untuk menentukan warna candle di pertanyaan 4.'), h('div', { className: 'an-drs' }, dirBtn(d, 'up', 'Naik', 'TrendingUp', () => A.pickDir('up')), dirBtn(d, 'down', 'Turun', 'TrendingDown', () => A.pickDir('down'))))) : null);
+                k === 'zone' ? (!d.zs ? null : A.isForb(d.zs) ? h('p', { className: 'an-hn an-nd' }, 'Area terlarang. Arah tren tidak perlu dijawab, jangan entry.') : h('div', { className: 'an-dq' }, h('p', { className: 'an-gt' }, 'Arah tren sekarang'), h('h4', { className: 'an-q2' }, 'Apakah sekarang tren naik atau turun?'), h('p', { className: 'an-hn' }, 'Dipakai untuk menentukan warna candle di pertanyaan 4.'), h('div', { className: 'an-drs' }, dirBtn(d, 'up', 'Naik', 'TrendingUp', () => A.pickDir('up')), dirBtn(d, 'down', 'Turun', 'TrendingDown', () => A.pickDir('down'))),
+                    h('p', { className: 'an-gt an-jh' }, 'Jarak entri ke TP'), h('h4', { className: 'an-q2' }, 'Apakah jarak posisi entri mencukupi untuk take profit (TP), dan tidak mendekati angka Fibonacci 38% atau 0%?'), h('p', { className: 'an-hn' }, 'Centang bila ya. Jangan centang bila tidak.'),
+                    h('div', { className: 'an-cl' }, h('button', { type: 'button', className: 'an-it' + ((d.ck || {})[A.JK[0]] ? ' on' : ''), role: 'checkbox', 'aria-checked': !!(d.ck || {})[A.JK[0]], onClick: () => A.tick(A.JK[0]) }, h('span', { className: 'an-bx' }, (d.ck || {})[A.JK[0]] ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null), h('span', { className: 'an-tx' }, h('b', null, h('i', null, A.JK[0]), A.JK[1]), h('small', null, A.JK[2])))))) : null);
         }
         if (v === 'result') {
             const c = ui.c, zn = A.ZN[c.zone][0], rg = A.ZN[c.zone][1], nTdk = (c.no || []).length;
@@ -164,6 +168,22 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                     h('p', null, 'Kamu memakai sistem satu posisi. Selama posisi sebelumnya belum tertutup, analisa baru tidak diminta dan tidak dicatat pelanggaran. Kalau tetap membuka posisi baru, dicatat Riven posisi dobel dan tanpa analisa.')),
                 sm([['Ditanya lagi', nxt ? 'Alarm ' + nxt + ' (+1 jam)' : 'Sesi berikutnya'], ['Analisa sesi ini', 'Dilewati']]),
                 h('button', { type: 'button', className: 'an-cta on', onClick: close }, 'Mengerti'));
+        }
+        if (v === 'upok2') {
+            return h(Frame, { title: 'File sudah di-upload', sub: 'Posisi tersimpan di My Journal', onClose: A.upOk2 },
+                h('div', { className: 'an-pos' }, h('span', { className: 'an-d' }), h('div', null, h('b', null, 'Posisi tercatat'), h('small', null, [ui.code, ui.desc].filter(Boolean).join(' · ') || 'Screenshot MT5 sudah di-upload'))),
+                h('div', { className: 'an-inf' }, h('div', { className: 'an-h' }, Ic('Check', 22, { strokeWidth: 3 }), 'Upload berhasil'),
+                    h('p', null, 'Screenshot MT5 sudah dibaca dan posisinya tersimpan. Cek hasilnya di My Journal.')),
+                h('button', { type: 'button', className: 'an-cta on', onClick: A.upOk2 }, ui.next ? 'Lanjut' : 'Mengerti'));
+        }
+        if (v === 'upfirst') {
+            const pu = ui.pu || {};
+            return h(Frame, { title: 'Upload posisi sebelumnya dulu', sub: 'Alarm ' + sl.time + ' · sebelum analisa', onClose: close, lock: true },
+                h('div', { className: 'an-pos' }, h('span', { className: 'an-d' }), h('div', null, h('b', null, pu.code || 'Analisa ' + hhmm(pu.t)), h('small', null, 'Analisa ' + hhmm(pu.t) + ' · menunggu upload screenshot MT5'))),
+                h('div', { className: 'an-inf' }, h('div', { className: 'an-h' }, Ic('Upload', 22), 'Analisa baru belum bisa dimulai'),
+                    h('p', null, 'Screenshot MT5 dari posisi sebelumnya belum di-upload. Upload dulu supaya posisinya tercatat. Setelah file di-upload muncul konfirmasi. Analisa baru dimulai dari alarm berikutnya seperti biasa.')),
+                sm([['Langkah 1', 'Upload screenshot MT5'], ['Langkah 2', 'Konfirmasi file di-upload'], ['Langkah 3', 'Analisa di alarm berikutnya']]),
+                h('button', { type: 'button', className: 'an-cta on', onClick: A.uploadFirst }, 'Upload sekarang'));
         }
         if (v === 'taken') {
             const yes = ui.yes !== false;

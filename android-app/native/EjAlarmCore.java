@@ -113,6 +113,7 @@ final class EjAlarmCore {
         i.putExtra("vib", o.optBoolean("vib", true));
         i.putExtra("snz", o.optInt("snz", 5));
         i.putExtra("dur", o.optInt("dur", 5));
+        i.putExtra("ana", o.optBoolean("ana", false));   /* v5.17.37: alarm jam analisa, tombol pemberitahuan jadi Mulai analisa */
         i.putExtra("pt", o.optString("pt", ""));
         i.putExtra("pg", o.optString("pg", ""));
     }
@@ -205,6 +206,7 @@ final class EjAlarmCore {
             o.put("vib", b.getBoolean("vib", true));
             o.put("snz", b.getInt("snz", 5));
             o.put("dur", b.getInt("dur", 5));
+            o.put("ana", b.getBoolean("ana", false));
             o.put("pre", false);
             JSONArray z = new JSONArray(sp.getString("snz", "[]"));
             z.put(o);

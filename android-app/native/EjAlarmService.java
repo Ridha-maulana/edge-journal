@@ -31,6 +31,8 @@ public class EjAlarmService extends Service {
     private static long ringMs(Bundle b) { int m = b == null ? 5 : b.getInt("dur", 5); if (m < 1 || m > 60) m = 5; return m * 60000L; }
     /* info alarm yang sedang berbunyi (null bila tidak ada); dibaca oleh plugin */
     static volatile Bundle current = null;
+    /* v5.17.37: tombol Mulai analisa ditekan: tandai supaya aplikasi mematikan bunyi dan membuka analisa */
+    static void markGo() { Bundle b = current; if (b != null) b.putBoolean("go", true); }
 
     private MediaPlayer player;
     private Vibrator vibrator;
@@ -106,7 +108,13 @@ public class EjAlarmService extends Service {
         nb.setContentIntent(open);
         nb.setFullScreenIntent(open, true);
         nb.addAction(0, "Tunda " + b.getInt("snz", 5) + " menit", snooze);
-        nb.addAction(0, "Matikan", stop);
+        if (b.getBoolean("ana", false)) {
+            /* v5.17.37: alarm jam analisa: tombol Mulai analisa membuka aplikasi, bunyi dimatikan, popup analisa langsung terbuka */
+            Intent gi = EjAlarmCore.openAppIntent(this);
+            gi.putExtra("ej_ana_go", true);
+            PendingIntent go = PendingIntent.getActivity(this, 10, gi, PendingIntent.FLAG_UPDATE_CURRENT | EjAlarmCore.immutable());
+            nb.addAction(0, "Mulai analisa", go);
+        } else nb.addAction(0, "Matikan", stop);
         return nb.build();
     }
 

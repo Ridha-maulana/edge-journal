@@ -40,6 +40,7 @@ public class MainActivity extends BridgeActivity {
         } catch (Throwable e) { has = false; }
         super.onCreate(savedInstanceState);
         showOverLock(getIntent());
+        try { if (getIntent() != null && getIntent().getBooleanExtra("ej_ana_go", false)) EjAlarmService.markGo(); } catch (Throwable e) { }
         try { applyRefresh(this, getSharedPreferences("ejtheme", MODE_PRIVATE).getInt("hz", 0)); } catch (Throwable e) { }
         try {
             if (has && getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().setBackgroundColor(bg);
@@ -114,6 +115,7 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         showOverLock(intent);
+        try { if (intent != null && intent.getBooleanExtra("ej_ana_go", false)) EjAlarmService.markGo(); } catch (Throwable e) { }
     }
 
     /* Dibuka oleh alarm yang berbunyi: tampil di atas layar kunci dan menyalakan layar */

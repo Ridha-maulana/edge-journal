@@ -102,7 +102,7 @@
             if (a.skip && a.skip === ymd(d)) continue; /* "matikan hari ini": kejadian pada tanggal ini dilewati */
             const base = baseOfDate(a, d), ct = (st.cuts && st.cuts[a.id]) || a.cut, cutMin = ct && ct.day === ymd(d) ? ct.min : -1;
             steps.forEach(s => {
-                if (cutMin >= 0 && s.min > cutMin) return; /* v5.16.9: sesi sudah diambil, sisa alarm susulan hari ini dilewati */
+                if (cutMin >= 0 && s.min > cutMin && (!ct.lt || s.min < ct.lt)) return; /* v5.16.9: sesi sudah diambil, sisa alarm susulan hari ini dilewati. v5.17.37: lt = batas (menit), alarm susulan mulai batas itu (Opsi kedua) tetap bunyi */
                 const t = base + s.min * 60000;
                 if (t > from && t <= to) out.push({ alarm: a, aid: a.id, t, step: s.s, msg: s.msg, key: a.id + '|' + base + '|' + s.s });
             });
@@ -312,7 +312,12 @@
         const before = ring.length; ring = ring.filter(z => z.native || Math.abs(z.t - nt) > 180000);
         if (ring.length !== before) emitRing();
         fire(r, true);
+        /* v5.17.37: tombol Mulai analisa di pemberitahuan: matikan bunyi lalu buka analisa */
+        if (x.go) goAna(r);
     }
+    function goAna(r) { setTimeout(() => { try { const g = window.ANA && window.ANA.ringGate ? window.ANA.ringGate(r) : null; dismiss(r.key); if (g) window.ANA.ringGo(g); } catch (e) { } }, 350); }
+    /* aplikasi sudah terbuka saat tombol Mulai analisa di pemberitahuan ditekan: cek tiap detik selama ada bunyi native */
+    setInterval(() => { if (!ejReady || !ring.some(x => x.native)) return; try { ej.getRinging().then(r => { if (r && r.ringing && r.go) goAna(nativeRingObj(r)); }).catch(() => { }); } catch (e) { } }, 1200);
     function onNativeStop() {
         const had = ring.some(x => x.native);
         ring = ring.filter(x => !x.native);
@@ -348,7 +353,7 @@
             /* v5.17.2: susulan kedua dan seterusnya (mis. Opsi kedua setelah Tutup MT5) dapat pemberitahuan "akan datang" 30 menit sebelumnya (paling jauh sampai susulan sebelumnya), tombol Lewati hanya melewati kejadian itu */
             let preMs = 0;
             if (o.step >= 2) { const pv = all.find(x => x.alarm === a && x.step === o.step - 1 && gk(x) === gk(o)); const gap = pv ? o.t - pv.t : 30 * 60000; if (gap >= 5 * 60000) preMs = Math.min(30 * 60000, gap); }
-            return { id: i + 1, at: o.t, grp: gk(o), pg: preMs ? o.key : '', step: o.step, time: clock(o.t, a), body: bodyOf(a, o.step, o.msg), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), tone: a.tone || 'klasik', tu: a.tone === 'hp' ? (a.tu || '') : '', vib: a.vibrate !== false, snz: 5, dur: durOf(a), pre: o.step === 0 || preMs > 0, preMs, pt: preMs ? (o.msg || 'Alarm susulan') + ' berbunyi ' + clock(o.t, a) : '' };
+            return { id: i + 1, at: o.t, grp: gk(o), pg: preMs ? o.key : '', step: o.step, time: clock(o.t, a), body: bodyOf(a, o.step, o.msg), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), tone: a.tone || 'klasik', tu: a.tone === 'hp' ? (a.tu || '') : '', vib: a.vibrate !== false, snz: 5, dur: durOf(a), pre: o.step === 0 || preMs > 0, preMs, ana: !!(window.ANA && window.ANA.slotAlarm && window.ANA.slotAlarm(o.t)), pt: preMs ? (o.msg || 'Alarm susulan') + ' berbunyi ' + clock(o.t, a) : '' };
         });
     }
     function buildNative() {
@@ -464,7 +469,7 @@
         return o;
     }
     /* v5.16.9: sesi diambil. Alarm sesi (jam 08, 15/16, 20 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
-    function cutRest(now) {
+    function cutRest(now, keepH2) {
         let best = null; const d = new Date(now);
         st.list.forEach(a => {
             if (!a.on || !matchDay(a, d) || [8, 15, 16, 20].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
@@ -475,7 +480,10 @@
         const min = Math.max(0, Math.floor((now - best.base) / 60000)), day = ymd(d), id = best.a.id;
         /* v5.17.34: tanda "sesi diambil" disimpan di HP ini saja (st.cuts), terpisah dari daftar alarm yang ikut online, supaya tidak hilang oleh data online atau ubah alarm */
         const cuts = {}; Object.keys(st.cuts || {}).forEach(k => { if (st.cuts[k] && st.cuts[k].day === day) cuts[k] = st.cuts[k]; });
-        cuts[id] = { day, min }; st.cuts = cuts;
+        /* v5.17.37: posisi sesi lalu masih running: hanya Tutup MT5 sebelum Opsi kedua yang dimatikan, alarm Opsi kedua (H2) tetap bunyi */
+        let lt = 0;
+        if (keepH2) { const fl = (best.a.follows || []).map(f => ({ min: Math.max(1, +f.min || 1), msg: f.msg || '' })).filter(f => f.min > min).sort((x, y) => x.min - y.min); const op = fl.find(f => /opsi|kedua/i.test(f.msg)) || fl.find(f => f.min >= 55 && f.min <= 65); lt = op ? op.min : 60; }
+        cuts[id] = lt ? { day, min, lt } : { day, min }; st.cuts = cuts;
         st.list = st.list.map(x => x.id === id && x.cut ? Object.assign({}, x, { cut: '' }) : x);
         persist();
         setTimeout(syncNative, 4000);

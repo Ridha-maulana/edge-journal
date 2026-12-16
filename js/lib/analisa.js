@@ -51,6 +51,8 @@ window.ANA = (function () {
         cd: { t: 'Apakah candle H1 sudah memenuhi syarat entry?', s: 'Centang butir yang terpenuhi. Warna ditentukan dari area dan arah tren di pertanyaan 3.' }
     };
     /* v5.17.4: butir ceklis fisik tiap pertanyaan (Dokumen Master Spesifikasi Ceklis SOP H1). Pertanyaan 3 tetap pilihan area. */
+    /* v5.17.37: pertanyaan tambahan di pertanyaan 3 (di bawah arah tren): jarak entri cukup untuk TP. Dicentang = cukup. Tidak dicentang = tidak boleh entry. */
+    const JK = ['JRK-01', 'Jarak entri cukup untuk TP', 'Tidak mendekati angka Fibonacci 38% atau 0%.'];
     const CK = {
         sr: [['SR-01', 'Rejection atau pantulan M30 jelas', 'Minimal 2 candle M30 menolak (wick rejection) atau memantul di area S&R yang sama.'],
             ['SR-02', 'Ujung swing terakhir jelas', 'Swing High dan Swing Low terbaru di M30 terlihat bersih dan tegas, bukan di tengah jalan.'],
@@ -197,6 +199,7 @@ window.ANA = (function () {
     function start() {
         const now = Date.now(), sl = slotAt(now); if (!sl || ui) return;
         const c = cur(now); if (c && c.h === sl.h && !CFG.test) { setUi({ v: 'result', sl, c }); return; }
+        if (!needPrev(sl) && gateUp(sl)) return;
         if (needPrev(sl)) { S.open = { v: 'prev', sl, test: CFG.test ? 1 : 0 }; wr(KS, S); setUi({ v: 'prev', sl, open: openPositions(), same: sameOf(sl) }); return; }
         openAna(sl);
     }
@@ -211,12 +214,22 @@ window.ANA = (function () {
     const slk = sl => sl.sk + '|' + sl.h;
     const stale = sl => !!(S.dr && S.dr.slk && S.dr.slk !== slk(sl));
     function openAna(sl) { if (!S.dr || stale(sl)) S.dr = blankDr(); S.dr.slk = slk(sl); S.open = { v: 'ana', sl, test: CFG.test ? 1 : 0 }; save(); setUi({ v: 'ana', sl }); }
+    /* v5.17.37: analisa baru tidak boleh dimulai sebelum screenshot MT5 posisi sebelumnya di-upload (hasil yang masih Menunggu upload) */
+    function gateUp(sl) {
+        const pu = pending(); if (CFG.test || !pu) return false;
+        if (S.dr && !stale(sl) && step() > 0) return false; /* analisa yang sedang dikerjakan boleh dilanjutkan */
+        S.open = { v: 'upfirst', sl, test: 0 }; wr(KS, S); setUi({ v: 'upfirst', sl, pu }); return true;
+    }
     function uploadFirst() { S.open = null; save(); setUi(null); try { window.dispatchEvent(new Event('ej-open-upload')); } catch (e) { } }
     function resetDraft() { S.dr = null; save(); }
     function answerPrev(running) {
         const sl = ui && ui.sl; if (!sl) return;
-        if (running) { S.dec[K('R', sl.sk, sl.h)] = 1; S.open = null; save(); setUi({ v: 'run', sl, same: !!ui.same }); }
-        else { S.dec[K('P', sl.sk, sl.h)] = 1; delete S.dec[K('R', sl.sk, sl.h)]; openAna(sl); }
+        if (running) {
+            S.dec[K('R', sl.sk, sl.h)] = Date.now(); S.open = null; save(); setUi({ v: 'run', sl, same: !!ui.same });
+            /* v5.17.37: posisi sesi lalu masih running: alarm Tutup MT5 dimatikan, langsung ke alarm H2 sesi ini */
+            if (!CFG.test && CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now(), sl.h === 1); } catch (e) { } }
+        }
+        else { S.dec[K('P', sl.sk, sl.h)] = 1; delete S.dec[K('R', sl.sk, sl.h)]; if (gateUp(sl)) return; openAna(sl); }
     }
     /* jawaban: sr / tr / cd = true atau false, zone = id zona. Setelah pertanyaan ke-4 dijawab, hasil langsung dibuat */
     const step = () => { const d = S.dr || blankDr(); const i = QK.findIndex(k => d[k] == null); return i < 0 ? QK.length : i; };
@@ -242,6 +255,7 @@ window.ANA = (function () {
         if (d.sr === false) miss('sr').forEach(x => no.push(x));
         if (d.tr === false) { const tv = trendOf(ck); if (tv.v === 'side') CK.sdw.filter(x => ck[x[0]]).forEach(x => no.push(x[0] + ' ' + x[1] + ' (sideways)')); else no.push('Ciri tren kurang dari 2'); }
         if (forb) no.push('Area ' + ZN[d.zone][0]);
+        if (!forb && !ck[JK[0]]) no.push(JK[0] + ' Jarak entri belum cukup untuk TP, terlalu dekat Fibonacci 38% atau 0%');
         if (d.cd === false) miss('cd').forEach(x => no.push(x));
         const ok = no.length === 0;
         const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck, dir: forb ? null : d.dir }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
@@ -274,9 +288,11 @@ window.ANA = (function () {
     function reassertCut() {
         try {
             if (CFG.test || !CFG.muteH2 || !window.EJAlarm || !window.EJAlarm.cutRest) return;
-            const now = Date.now(), sk = sessOf(now).sk, v = S.dec[K('T', sk)];
-            if (!v || window.EJAlarm.cutOf(now)) return;
-            window.EJAlarm.cutRest(typeof v === 'number' && v > 1e12 ? v : now);
+            const now = Date.now(), ss = sessOf(now), sk = ss.sk, v = S.dec[K('T', sk)];
+            if (window.EJAlarm.cutOf(now)) return;
+            if (v) { window.EJAlarm.cutRest(typeof v === 'number' && v > 1e12 ? v : now); return; }
+            const r1 = S.dec[K('R', sk, 1)], r2 = S.dec[K('R', sk, 2)];
+            if (r2 > 1e12) window.EJAlarm.cutRest(r2, false); else if (r1 > 1e12) window.EJAlarm.cutRest(r1, true);
         } catch (e) { }
     }
     setInterval(reassertCut, 20000); setTimeout(reassertCut, 3000);
@@ -294,6 +310,10 @@ window.ANA = (function () {
     function realSlot(ts) {
         const d = new Date(ts), i = SH.indexOf(d.getHours()); if (i < 0 || d.getMinutes() < 14) return null;
         const id = SID[i]; return { id, name: sessName(id), sk: ymd(d) + '|' + id, h: i % 2 ? 2 : 1, hour: d.getHours(), time: pad(d.getHours()) + ':14' };
+    }
+    /* v5.17.37: apakah waktu t = alarm jam analisa (menit 14, jam sesi) dan ada akun yang mencentang sesinya. Dipakai pemberitahuan HP: tombol Mulai analisa. */
+    function slotAlarm(t) {
+        try { if (!CFG.on) return false; const d = new Date(t), i = SH.indexOf(d.getHours()); return i >= 0 && d.getMinutes() === 14 && anyOn(SID[i]); } catch (e) { return false; }
     }
     function ringGate(r) {
         if (!CFG.on) return null;
@@ -327,7 +347,8 @@ window.ANA = (function () {
         const o = S.open; if (!o) return;
         const ok = CFG.on && (CFG.test || anyOn(o.sl.id)) && !!o.test === !!CFG.test && (CFG.test || sessOf(Date.now()).sk === o.sl.sk);
         if (!ok) { S.open = null; wr(KS, S); return; }
-        ui = { v: o.v, sl: o.sl, open: o.v === 'prev' ? openPositions() : undefined, same: o.v === 'prev' ? sameOf(o.sl) : undefined };
+        ui = { v: o.v, sl: o.sl, open: o.v === 'prev' ? openPositions() : undefined, same: o.v === 'prev' ? sameOf(o.sl) : undefined, pu: o.v === 'upfirst' ? pending() : undefined };
+        if (o.v === 'upfirst' && !ui.pu) { ui = null; S.open = null; wr(KS, S); return; }
     }
 
     /* ===== Posisi baru ===== */
@@ -359,7 +380,13 @@ window.ANA = (function () {
         return c ? { i: c.id, t: c.t, z: c.zone, h: c.h, ok: c.ok || !!c.forb } : 0;
     }
     /* dipanggil setelah posisi baru tersimpan */
+    /* v5.17.37: setiap upload screenshot MT5 (di luar alarm juga) diakhiri popup konfirmasi File sudah di-upload. Pertanyaan Sesi diambil (bila ada) muncul setelah Mengerti. */
     function saved(d, up) {
+        savedCore(d, up);
+        if (up && d && !CFG.test) setUi({ v: 'upok2', code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' '), next: ui && ui.v === 'taken' ? ui : null });
+    }
+    function upOk2() { const nx = ui && ui.next; setUi(nx || null); }
+    function savedCore(d, up) {
         if (!d || !CFG.on) return;
         const now = Date.now(); { const o0 = tsOf2(d.date); if (!applies(sessOf(isFinite(o0) ? o0 : now).id)) return; }
         if (up && S.pu && !CFG.test) { const m = markUsed(S.pu); S.pu = m.used ? null : m; save(); }
@@ -391,6 +418,6 @@ window.ANA = (function () {
     restore();
     return {
         ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, info
+        JK, upOk2, ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, slotAlarm, info
     };
 })();

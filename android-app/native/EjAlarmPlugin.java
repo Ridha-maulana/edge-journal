@@ -57,6 +57,8 @@ public class EjAlarmPlugin extends Plugin {
         o.put("vib", b.getBoolean("vib", true));
         o.put("snz", b.getInt("snz", 5));
         o.put("dur", b.getInt("dur", 5));
+        o.put("ana", b.getBoolean("ana", false));
+        o.put("go", b.getBoolean("go", false));
         return o;
     }
 
