@@ -80,7 +80,7 @@ function App() {
     useBackLayer(!!editingTrade, () => setEditingTrade(null));
     useBackLayer(!!closingTrade, () => setClosingTrade(null));
     /* v5.17.27: Account management tidak lagi popup: dibuka sebagai halaman (tab Profil), tombol kembali pulang ke halaman asal */
-    useEffect(() => { if (!showAccount) return; window.__acctOpen = { mode: accountMode, from: tab }; setShowAccount(false); setAccountMode('manage'); setTab('account'); try { window.scrollTo(0, 0); } catch (x) { } setTimeout(() => window.dispatchEvent(new Event('acct-open')), 30); }, [showAccount]);
+    React.useLayoutEffect(() => { if (!showAccount) return; window.__acctOpen = { mode: accountMode, from: tab }; setShowAccount(false); setAccountMode('manage'); setTab('account'); try { window.scrollTo(0, 0); } catch (x) { } setTimeout(() => window.dispatchEvent(new Event('acct-open')), 30); }, [showAccount]);
     useBackLayer(showAccount, () => { setShowAccount(false); setAccountMode('manage'); });
     useBackLayer(showCalendar, () => setShowCalendar(false));
     useEffect(() => { document.body.setAttribute('data-tab', tab); if (window.syncStatusBar) window.syncStatusBar(); }, [tab]);

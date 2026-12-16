@@ -7,7 +7,7 @@ Object.assign(ICONS, {
 /* v5.17.31: kepala halaman dalam bergaya Statistik: tombol kembali berbingkai, judul besar di kiri, baris keterangan, garis tipis.
    Di halaman Tool, judul = menu (pop up bawah) untuk pindah ke tool lain. window.__toolNav diisi oleh halaman Tools. */
 function useSubOpen() {
-    useEffect(() => {
+    React.useLayoutEffect(() => {
         window.__subN = (window.__subN || 0) + 1; document.body.classList.add('sub-open');
         return () => { window.__subN = Math.max(0, (window.__subN || 1) - 1); if (!window.__subN) { document.body.classList.remove('sub-open'); try { window.dispatchEvent(new Event('ej-nav-show')); } catch (e) { } } };
     }, []);

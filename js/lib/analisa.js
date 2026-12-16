@@ -18,7 +18,7 @@
    Pengaturan (ej-ana-cfg) dan hasil analisa asli (ej-ana-real) ikut tersimpan online lewat js/lib/prefs-sync.js; status berjalan lainnya (ej-ana-st: draf, popup terbuka, hasil uji) tetap di HP ini. */
 "use strict";
 window.ANA = (function () {
-    const KC = 'ej-ana-cfg', KS = 'ej-ana-st', KR = 'ej-ana-real', MIN = 60000, HR = 3600000;
+    const KC = 'ej-ana-cfg', KS = 'ej-ana-st', KR = 'ej-ana-real', KP = 'ej-ana-pu', MIN = 60000, HR = 3600000;
     const rd = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
     const pad = n => String(n).padStart(2, '0');
@@ -86,16 +86,25 @@ window.ANA = (function () {
     let S = Object.assign({ cur: null, tc: null, drR: null, dec: {}, dr: null, open: null, pu: null }, rd(KS, {}));
     /* hasil asli ikut online (ej-ana-real). Yang lebih baru menang; id sama: yang sudah dipakai menang. Hasil uji lama yang tersimpan di S.cur dipindah ke S.tc. */
     const newerAna = (a, b) => !b || (!!a && (a.id === b.id ? (!!a.used && !b.used) || (a.ub || []).length > (b.ub || []).length : (a.t || 0) > (b.t || 0)));
+    /* v5.17.36: status Menunggu upload (S.pu) ikut online lewat kunci ej-ana-pu. Saat selesai dipakai ditulis penanda gone supaya HP lain ikut menghapus. */
+    const newerPu = (a, b) => !b || (!!a && (a.id === b.id ? (!!a.gone && !b.gone) || (a.ub || []).length > (b.ub || []).length : (a.t || 0) > (b.t || 0)));
+    let puId = '', puRaw = '';
+    function wrPu() {
+        const p = S.pu;
+        if (p) { const j = JSON.stringify(p); if (j !== puRaw) { puRaw = j; try { localStorage.setItem(KP, j); } catch (e) { } } puId = p.id; }
+        else if (puId) { const j = JSON.stringify({ id: puId, gone: 1, t: Date.now() }); puRaw = j; puId = ''; try { localStorage.setItem(KP, j); } catch (e) { } }
+    }
+    function mergePu() { const kp = rd(KP, null); if (!kp) return; if (newerPu(kp, S.pu)) { S.pu = kp.gone ? null : kp; puRaw = JSON.stringify(kp); } puId = S.pu ? S.pu.id : ''; }
     function wrReal() { if (S.cur && !S.cur.test) wr(KR, S.cur); }
     function mergeReal() { const kr = rd(KR, null); if (kr && !kr.test && newerAna(kr, S.cur)) S.cur = kr; }
     if (S.cur && S.cur.test) { if (!S.tc) S.tc = S.cur; S.cur = null; }
     mergeReal(); wrReal();
     function prune() { const lim = ymd(new Date(Date.now() - 4 * 86400000)); Object.keys(S.dec).forEach(k => { const d = k.split('|')[1]; if (d && d < lim) delete S.dec[k]; }); }
     prune();
-    if (S.pu && S.pu.t < Date.now() - 3 * 86400000) S.pu = null;
+    mergePu(); if (S.pu && S.pu.t < Date.now() - 3 * 86400000) S.pu = null; wrPu();
     const K = (t, sk, h) => (CFG.test ? '~' : '') + t + '|' + sk + (h ? '|' + h : '');
     function notify() { subs.slice().forEach(f => { try { f(); } catch (e) { } }); try { window.dispatchEvent(new Event('ej-ana-change')); } catch (e) { } }
-    function save() { wr(KS, S); notify(); }
+    function save() { wr(KS, S); wrPu(); notify(); }
     function clearTest() { S.tc = null; S.open = null; Object.keys(S.dec).forEach(k => { if (k[0] === '~') delete S.dec[k]; }); }
     function setCfg(p) {
         const was = CFG.test, ts = CFG.ts; CFG = Object.assign({}, CFG, p); wr(KC, CFG);
@@ -378,7 +387,7 @@ window.ANA = (function () {
         return { cfg: CFG, st: S };
     }
     /* pengaturan baru dari akun online (js/lib/prefs-sync.js) */
-    window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur; mergeReal(); if (S.cur !== before) wr(KS, S); notify(); });
+    window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur, bp = S.pu; mergeReal(); mergePu(); if (S.cur !== before || S.pu !== bp) wr(KS, S); notify(); });
     restore();
     return {
         ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
