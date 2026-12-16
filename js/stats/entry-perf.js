@@ -418,14 +418,6 @@ const HUB_OPT = [
 function PerfHubHead({ mode, onMode, sub, lockBtn, onBack, opts, title }) {
     const h = React.createElement;
     const [open, setOpen] = useState(false);
-    useBackLayer(open, () => setOpen(false));
-    useEffect(() => {
-        if (!open) return;
-        const esc = e => { if (e.key === 'Escape') setOpen(false); };
-        document.addEventListener('keydown', esc);
-        const ov = document.body.style.overflow; document.body.style.overflow = 'hidden';
-        return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = ov; };
-    }, [open]);
     const OPTS = opts || HUB_OPT;
     const cur = OPTS.find(o => o[0] === mode) || (opts ? opts[0] : HUB_OPT[4]);
     const pick = o => { setOpen(false); if (o[0] !== mode) onMode(o[0]); };
@@ -438,12 +430,11 @@ function PerfHubHead({ mode, onMode, sub, lockBtn, onBack, opts, title }) {
             null),
         sub ? h('p', { className: 'hub-sub' }, sub) : null),
         ctl && h('div', { className: 'hub-ctl' }, h('div', { className: 'ep-sl2' }, h('b', null, ctl[0]), h('small', null, ctl[1])), lockBtn),
-        open && ReactDOM.createPortal(h('div', { className: 'hub-bd', onClick: e => { if (e.target === e.currentTarget) setOpen(false); } },
-            h('div', { className: 'hub-sheet', role: 'dialog', 'aria-label': 'Pilih tampilan performa' },
-                h('div', { className: 'hub-st' }, h('span', null, 'Pilih tampilan'),
-                    h('button', { type: 'button', className: 'hub-x', 'aria-label': 'Tutup', onClick: () => setOpen(false) }, h(Icon, { name: 'X', size: 20 }))),
-                h('div', { className: 'hub-list', role: 'listbox' }, OPTS.map(o => h(React.Fragment, { key: o[0] }, o[4] ? h('div', { className: 'hub-gl' }, o[4]) : null, h('button', { type: 'button', role: 'option', 'aria-selected': o[0] === mode, className: 'o' + (o[0] === mode ? ' on' : ''), onClick: () => pick(o) },
+        open && h(PickSheet, { title: 'Pilih tampilan', sub: opts ? 'Pindah bagian tanpa kembali ke daftar' : 'Pindah tampilan performa tanpa kembali ke daftar', onClose: () => setOpen(false),
+            body: h('div', { role: 'listbox' }, OPTS.map(o => h(React.Fragment, { key: o[0] }, o[4] ? h('div', { className: 'pk-g' }, o[4]) : null,
+                h('button', { type: 'button', role: 'option', 'aria-selected': o[0] === mode, className: 'pk-r pk-tool' + (o[0] === mode ? ' on' : ''), onClick: () => pick(o) },
                     h('i', { className: 'ic' }, h(Icon, { name: o[3], size: 18 })),
                     h('span', { className: 't' }, h('b', null, o[1]), h('small', null, o[2])),
-                    (o[0] === 'entri' || o[0] === 'posisi' || o[0] === 'close' || o[0] === 'bulan' || o[0] === 'mg') ? h(EppSwitch, { mode: o[0] }) : o[0] === mode ? h('svg', { className: 'ck', width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M5 13l4 4L19 7' })) : null)))))), document.body));
+                    (o[0] === 'entri' || o[0] === 'posisi' || o[0] === 'close' || o[0] === 'bulan' || o[0] === 'mg') ? h(EppSwitch, { mode: o[0] }) : null,
+                    h('span', { className: 'rdo' }))))) }));
 }

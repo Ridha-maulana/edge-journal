@@ -541,7 +541,7 @@ html.ej-boot .bottom-nav{opacity:0!important;pointer-events:none!important}
 .pk-g+.pk-r{border-top-color:transparent}
 .pk-r .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pk-r b{font-size:14.5px;font-weight:700}.pk-r small{font-size:12px;opacity:.62;font-weight:500;line-height:1.35}
 .pk-r .dt{width:10px;height:10px;border-radius:50%;flex:none}
-.pk-r.on{background:color-mix(in srgb,currentColor 8%,transparent);margin:0 -16px;padding:8px 16px;width:calc(100% + 32px)}
+.pk-r.on{background:color-mix(in srgb,currentColor 8%,transparent);margin:0 -8px;padding:8px 8px;width:calc(100% + 16px);border-radius:14px;border-top-color:transparent}.pk-r.on+.pk-r{border-top-color:transparent}
 .rdo{width:22px;height:22px;border-radius:50%;border:1.8px solid color-mix(in srgb,currentColor 45%,transparent);flex:none}.pk-r.on .rdo{border-color:currentColor;background:radial-gradient(currentColor 42%,transparent 46%)}
 .ckb{width:22px;height:22px;border-radius:7px;border:1.6px solid color-mix(in srgb,currentColor 40%,transparent);flex:none;display:grid;place-items:center}.pk-r.on .ckb{background:#ef6b7b;border-color:#ef6b7b}.ckb svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}.pk-r.on .ckb svg{opacity:1}
 .pk-bar{flex:none;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}.pk-bar button{width:100%;min-height:50px;border-radius:14px;border:0;font-weight:800;font-size:15px;font-family:inherit;background:var(--ej-ik,#e8ecef);color:var(--ej-cv,#10151a)}.pk-bar button:disabled{opacity:.4}
