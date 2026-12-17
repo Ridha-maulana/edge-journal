@@ -198,7 +198,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     useBackLayer(ddOpen, () => setDdOpen(false));
     useEffect(() => {
         if (!ddOpen) return;
-        const off = e => { if (ddRef.current && !ddRef.current.contains(e.target)) setDdOpen(false); };
+        const off = e => { if (e.target.closest && e.target.closest('.pk-sheet')) return; if (ddRef.current && !ddRef.current.contains(e.target)) setDdOpen(false); };
         const esc = e => { if (e.key === 'Escape') setDdOpen(false); };
         document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
         return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
@@ -365,10 +365,11 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                 return e("div", { className: "ep-tabs ep-sel dna-sel", ref: ddRef },
                     e("div", { className: "ep-sl2" }, e("b", null, lbl), e("small", null, perTxt)),
                     e("button", { type: "button", className: "sel", "aria-haspopup": "listbox", "aria-expanded": ddOpen, onClick: () => setDdOpen(o => !o) }, e("span", null, cur), e(Icon, { name: "ChevronDown", size: 16, className: ddOpen ? 'up' : '' })),
-                    ddOpen && e("div", { className: "ep-dd", role: "listbox" },
-                        items.map(it => e("button", { key: it.v, type: "button", role: "option", "aria-selected": it.on, className: 'o' + (it.on ? ' on' : ''), onClick: () => { it.pick(); setDdOpen(false); } }, it.l, it.r ? e("small", null, it.r) : null)),
-                        items.length ? e("i", { className: "sep" }) : null,
-                        e("button", { type: "button", role: "option", "aria-selected": !!customOn, className: 'o cr' + (customOn ? ' act' : ''), onClick: () => { setDdOpen(false); if (onCustomRange) onCustomRange(); } }, e(Icon, { name: "CalendarRange", size: 16 }), "Custom date range", customOn ? e("small", null, rangeText) : null)));
+                    ddOpen && e(PickSheet, { title: lbl, sub: perTxt, onClose: () => setDdOpen(false),
+                        body: e("div", { role: "listbox" },
+                            items.map(it => e("button", { key: it.v, type: "button", role: "option", "aria-selected": it.on, className: 'pk-r pk-tool' + (it.on ? ' on' : ''), onClick: () => { it.pick(); setDdOpen(false); } }, e("i", { className: "ic" }, e(Icon, { name: PK_VIEW[it.l] || 'Calendar', size: 18 })), e("span", { className: "t" }, e("b", null, it.l)), it.r ? e("small", { className: "pk-v" }, it.r) : null, e("span", { className: "rdo" }))),
+                            items.length ? e("div", { className: "pk-sep" }) : null,
+                            e("button", { type: "button", role: "option", "aria-selected": !!customOn, className: 'pk-r pk-tool' + (customOn ? ' on' : ''), onClick: () => { setDdOpen(false); if (onCustomRange) onCustomRange(); } }, e("i", { className: "ic" }, e(Icon, { name: "CalendarRange", size: 18 })), e("span", { className: "t" }, e("b", null, "Custom date range"), customOn ? e("small", null, rangeText) : null), e("span", { className: "rdo" }))) }));
             })(),
             !dnaOK ? React.createElement("p", { className: "pe-empty" }, "Belum ada posisi closed pada periode ini. Skor muncul begitu ada satu posisi yang sudah ditutup.") : (() => {
                 const e = React.createElement;

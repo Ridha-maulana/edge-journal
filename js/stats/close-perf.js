@@ -15,7 +15,7 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const scrRef = useRef(null), menuRef = useRef(null), legRef = useRef(null);
     useEffect(() => {
         if (!menu) return;
-        const off = e => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenu(false); };
+        const off = e => { if (e.target.closest && e.target.closest('.pk-sheet')) return; if (menuRef.current && !menuRef.current.contains(e.target)) setMenu(false); };
         const esc = e => { if (e.key === 'Escape') setMenu(false); };
         document.addEventListener('pointerdown', off); document.addEventListener('keydown', esc);
         return () => { document.removeEventListener('pointerdown', off); document.removeEventListener('keydown', esc); };
@@ -116,11 +116,12 @@ function ClosePerf({ account, trades, rangeText, hubHead, flat, onRange, rangeOn
     const tabs = h('div', { className: 'ep-tabs ep-sel', ref: menuRef },
         h('div', { className: 'ep-sl2' }, h('b', null, 'Lihat per'), h('small', null, 'Atur pengelompokan')),
         h('button', { type: 'button', className: 'sel', 'aria-haspopup': 'listbox', 'aria-expanded': menu, onClick: () => setMenu(m => !m) }, h('span', null, dim), h(Icon, { name: 'ChevronDown', size: 16, className: menu ? 'up' : '' })),
-        menu && h('div', { className: 'ep-dd', role: 'listbox' }, views.map(v => h(React.Fragment, { key: v },
-            v === 'Custom date range' && h('i', { className: 'sep' }),
-            v === 'Custom date range'
-                ? h('button', { type: 'button', role: 'option', 'aria-selected': !!rangeOn, className: 'o cr' + (rangeOn ? ' act' : ''), onClick: () => pickView(v) }, h(Icon, { name: 'CalendarRange', size: 16 }), 'Custom date range', rangeOn ? h('small', null, rangeLbl) : null)
-                : h('button', { type: 'button', role: 'option', 'aria-selected': v === dim, className: 'o' + (v === dim ? ' on' : ''), onClick: () => pickView(v) }, v, v !== 'Sesi' ? h('small', null, colCount(v) + ' kolom') : null)))));
+        menu && h(PickSheet, { title: 'Lihat per', sub: 'Atur pengelompokan', onClose: () => setMenu(false),
+            body: h('div', { role: 'listbox' }, views.map(v => h(React.Fragment, { key: v },
+                (v === 'Custom date range') && h('div', { className: 'pk-sep' }),
+                v === 'Custom date range'
+                    ? h('button', { type: 'button', role: 'option', 'aria-selected': !!rangeOn, className: 'pk-r pk-tool' + (rangeOn ? ' on' : ''), onClick: () => pickView(v) }, h('i', { className: 'ic' }, h(Icon, { name: 'CalendarRange', size: 18 })), h('span', { className: 't' }, h('b', null, 'Custom date range'), rangeOn ? h('small', null, rangeLbl) : null), h('span', { className: 'rdo' }))
+                    : h('button', { type: 'button', role: 'option', 'aria-selected': v === dim, className: 'pk-r pk-tool' + (v === dim ? ' on' : ''), onClick: () => pickView(v) }, h('i', { className: 'ic' }, h(Icon, { name: PK_VIEW[v] || 'Calendar', size: 18 })), h('span', { className: 't' }, h('b', null, v)), (v !== 'Sesi' ? h('small', { className: 'pk-v' }, colCount(v) + ' kolom') : null), h('span', { className: 'rdo' }))))) }));
 
     return h('div', { className: (flat ? 'pg' : 'pe-card') + ' ep' },
         hubHead({ sub: `Kode review · ${coded.length} eksekusi · ${rangeLbl}` }),

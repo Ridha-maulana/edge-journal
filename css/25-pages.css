@@ -1268,3 +1268,9 @@ html body .sp-hd2+.acc-list{margin-top:0}
 .an-dr .an-bx svg,.an-dr.up.on .an-bx svg,.an-dr.down.on .an-bx svg{margin:0;color:#06130d}
 div.an-sm>div{padding:12px 14px}
 .an-jh{margin-top:22px}
+/* Pop up bawah seukuran isi (v5.17.40): pilihan, kalender, rentang tanggal */
+.pk-r .pk-v{flex:none;margin-left:auto;margin-right:4px}
+.pk-sep{height:1px;margin:6px 0;background:color-mix(in srgb,currentColor 14%,transparent)}
+.dp-in{padding:0 0 4px}
+.rg-in label{display:block;font-size:13px;font-weight:600;opacity:.8;margin:2px 0 14px}.rg-in label .dfield{margin-top:8px}
+.pk-sep+.pk-r{border-top-color:transparent}

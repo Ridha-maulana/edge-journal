@@ -1,5 +1,17 @@
 /* Pilihan (TSelect) dan pemilih tanggal/waktu (DateField) */
 "use strict";
+/* Ikon baris pilihan (v5.17.40): dipetakan dari judul + nilai pilihan; tanpa pemetaan = baris polos */
+const PK_IC = { Status: { all: 'Layers', open: 'Activity', closed: 'ClipboardCheck' }, Arah: { all: 'ArrowUpDown', Long: 'TrendingUp', Short: 'TrendingDown' },
+    Periode: { 'All time': 'Infinity', 'Year-to-date': 'CalendarCheck', Weekly: 'CalendarDays', Monthly: 'Calendar', 'Custom date range': 'CalendarRange' } };
+const PK_VIEW = { Sesi: 'Clock', Hari: 'Calendar', Minggu: 'CalendarDays', Bulan: 'CalendarCheck', Tahun: 'Layers', Ringkasan: 'ChartPie', 'Semua waktu': 'Infinity', 'Custom date range': 'CalendarRange' };
+function pkIcon(title, o) {
+    if (o.ic) return o.ic;
+    const m = PK_IC[title];
+    if (m && m[o.v]) return m[o.v];
+    if (title === 'Symbol') return /XAU|GOLD/.test(String(o.v)) ? 'Coins' : 'Candles';
+    if (/otomatis/i.test(title || '')) return /ulang/.test(o.l) ? 'RotateCcw' : /keluar/.test(o.l) ? 'LockKeyhole' : 'Clock';
+    return null;
+}
 function TSelect({ value, onChange, options, title, trigger, sheet, sub }) {
     const [open, setOpen] = useState(false);
     useBackLayer(open, () => setOpen(false));
@@ -9,17 +21,11 @@ function TSelect({ value, onChange, options, title, trigger, sheet, sub }) {
         trigger ? trigger(cur, () => setOpen(true)) : React.createElement("button", { type: "button", className: "tsel", onClick: () => setOpen(true) },
             React.createElement("span", null, cur.s || cur.l),
             React.createElement(ChevronDown, { size: 15 })),
-        open && sheet && React.createElement(PickSheet, { title: title || 'Pilih', sub: sub || '', onClose: () => setOpen(false),
-            body: React.createElement("div", { role: "listbox" }, opts.map(o => React.createElement("button", { type: "button", key: o.v, role: "option", "aria-selected": o.v === value, className: "pk-r" + (o.v === value ? " on" : ""), onClick: () => { setOpen(false); onChange(o.v); } },
+        open && React.createElement(PickSheet, { title: title || 'Pilih', sub: sub || '', onClose: () => setOpen(false),
+            body: React.createElement("div", { role: "listbox" }, opts.map(o => React.createElement("button", { type: "button", key: o.v, role: "option", "aria-selected": o.v === value, className: "pk-r" + (pkIcon(title, o) ? " pk-tool" : "") + (o.v === value ? " on" : ""), onClick: () => { setOpen(false); onChange(o.v); } },
+                pkIcon(title, o) ? React.createElement("i", { className: "ic" }, React.createElement(Icon, { name: pkIcon(title, o), size: 18 })) : null,
                 React.createElement("span", { className: "t" }, React.createElement("b", null, o.l), o.d ? React.createElement("small", null, o.d) : null),
-                React.createElement("span", { className: "rdo" })))) }),
-        open && !sheet && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
-                setOpen(false); } },
-            React.createElement("div", { className: "tsel-sheet" },
-                React.createElement("div", { className: "tsel-title" }, title || 'Pilih'),
-                opts.map(o => React.createElement("button", { type: "button", key: o.v, className: o.v === value ? 'on' : '', onClick: () => { setOpen(false); onChange(o.v); } },
-                    React.createElement("span", null, o.l),
-                    React.createElement("i", null))))), document.body));
+                React.createElement("span", { className: "rdo" })))) }));
 }
 /* Pilihan zona entry Metode Satu Warna (v5.11.5): dipakai di form Tambah trade, tampil dan terbuka seperti pilihan Symbol */
 function ZoneSelect({ value, onChange, error }) {
@@ -201,9 +207,9 @@ function DateField({ value, onChange, withTime, withSec, min }) {
         React.createElement("button", { type: "button", className: "dfield", onClick: openIt },
             React.createElement("span", null, show),
             React.createElement(CalendarDays, { size: 16 })),
-        open && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top sheet-layer", onClick: e => { if (e.target === e.currentTarget)
-                setOpen(false); } },
-            React.createElement("div", { className: "dp-sheet" },
+        open && React.createElement(PickSheet, { title: withTime ? "Pilih tanggal dan jam" : "Pilih tanggal", sub: show === 'Pilih tanggal' ? '' : `${fmtLong(sel)}${withTime ? ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + (withSec ? ':' + p2(d.getSeconds()) : '') : ''}`, onClose: () => setOpen(false),
+            bar: React.createElement("button", { type: "button", className: "cd-save", onClick: done }, "Setel"),
+            body: React.createElement("div", { className: "dp-in" },
                 React.createElement("div", { className: "dp-head" },
                     React.createElement("span", { className: "dp-nav" },
                         React.createElement("button", { type: "button", className: "icon-btn", onClick: () => setCur(new Date(y - 1, m, 1)) }, "\u00AB"),
@@ -223,8 +229,6 @@ function DateField({ value, onChange, withTime, withSec, min }) {
                     React.createElement("b", null, ":"),
                     React.createElement("div", { className: "dp-col" }, col(60, d.getMinutes(), mi => setD(new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), mi, d.getSeconds())))),
                     withSec && React.createElement("b", null, ":"),
-                    withSec && React.createElement("div", { className: "dp-col" }, col(60, d.getSeconds(), sc => setD(new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), sc))))),
-                React.createElement("div", { className: "dp-actions" },
-                    React.createElement("button", { type: "button", onClick: () => setOpen(false) }, "Batal"),
-                    React.createElement("button", { type: "button", onClick: done }, "Setel")))), document.body));
+                    withSec && React.createElement("div", { className: "dp-col" }, col(60, d.getSeconds(), sc => setD(new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), sc)))))
+            ) }));
 }

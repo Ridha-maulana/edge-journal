@@ -240,24 +240,21 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
                     React.createElement("button", { type: "button", onClick: () => { setShareOpen(false); setShareUrl(''); } }, "Tutup"),
                     React.createElement("button", { type: "button", onClick: saveShare }, "Simpan"),
                     React.createElement("button", { type: "button", className: "primary", onClick: doShare }, "Bagikan")))), document.body),
-        rangeOpen && performanceView !== 'overview' && React.createElement("div", { className: "modal-backdrop center top" },
-            React.createElement("div", { className: "range-dialog" },
-                React.createElement("h3", null, "Custom Date Range"),
-                React.createElement("label", null,
-                    "Start Date",
-                    React.createElement(DateField, { value: draft.s, onChange: v => setDraft({ ...draft, s: v }) })),
-                React.createElement("label", null,
-                    "End Date",
-                    React.createElement(DateField, { value: draft.e, min: draft.s || undefined, onChange: v => setDraft({ ...draft, e: v }) })),
-                React.createElement("div", { className: "range-actions" },
-                    (customOn || period === 'Custom date range') && React.createElement("button", { className: "all", onClick: () => { setRangeOpen(false); setPeriod('All time'); setCustomStart(''); setCustomEnd(''); } }, "Semua waktu"),
-                    React.createElement("button", { onClick: () => { setRangeOpen(false); if (!customStart && !customEnd)
-                            setPeriod('All time'); } }, "Cancel"),
-                    React.createElement("button", { className: "ok", onClick: () => { if (!draft.s || !draft.e) {
+        rangeOpen && performanceView !== 'overview' && React.createElement(PickSheet, { title: "Custom Date Range", sub: "Pilih tanggal mulai dan akhir", onClose: () => { setRangeOpen(false); if (!customStart && !customEnd)
+                setPeriod('All time'); },
+            bar: [React.createElement("button", { type: "button", key: "ok", className: "cd-save", onClick: () => { if (!draft.s || !draft.e) {
                             notify('Isi tanggal mulai dan akhir.');
                             return;
                         } if (draft.e < draft.s) {
                             notify('Tanggal akhir harus setelah tanggal mulai.');
                             return;
-                        } setCustomStart(draft.s); setCustomEnd(draft.e); setPeriod('Custom date range'); setView({ y: Number(draft.s.slice(0, 4)), m: Number(draft.s.slice(5, 7)) - 1 }); setRangeOpen(false); } }, "Confirm")))));
+                        } setCustomStart(draft.s); setCustomEnd(draft.e); setPeriod('Custom date range'); setView({ y: Number(draft.s.slice(0, 4)), m: Number(draft.s.slice(5, 7)) - 1 }); setRangeOpen(false); } }, "Confirm"),
+                (customOn || period === 'Custom date range') && React.createElement("button", { type: "button", key: "all", className: "cd-hide", onClick: () => { setRangeOpen(false); setPeriod('All time'); setCustomStart(''); setCustomEnd(''); } }, "Semua waktu")],
+            body: React.createElement("div", { className: "rg-in" },
+                React.createElement("label", null,
+                    "Start Date",
+                    React.createElement(DateField, { value: draft.s, onChange: v => setDraft({ ...draft, s: v }) })),
+                React.createElement("label", null,
+                    "End Date",
+                    React.createElement(DateField, { value: draft.e, min: draft.s || undefined, onChange: v => setDraft({ ...draft, e: v }) }))) }));
 }
