@@ -49,6 +49,24 @@ function ZoneSelect({ value, onChange, error }) {
 }
 /* Pop-up pilihan gaya Alarm (v5.14.6): naik dari bawah, menutup menu bawah, gagang bisa ditarik naik / turun.
    Dipakai Kode entry, TP, ERR (pilih satu) dan alasan SL (pilih banyak). groups = [{ name, col, note, items: [{ code, t, s, col }] }] */
+/* Pop up bawah: konfirmasi file sudah tersimpan (gambar ke galeri, PDF ke folder Download); tinggi dan bentuk sama dengan menu Tool.
+   Dibuka lewat window.dispatchEvent(new CustomEvent('ej-saved', { detail: { kind: 'image' | 'file', name, share } })). */
+function SavedSheet({ kind, name, onClose, onShare }) {
+    const h = React.createElement, img = kind === 'image';
+    return h(PickSheet, { title: img ? "Gambar tersimpan" : "File tersimpan", sub: img ? "Sudah masuk ke galeri HP kamu" : "Sudah masuk ke folder Download HP kamu", onClose,
+        body: h("div", { className: "sv-in" },
+            h("div", { className: "sv-ok" }, h(Icon, { name: "Check", size: 40 })),
+            h("div", { className: "sv-f" },
+                h("i", { className: "ic" }, h(Icon, { name: img ? "Image" : "FileText", size: 20 })),
+                h("span", { className: "t" }, h("b", null, name), h("small", null, img ? "Galeri \u00B7 folder Edge Journal" : "Folder Download")))),
+        bar: [h("button", { type: "button", key: "ok", className: "cd-save", onClick: onClose }, "Selesai"),
+            img && onShare ? h("button", { type: "button", key: "sh", className: "cd-hide", onClick: () => { onClose(); setTimeout(onShare, 60); } }, "Bagikan ke aplikasi lain") : h("div", { key: "ph", className: "sv-ph", "aria-hidden": "true" })] });
+}
+function SavedHost() {
+    const [it, setIt] = useState(null);
+    useEffect(() => { const f = e => setIt(e.detail || null); window.addEventListener('ej-saved', f); return () => window.removeEventListener('ej-saved', f); }, []);
+    return it ? React.createElement(SavedSheet, { kind: it.kind, name: it.name, onShare: it.share, onClose: () => setIt(null) }) : null;
+}
 function PickSheet({ title, sub, groups, multi, value, onClose, onPick, onDone, body, bar, full, detail }) {
     const h = React.createElement;
     const [sel, setSel] = useState(() => multi ? (value || []).slice() : []);

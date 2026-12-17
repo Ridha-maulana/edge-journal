@@ -1275,3 +1275,20 @@ div.an-sm>div{padding:12px 14px}
 .rg-in label{display:block;font-size:13px;font-weight:600;opacity:.8;margin:2px 0 14px}.rg-in label .dfield{margin-top:8px}
 .pk-sep+.pk-r{border-top-color:transparent}
 .sh-in{padding:0 0 4px}.sh-img{display:block;width:auto;max-width:100%;height:44dvh;margin:4px auto 16px;border-radius:18px;border:1px solid color-mix(in srgb,currentColor 14%,transparent)}.sh-opt{margin-top:0}
+.sv-in{min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:8px 0 20px}
+.sv-ok{width:96px;height:96px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#34d399 16%,transparent);color:#34d399;box-shadow:inset 0 0 0 2px color-mix(in srgb,#34d399 40%,transparent)}
+.sv-f{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.sv-f .ic{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 9%,transparent)}
+.sv-f .t{min-width:0}.sv-f .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sv-f .t small{display:block;font-size:12.5px;opacity:.65;margin-top:2px}
+.sy-form,.sy-form.compact-calc{display:grid;grid-template-columns:1fr;gap:16px}
+.sy-form label{display:block;font-size:13px;font-weight:600;opacity:.85}
+.sy-form label>input,.sy-form label .pw-wrap,.sy-form label>div{margin-top:8px}
+.sy-go{height:52px;border:0;border-radius:14px;font-size:16px;font-weight:700;background:var(--c6);color:var(--onacc);margin-top:4px}
+.sy-go:disabled{opacity:.4}
+.sy-alt{display:flex;align-items:center;justify-content:center;gap:0}
+.sy-alt button{flex:1;height:44px;background:none;border:0;font-size:14.5px;font-weight:600;color:inherit;opacity:.9}
+.sy-alt button:disabled{opacity:.4}
+.sy-alt i{width:1px;height:20px;background:color-mix(in srgb,currentColor 18%,transparent)}
+.sy-msg{margin:0;font-size:13.5px;line-height:1.45;color:#f87171}
+.sy-hint{margin:2px 0 0;font-size:13px;line-height:1.5;opacity:.6;text-align:left}
+.sv-ph{height:44px}

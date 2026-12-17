@@ -173,17 +173,19 @@ function CloudSyncCard() {
     }
     const time = st.lastSyncAt ? new Date(st.lastSyncAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') : '';
     const label = { synced: 'Tersinkron' + (time ? ' · ' + time : ''), syncing: 'Menyinkronkan…', dirty: 'Perubahan menunggu dikirim…', offline: 'Offline — dikirim saat online', conflict: 'Perlu pilihan Anda', error: 'Gagal sinkron' }[st.state] || '';
-    if (!st.user) return React.createElement("div", { className: "tool-card" }, head,
-        React.createElement("div", { className: "calc-grid compact-calc" },
+    if (!st.user) return React.createElement("div", { className: "tool-card sy-card" }, head,
+        React.createElement("form", { className: "calc-grid compact-calc sy-form", autoComplete: "on", onSubmit: e => { e.preventDefault(); if (email && pw && !busy) run(async () => { await cs.signIn(email, pw); loginRemember(email, pw); }); } },
             React.createElement("label", null, "Email",
-                React.createElement("input", { type: "email", autoComplete: "username", inputMode: "email", value: email, onChange: e => setEmail(e.target.value), placeholder: "email@anda.com" })),
+                React.createElement("input", { type: "email", autoComplete: "username", inputMode: "email", autoCapitalize: "none", value: email, onChange: e => setEmail(e.target.value), placeholder: "email@anda.com" })),
             React.createElement("label", null, "Password",
-                React.createElement(PwInput, { value: pw, onChange: e => setPw(e.target.value), placeholder: "minimal 6 karakter" }))),
-        React.createElement("div", { className: "button-row" },
-            React.createElement("button", { className: "secondary-btn", disabled: busy || !email || !pw, onClick: () => run(async () => { await cs.signIn(email, pw); loginRemember(email, pw); }) }, busy ? 'Memproses…' : 'Masuk'),
-            React.createElement("button", { className: "secondary-btn", disabled: busy || !email || !pw, onClick: () => run(() => cs.signUp(email, pw)) }, "Daftar"),
-            React.createElement("button", { className: "secondary-btn", disabled: busy || !email, onClick: () => run(() => cs.resetPassword(email), 'Email reset password dikirim. Periksa kotak masuk/spam.') }, "Lupa password")),
-        (msg || st.message) && React.createElement("p", { className: "sync-note warn" }, msg || st.message));
+                React.createElement(PwInput, { value: pw, onChange: e => setPw(e.target.value), placeholder: "Password" })),
+            (msg || st.message) && React.createElement("p", { className: "sy-msg" }, msg || st.message),
+            React.createElement("button", { className: "sy-go", type: "submit", disabled: busy || !email || !pw }, busy ? 'Memproses…' : 'Masuk'),
+            React.createElement("div", { className: "sy-alt" },
+                React.createElement("button", { type: "button", disabled: busy || !email || !pw, onClick: () => run(() => cs.signUp(email, pw)) }, "Buat akun baru"),
+                React.createElement("i", { "aria-hidden": "true" }),
+                React.createElement("button", { type: "button", disabled: busy || !email, onClick: () => run(() => cs.resetPassword(email), 'Email reset password dikirim. Periksa kotak masuk/spam.') }, "Lupa password")),
+            React.createElement("p", { className: "sy-hint" }, "Belum punya akun? Isi email dan password, lalu tekan Buat akun baru. Data jurnal akan tersimpan online dan muncul di HP atau browser mana pun.")));
     return React.createElement("div", { className: "tool-card" }, head,
         React.createElement("p", { className: "sync-note" }, "Masuk sebagai ", React.createElement("strong", null, st.user.email)),
         React.createElement("p", { className: "sync-note" }, "Alamat aplikasi: ", React.createElement("strong", null, location.origin + location.pathname)),
