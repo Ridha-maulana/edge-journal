@@ -31,7 +31,7 @@ function topColor(){
  while(stack.length)col=over(stack.pop(),col);
  return col;}
 function hex(c){return '#'+c.slice(0,3).map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));return (v<16?'0':'')+v.toString(16);}).join('');}
-function sync(){try{var h=hex(topColor());if(h===last)return;last=h;
+function sync(){try{if(edge)return;var h=hex(topColor());if(h===last)return;last=h;
  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',h);
  if(cap&&!edge&&!hold)run(function(){return cap.setBackgroundColor({color:h});});}catch(e){}}
 var q=0;function queue(){if(q)return;q=requestAnimationFrame(function(){q=0;sync();});}

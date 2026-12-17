@@ -29,6 +29,16 @@ function markSignedOut() {
 }
 /* Halaman masuk di awal aplikasi. Hanya aktif jika Firebase sudah dikonfigurasi.
    Sudah masuk -> langsung ke aplikasi (tanpa menunggu). Muncul lagi hanya setelah Keluar manual di kartu Sinkron online. */
+/* v5.17.41: ukuran data jurnal di HP ini; screenshot posisi disimpan di dalam data sehingga data besar membuat simpan, kirim dan buka halaman lebih lambat */
+function dataSizeInfo() {
+    try {
+        const raw = localStorage.getItem('edge-journal-v3') || '', o = JSON.parse(raw || 'null'), mb = n => (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+        let shot = 0, cnt = 0;
+        const scan = a => (a && a.trades || []).forEach(t => { const l = t && t.screenshots; if (Array.isArray(l) && l.length) { cnt++; l.forEach(x => { shot += String(x || '').length; }); } });
+        if (o) { (o.accounts || []).forEach(scan); (o.trash || []).forEach(it => scan(it && it.account)); }
+        return { total: raw.length, shot, cnt, text: 'Ukuran data jurnal di HP ini: ' + mb(raw.length) + (shot ? ' (screenshot ' + mb(shot) + ' dari ' + cnt + ' posisi)' : ''), big: raw.length > 2.5 * 1048576 };
+    } catch (e) { return null; }
+}
 function AuthGate({ children }) {
     const cfg = window.FIREBASE_CONFIG;
     const configured = !!(cfg && cfg.apiKey && cfg.projectId);
@@ -177,6 +187,7 @@ function CloudSyncCard() {
     return React.createElement("div", { className: "tool-card" }, head,
         React.createElement("p", { className: "sync-note" }, "Masuk sebagai ", React.createElement("strong", null, st.user.email)),
         React.createElement("p", { className: "sync-note" }, "Alamat aplikasi: ", React.createElement("strong", null, location.origin + location.pathname)),
+        (() => { const di = dataSizeInfo(); return di && React.createElement("p", { className: "sync-note" + (di.big ? " warn" : "") }, di.text, di.big ? '. Data besar membuat aplikasi lebih lambat; hapus screenshot posisi lama yang tidak perlu.' : ''); })(),
         React.createElement("p", { className: 'sync-status ' + st.state }, label),
         st.state === 'conflict' && React.createElement("div", { className: "sync-conflict" },
             React.createElement("p", null, st.message),

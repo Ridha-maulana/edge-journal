@@ -226,20 +226,15 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
                 periodBlock),
                 performanceView === 'advanced' && React.createElement(PerfExtra, { onBack: () => setPerformanceView('overview'), account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'advanced', advancedStats: React.createElement(AdvancedStats, { account: account, filtered: filtered, total: total, maxDd: maxDd, hwm: hwm, view: view, part: 'card' }) }),
                 performanceView === 'dna' && React.createElement(PerfExtra, { onBack: () => setPerformanceView('overview'), account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'dna' }))),
-        shareOpen && ReactDOM.createPortal(React.createElement("div", { className: "modal-backdrop center top", onClick: e => { if (e.target === e.currentTarget) {
-                setShareOpen(false);
-                setShareUrl('');
-            } } },
-            React.createElement("div", { className: "share-sheet" },
-                React.createElement("div", { className: "tsel-title" }, "Bagikan ke Story"),
-                shareUrl ? React.createElement("img", { src: shareUrl, className: "share-img", alt: "Pratinjau gambar" }) : React.createElement("div", { className: "pe-empty" }, "Menyiapkan gambar\u2026"),
-                React.createElement("label", { className: "share-opt" },
-                    React.createElement("input", { type: "checkbox", checked: shareHide, onChange: e => { setShareUrl(''); setShareHide(e.target.checked); } }),
-                    " Sembunyikan nominal uang (tampilkan persen saja)"),
-                React.createElement("div", { className: "dp-actions share-actions" },
-                    React.createElement("button", { type: "button", onClick: () => { setShareOpen(false); setShareUrl(''); } }, "Tutup"),
-                    React.createElement("button", { type: "button", onClick: saveShare }, "Simpan"),
-                    React.createElement("button", { type: "button", className: "primary", onClick: doShare }, "Bagikan")))), document.body),
+        shareOpen && React.createElement(PickSheet, { title: "Bagikan ke Story", sub: periodTxt + " \u00B7 " + account.name, onClose: () => { setShareOpen(false); setShareUrl(''); },
+            body: React.createElement("div", { className: "sh-in" },
+                shareUrl ? React.createElement("img", { src: shareUrl, className: "sh-img", alt: "Pratinjau gambar" }) : React.createElement("div", { className: "pe-empty" }, "Menyiapkan gambar\u2026"),
+                React.createElement("button", { type: "button", className: "pk-r pk-tool sh-opt" + (shareHide ? " on" : ""), onClick: () => { setShareUrl(''); setShareHide(!shareHide); } },
+                    React.createElement("i", { className: "ic" }, React.createElement(Icon, { name: "LockKeyhole", size: 18 })),
+                    React.createElement("span", { className: "t" }, React.createElement("b", null, "Sembunyikan nominal uang"), React.createElement("small", null, "Tampilkan persen saja")),
+                    React.createElement("span", { className: "rdo" }))),
+            bar: [React.createElement("button", { type: "button", key: "go", className: "cd-save", onClick: doShare }, "Bagikan"),
+                React.createElement("button", { type: "button", key: "sv", className: "cd-hide", onClick: saveShare }, "Simpan ke galeri")] }),
         rangeOpen && performanceView !== 'overview' && React.createElement(PickSheet, { title: "Custom Date Range", sub: "Pilih tanggal mulai dan akhir", onClose: () => { setRangeOpen(false); if (!customStart && !customEnd)
                 setPeriod('All time'); },
             bar: [React.createElement("button", { type: "button", key: "ok", className: "cd-save", onClick: () => { if (!draft.s || !draft.e) {

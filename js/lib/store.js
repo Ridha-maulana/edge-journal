@@ -30,10 +30,13 @@ function markLocalChanged() {
     try { const m = JSON.parse(localStorage.getItem('edge-sync-meta') || '{}'); m.dirty = true; m.localRev = (m.localRev || 0) + 1; localStorage.setItem('edge-sync-meta', JSON.stringify(m)); } catch (e) { }
     try { if (window.cloudSync && window.cloudSync.localChanged) window.cloudSync.localChanged(); } catch (e) { }
 }
+/* v5.17.41: data jurnal dibaca (JSON.parse) sekali per perubahan, bukan 5 kali tiap simpan; data bisa beberapa MB bila ada screenshot */
+let _rsRaw = null, _rsVal = null;
+function readStoreObj() { const raw = localStorage.getItem('edge-journal-v3'); if (raw === _rsRaw) return _rsVal; const v = JSON.parse(raw || 'null'); _rsRaw = raw; _rsVal = v; return v; }
 /* Data alarm ikut tersimpan di data jurnal (field "alarms") supaya ikut sinkron ke akun online */
 function currentAlarmData() {
     try {
-        const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null');
+        const p = readStoreObj();
         if (p && p.alarms) return p.alarms;
         const s = JSON.parse(localStorage.getItem('ej-alarms-v1') || 'null');
         if (s && Array.isArray(s.list) && s.list.length) return { v: 1, list: s.list, seq: s.seq | 0 };
@@ -42,23 +45,23 @@ function currentAlarmData() {
 }
 /* Teks Metode Satu Warna yang diubah pengguna ikut tersimpan di data jurnal (field "metode") */
 function currentMetodeData() {
-    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.metode && typeof p.metode === 'object') return p.metode; const m = JSON.parse(localStorage.getItem('ej-metode-v1') || 'null'); if (m && typeof m === 'object') return m; } catch (e) { }
+    try { const p = readStoreObj(); if (p && p.metode && typeof p.metode === 'object') return p.metode; const m = JSON.parse(localStorage.getItem('ej-metode-v1') || 'null'); if (m && typeof m === 'object') return m; } catch (e) { }
     return null;
 }
 /* Kode Entry / TP / SL / ERR yang diubah pengguna (field "codes") ikut tersimpan dan tersinkron */
 function currentCodesData() {
-    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.codes && typeof p.codes === 'object') return p.codes; const m = JSON.parse(localStorage.getItem('ej-codes-v1') || 'null'); if (m && typeof m === 'object' && (Object.keys(m.ov || {}).length || (m.add || []).length || Object.keys(m.alias || {}).length)) return m; } catch (e) { }
+    try { const p = readStoreObj(); if (p && p.codes && typeof p.codes === 'object') return p.codes; const m = JSON.parse(localStorage.getItem('ej-codes-v1') || 'null'); if (m && typeof m === 'object' && (Object.keys(m.ov || {}).length || (m.add || []).length || Object.keys(m.alias || {}).length)) return m; } catch (e) { }
     return null;
 }
 /* Pengaturan Tools (tampilan, analisa, zona waktu) ikut tersimpan di field "prefs" (js/lib/prefs-sync.js) */
 function currentPrefsData() {
-    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && p.prefs && typeof p.prefs === 'object') return p.prefs; } catch (e) { }
+    try { const p = readStoreObj(); if (p && p.prefs && typeof p.prefs === 'object') return p.prefs; } catch (e) { }
     return null;
 }
 /* v5.17.11: akun yang dihapus disimpan di field "trash" (Sampah, tanpa batas waktu) dan ikut tersinkron */
 function cleanTrash(list) { return (Array.isArray(list) ? list : []).filter(it => it && it.account && typeof it.account.id === 'string' && Array.isArray(it.account.trades)); }
 function currentTrashData() {
-    try { const p = JSON.parse(localStorage.getItem('edge-journal-v3') || 'null'); if (p && Array.isArray(p.trash)) return p.trash; } catch (e) { }
+    try { const p = readStoreObj(); if (p && Array.isArray(p.trash)) return p.trash; } catch (e) { }
     return [];
 }
 function saveStore(activeAccountId, accounts, trash) {
