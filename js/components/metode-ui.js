@@ -115,7 +115,7 @@ async function mvDownloadPdf() {
     try {
         const r = await fetch(MV_PDF.file); if (!r.ok) throw new Error('PDF tidak ditemukan');
         const blob = new Blob([await r.blob()], { type: 'application/pdf' });
-        if (typeof capNative === 'function' && capNative()) { await nativeShareBlob(blob, MV_PDF.name, 'SOP Master Metode Satu Warna'); return; }
+        if (typeof capNative === 'function' && capNative()) { if (await saveToDevice(blob, MV_PDF.name, 'application/pdf', 'file')) { if (typeof notify === 'function') notify('PDF tersimpan di folder Download.'); return; } await nativeShareBlob(blob, MV_PDF.name, 'SOP Master Metode Satu Warna'); return; }
         const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = MV_PDF.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1500);
     }
     catch (e) { if (!/cancel/i.test(String((e && e.message) || e)) && typeof notify === 'function') notify('Gagal mengunduh PDF: ' + ((e && e.message) || e)); }

@@ -70,7 +70,7 @@ try {
   }
   const javaDir = path.join('android', 'app', 'src', 'main', 'java', 'com', 'ridha', 'edgejournal');
   if (fs.existsSync(javaDir)) {
-    for (const f of ['EjAlarmCore.java', 'EjAlarmService.java', 'EjAlarmReceiver.java', 'EjAlarmPlugin.java', 'EjBootReceiver.java', 'EjBiometricPlugin.java', 'MainActivity.java']) fs.copyFileSync(path.join('native', f), path.join(javaDir, f));
+    for (const f of ['EjAlarmCore.java', 'EjAlarmService.java', 'EjAlarmReceiver.java', 'EjAlarmPlugin.java', 'EjBootReceiver.java', 'EjBiometricPlugin.java', 'EjMediaPlugin.java', 'MainActivity.java']) fs.copyFileSync(path.join('native', f), path.join(javaDir, f));
     console.log('patch-theme: kode alarm native terpasang');
   } else console.log('patch-theme: folder java belum ada, kode alarm native dilewati');
   const TONES = {

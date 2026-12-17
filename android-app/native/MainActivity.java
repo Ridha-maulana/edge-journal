@@ -30,6 +30,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(EjThemePlugin.class);
         registerPlugin(EjAlarmPlugin.class);
         registerPlugin(EjBiometricPlugin.class);
+        registerPlugin(EjMediaPlugin.class);
         int bg = 0;
         boolean has = false;
         try {
