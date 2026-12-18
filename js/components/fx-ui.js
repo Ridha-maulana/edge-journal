@@ -53,15 +53,10 @@
             hs.slice(0, 6).map((x, i) => h('div', { key: x.ym, className: 'fx-kv' }, h('span', null, x.name.slice(0, 3) + ' ' + x.year + (i === 0 ? ' · sekarang' : '')), h('span', null, dec(x.lot) + ' lot'), h('b', null, x.sl || x.tp ? 'SL ' + (x.sl ? dec(x.sl) : '—') + ' · TP ' + (x.tp ? dec(x.tp) : '—') : 'SL/TP kosong'))),
             h('button', { key: 'sv', type: 'button', className: 'fx-btn', disabled: !dirty || (lotLock && slLock && tpLock), onClick: save }, 'Simpan standar'),
             onOpenFx && !embed ? h('button', { key: 'fx', type: 'button', className: 'fx-btn2', onClick: onOpenFx }, 'Buka Konversi mata uang') : null,
-            h('button', { key: 'ad', type: 'button', className: 'fx-btn2 fx-adv', onClick: () => setAdv(!adv) }, adv ? 'Tutup lanjutan' : 'Lanjutan: pengali P&L'),
-            adv ? h('div', { key: 'av', className: 'fx-adv-b' },
-                h(Field, { label: 'Pengali P&L', unit: '×', value: fxm, onChange: setFxm }),
-                h('p', { className: 'fx-note' }, 'Dipakai untuk posisi baru: P&L, risiko, reward, dan lot saran dihitung dalam dolar AS lalu dikali angka ini. Isi 1 untuk akun USD. Konversi mata uang mengisinya otomatis dari kurs. Posisi lama tidak berubah.'),
-                h('button', { type: 'button', className: 'fx-btn2', onClick: saveFx }, 'Simpan pengali')) : null
         ];
         if (embed) return h('div', { className: 'fx-embed' }, body);
         if (inline) return h('div', { className: 'cd-pn fx-pn' }, h('button', { type: 'button', className: 'fx-back', onClick: onBack }, '‹ Kembali'), body);
-        return h('section', null, h(SubHead, { title: 'Standar akun', sub: 'Lot, SL, dan TP standar akun ' + acc.name, tool: true, onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, body));
+        return h('section', null, h(SubHead, { title: 'Standar akun', sub: 'Lot, SL, dan TP standar akun ' + account.name, tool: true, onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, body));
     }
 
     /* ---------- Konversi mata uang ---------- */
@@ -153,7 +148,6 @@
                 risk0 ? h('p', { key: 'rs', className: 'fx-ht' }, 'Hitungan risiko memakai ' + sym + ', paling sering kamu pakai.') : null,
                 h('button', { key: 'ap', type: 'button', className: 'fx-btn', disabled: !valid || blocked, onClick: apply }, same ? 'Simpan standar' : 'Terapkan ke akun'),
                 bak ? h('button', { key: 'un', type: 'button', className: 'fx-btn2', onClick: undo }, 'Batalkan konversi terakhir (' + when(bak.t) + ')') : null,
-                onOpenStd ? h('button', { key: 'os', type: 'button', className: 'fx-btn2', onClick: onOpenStd }, 'Buka Standar akun') : null,
                 h('p', { key: 'fn', className: 'fx-note' }, 'Lot, SL dan TP di kolom kanan bisa kamu ubah sebelum diterapkan. Hasilnya langsung jadi standar akun dan dipakai Rapor DNA. Kurs 1 USD = 100 USC. Cadangan akun dibuat otomatis, jadi bisa dibatalkan.')];
         }
         return h('section', null, h(SubHead, { title: 'Konversi mata uang', tool: true, onBack: onBack }), h('div', { className: 'acc-panel sp-panel cd-pn fx-pn' }, head, body));

@@ -832,7 +832,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!imp
 .an-wn b{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--c173)}.an-wn p{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--c122)}
 .an-slot .an-tst{margin:0 0 0 6px}
 /* v5.16.11: popup ukuran tetap, tiga tombol hasil, tanya upload, info di form */
-.an-sh.fx{height:max(79dvh,690px);max-height:94dvh;display:flex;flex-direction:column;overflow:hidden}
+.an-sh.fx{height:76vh;height:76dvh;max-height:none;transition:height .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
 .an-sh .an-sc{flex:1;min-height:0;overflow-y:auto}.an-sh:not(.fx) .an-sc{flex:none;overflow:visible}
 .an-ft{flex:none;padding-top:10px}.an-ft .an-yn{margin-top:0}
 .an-3{display:flex;gap:10px}
@@ -1292,3 +1292,15 @@ div.an-sm>div{padding:12px 14px}
 .sy-msg{margin:0;font-size:13.5px;line-height:1.45;color:#f87171}
 .sy-hint{margin:2px 0 0;font-size:13px;line-height:1.5;opacity:.6;text-align:left}
 .sv-ph{height:44px}
+
+/* v5.17.44: arah tren dari 3 pertanyaan ceklis */
+.an-ah{margin-top:8px}.an-drs.one{grid-template-columns:1fr;margin:4px 0 12px 36px}
+
+/* v5.17.44: pop up analisa setinggi menu Tool dan bisa ditarik; garis tarik dan judul tidak ikut menggulir halaman */
+.an-sh.fx.drag{transition:none}
+.an-sh.fx .an-gr{position:relative;width:100%;height:26px;margin:-8px 0 0;background:none;border-radius:0;touch-action:none;cursor:grab}
+.an-sh.fx .an-gr:before{content:"";position:absolute;left:50%;top:12px;width:44px;height:4px;margin-left:-22px;border-radius:2px;background:var(--c4)}
+.an-sh.fx .an-hd{touch-action:none;-webkit-user-select:none;user-select:none}
+.an-fk{margin:4px 0 12px;padding:12px 0 0;border-top:1px solid var(--c4)}.an-fk .an-gt{margin:0 0 6px}.an-fk.up .an-gt{color:var(--c6)}
+.an-dn>.sk{opacity:.7}.an-dn>.sk b{font-weight:500}
+.an-sf.pj{width:min(312px,86%)}.an-sf.pj .an-sm{aspect-ratio:16/9;object-fit:cover}

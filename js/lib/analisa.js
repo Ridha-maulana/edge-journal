@@ -53,24 +53,20 @@ window.ANA = (function () {
     /* v5.17.4: butir ceklis fisik tiap pertanyaan (Dokumen Master Spesifikasi Ceklis SOP H1). Pertanyaan 3 tetap pilihan area. */
     /* v5.17.37: pertanyaan tambahan di pertanyaan 3 (di bawah arah tren), hanya untuk area Retest: jarak entri cukup untuk TP. Dicentang = cukup. Tidak dicentang = tidak boleh entry. */
     const JK = ['JRK-01', 'Jarak entri cukup untuk TP', 'Tidak mendekati angka Fibonacci 38% atau 0%.'];
+    /* v5.17.44: pertanyaan 1 dan 2 mengikuti dokumen "4 Pertanyaan Lengkap & Contoh Gambar". P1 dua butir (Resistance, Support M30). P2 satu poin tren dan satu poin sideways; bila poin tren dipilih, arah tren (naik / turun) dipilih di pertanyaan 2 juga. Sideways = pertanyaan 3 dan 4 dilewati. */
     const CK = {
-        sr: [['SR-01', 'Rejection atau pantulan M30 jelas', 'Minimal 2 candle M30 menolak (wick rejection) atau memantul di area S&R yang sama.'],
-            ['SR-02', 'Ujung swing terakhir jelas', 'Swing High dan Swing Low terbaru di M30 terlihat bersih dan tegas, bukan di tengah jalan.'],
-            ['SR-03', 'Tarikan Fibo presisi di M30', 'Garis Fibonacci 0.0% sampai 100.0% ditarik tepat pada Swing High atau Low hasil M30.']],
-        trn: [['TRN-01', 'Penembusan S&R diikuti bodi solid', 'Penembusan S&R sebelumnya diikuti bodi solid yang melanjutkan arah.'],
-            ['TRN-02', 'Puncak dan lembah bertingkat searah', 'Struktur HH/HL (naik) atau LH/LL (turun).'],
-            ['TRN-03', 'Koreksi tertahan, struktur terjaga', 'Koreksi atau retest tertahan dan tetap menjaga struktur arah utama.']],
-        sdw: [['SDW-01', 'Puncak dan lembah saling tumpang tindih', 'Overlap tindih di rentang yang sempit.'],
-            ['SDW-02', 'Tembus tipis lalu cepat balik', 'Fakeout atau wick tipis, lalu balik ke dalam kotak atau rentang.'],
-            ['SDW-03', 'Bolak-balik di sekitar level tengah', 'Pergerakan bolak-balik berulang di sekitar level tengah.']],
+        sr: [['SR-01', 'Area Resistance M30', 'Terlihat pantulan atau penolakan harga yang tegas pada batas atas di timeframe M30 (dalam kondisi tren naik).'],
+            ['SR-02', 'Area Support M30', 'Terlihat pantulan atau penolakan harga yang tegas pada batas bawah di timeframe M30 (dalam kondisi tren turun).']],
+        trn: [['TRN-01', 'Ciri pola tren', 'Struktur ayunan bertingkat searah (tren naik maupun tren turun). Memilih poin ini membuka pilihan arah tren.']],
+        sdw: [['SDW-01', 'Ciri pola sideways', 'Harga bergerak menyamping, tumpang tindih (overlap), dan bolak-balik di rentang sempit. Bila dicentang, pertanyaan 3 dan 4 dilewati.']],
         cd: [['CND-01', 'H1 & M30 belum lewat setengah SL', 'Jangan masuk bila candle H1 dan M30 sudah running lebih dari setengah batas Stop Loss (contoh SL 150 pip: sudah lewat 75 pip = jangan masuk). Centang bila belum lewat, jangan centang bila sudah.'],
             ['CND-02', 'Bodi H1 satu warna searah', 'Bodi H1 tertutup SATU WARNA murni: hijau untuk Buy, merah untuk Sell.'],
             ['CND-03', 'Didorong bodi, bukan wick', 'Arah pergerakan didorong bodi murni, bukan ekor penolakan yang berlawanan.']]
     };
-    /* rumus tren: tren bila minimal 2 ciri TRN aktif dan 0 ciri SDW aktif. Satu ciri SDW atau lebih membatalkan tren (sideways, rawan SL) */
+    /* v5.17.44: poin tren dan poin sideways saling meniadakan. side = poin sideways dicentang, trend = poin tren dicentang, weak = belum memilih */
     function trendOf(ck) {
         const t = CK.trn.filter(x => ck && ck[x[0]]).length, w = CK.sdw.filter(x => ck && ck[x[0]]).length;
-        return { t, w, v: w > 0 ? 'side' : t >= 2 ? 'trend' : 'weak' };
+        return { t, w, v: w > 0 ? 'side' : t > 0 ? 'trend' : 'weak' };
     }
     const subs = []; let ui = null;
     /* v5.17.2: sess = { idAkun: ['asia','london','ny'] } sesi yang dianalisa per akun. null = semua akun, semua sesi. Akun yang belum ada di daftar = semua sesi. Pengaturan lama (scope all / sel + accs) diubah otomatis. */
@@ -208,8 +204,8 @@ window.ANA = (function () {
        Follow Trend dan Lanjutan: searah tren (naik = hijau, turun = merah). Retest / Koreksi: kebalikan (naik = merah, turun = hijau). */
     const needColor = (zone, dir) => { if (!dir || isForb(zone) || !zone) return null; const base = dir === 'up' ? 'hijau' : 'merah', inv = base === 'hijau' ? 'merah' : 'hijau'; return zone === 'retest' ? inv : base; };
     function pickZone(z) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { zs: S.dr.zs === z ? null : z }); save(); }
-    function pickDir(v) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { dir: v }); save(); }
-    const zoneReady = () => { const d = S.dr; return !!(d && d.zs && (isForb(d.zs) || d.dir)); };
+    function pickDir(v) { if (!S.dr) S.dr = blankDr(); S.dr = Object.assign({}, S.dr, { dir: S.dr.dir === v ? null : v }); save(); notify(); }
+    const zoneReady = () => !!(S.dr && S.dr.zs);
     function submitZone() { if (zoneReady()) answer('zone', S.dr.zs); }
     const slk = sl => sl.sk + '|' + sl.h;
     const stale = sl => !!(S.dr && S.dr.slk && S.dr.slk !== slk(sl));
@@ -239,11 +235,23 @@ window.ANA = (function () {
         if (step() >= QK.length) { finish(); return; }
         save();
     }
-    function tick(id) { if (!S.dr) S.dr = blankDr(); const ck = Object.assign({}, S.dr.ck || {}); if (ck[id]) delete ck[id]; else ck[id] = true; S.dr = Object.assign({}, S.dr, { ck }); save(); notify(); }
+    function tick(id) {
+        if (!S.dr) S.dr = blankDr(); const ck = Object.assign({}, S.dr.ck || {}); let dir = S.dr.dir;
+        if (ck[id]) delete ck[id]; else { ck[id] = true; if (id === 'SDW-01') delete ck['TRN-01']; if (id === 'TRN-01') delete ck['SDW-01']; }
+        if (!ck['TRN-01']) dir = null;
+        S.dr = Object.assign({}, S.dr, { ck, dir }); save(); notify();
+    }
+    /* pertanyaan 2 siap dilanjut: sideways, atau tren dengan arah sudah dipilih */
+    const trReady = () => { const d = S.dr || {}, v = trendOf(d.ck).v; return v === 'side' || (v === 'trend' && !!d.dir); };
     /* Lanjut pada pertanyaan berbutir: sr / cd lolos bila semua butir tercentang, tr lolos bila rumus tren terpenuhi */
     function submitCk(k) {
         const ck = (S.dr && S.dr.ck) || {};
-        answer(k, k === 'tr' ? trendOf(ck).v === 'trend' : CK[k].every(x => ck[x[0]]));
+        if (k === 'tr') {
+            if (!trReady()) return;
+            if (trendOf(ck).v === 'side') { S.dr = Object.assign({}, S.dr, { tr: false, side: true }); finish(); return; }
+            answer('tr', true); return;
+        }
+        answer(k, CK[k].every(x => ck[x[0]]));
     }
     function back() {
         if (!S.dr) return; const i = step(); if (i <= 0) return;
@@ -253,12 +261,12 @@ window.ANA = (function () {
         const now = Date.now(), d = S.dr, sl = ui && ui.sl; if (!d || !sl) return;
         const forb = isForb(d.zone), no = [], ck = d.ck || {}, nc = needColor(d.zone, d.dir), miss = k => CK[k].filter(x => !ck[x[0]]).map(x => x[0] + ' ' + ((k === 'cd' && x[0] === 'CND-02' && nc) ? 'Candle H1 bukan ' + nc.toUpperCase() + ' (tren ' + (d.dir === 'up' ? 'naik' : 'turun') + ', ' + ZN[d.zone][0] + ')' : x[1]));
         if (d.sr === false) miss('sr').forEach(x => no.push(x));
-        if (d.tr === false) { const tv = trendOf(ck); if (tv.v === 'side') CK.sdw.filter(x => ck[x[0]]).forEach(x => no.push(x[0] + ' ' + x[1] + ' (sideways)')); else no.push('Ciri tren kurang dari 2'); }
+        if (d.tr === false) { if (d.side) no.push('SDW-01 Market sedang sideways. Pertanyaan 3 dan 4 dilewati'); else no.push('Pola tren belum dipilih'); }
         if (forb) no.push('Area ' + ZN[d.zone][0]);
         if (!forb && d.zone === 'retest' && !ck[JK[0]]) no.push(JK[0] + ' Jarak entri belum cukup untuk TP, terlalu dekat Fibonacci 38% atau 0%');
         if (d.cd === false) miss('cd').forEach(x => no.push(x));
         const ok = no.length === 0;
-        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck, dir: forb ? null : d.dir }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
+        const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, side: d.side ? 1 : 0, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck, dir: (forb || d.side) ? null : d.dir }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
         if (CFG.test) c.test = 1;
         if (CFG.test) S.tc = c; else { S.cur = c; wrReal(); } S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
     }
@@ -268,7 +276,7 @@ window.ANA = (function () {
     function backResult() { const c = ui && ui.c; if (c) setUi({ v: 'result', sl: ui.sl, c }); }
     function toUpload(go) {
         const c = ui && ui.c; if (!c) return;
-        if (!CFG.test) { S.pu = { id: c.id, t: c.t, sk: c.sk, sid: c.sid, h: c.h, zone: c.zone, ok: c.ok, forb: c.forb, no: c.no || [], code: c.code || '' }; save(); }
+        if (!CFG.test) { S.pu = { id: c.id, t: c.t, sk: c.sk, sid: c.sid, h: c.h, zone: c.zone, ok: c.ok, forb: c.forb, side: c.side || 0, no: c.no || [], code: c.code || '' }; save(); }
         setUi(null);
         if (go) { try { window.dispatchEvent(new Event('ej-open-upload')); } catch (e) { } }
     }
@@ -338,8 +346,8 @@ window.ANA = (function () {
         let c = null;
         if (up && pu && sessOf(isFinite(ots) ? ots : now).sk === pu.sk) c = pu;
         else if (recent(ots, now)) c = matchCur(ots, now);
-        if (c) return { k: c.ok ? 'ok' : 'bad', c: { t: c.t, code: c.code, zone: c.zone, forb: !!c.forb, no: c.no || [], test: !!c.test }, pend: !!(pu && pu.id === c.id), scope: c.test ? null : scope(c) };
-        if (pu) return { k: 'pd', c: { t: pu.t, code: pu.code, zone: pu.zone, forb: !!pu.forb, no: pu.no || [] }, pend: true };
+        if (c) return { k: c.ok ? 'ok' : 'bad', c: { t: c.t, code: c.code, zone: c.zone, forb: !!c.forb, side: !!c.side, no: c.no || [], test: !!c.test }, pend: !!(pu && pu.id === c.id), scope: c.test ? null : scope(c) };
+        if (pu) return { k: 'pd', c: { t: pu.t, code: pu.code, zone: pu.zone, forb: !!pu.forb, side: !!pu.side, no: pu.no || [] }, pend: true };
         if (!up && recent(ots, now)) { const sl = slotAt(now); if (sl && !S.dec[K('T', sl.sk)] && !S.dec[K('R', sl.sk, sl.h)]) return { k: 'none', slot: sl }; }
         return null;
     }
@@ -369,7 +377,7 @@ window.ANA = (function () {
     function warn(dateStr) {
         const now = Date.now(), ots = dateStr ? tsOf2(dateStr) : now; if (!CFG.on || !applies(sessOf(isFinite(ots) ? ots : now).id)) return null;
         if (!recent(ots, now)) return null; const c = matchCur(ots, now);
-        return c && !c.ok ? { forb: !!c.forb, zone: c.zone, no: c.no || [], t: c.t, test: !!c.test } : null;
+        return c && !c.ok ? { forb: !!c.forb, side: !!c.side, zone: c.zone, no: c.no || [], t: c.t, test: !!c.test } : null;
     }
     /* cap analisa untuk posisi baru: objek, 0 (tanpa analisa), atau undefined (tidak dinilai) */
     function tag(d, up) {
@@ -417,7 +425,7 @@ window.ANA = (function () {
     window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur, bp = S.pu; mergeReal(); mergePu(); if (S.cur !== before || S.pu !== bp) wr(KS, S); notify(); });
     restore();
     return {
-        ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, trReady, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
         JK, upOk2, ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, slotAlarm, info
     };
 })();

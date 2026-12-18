@@ -15,9 +15,37 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         React.useLayoutEffect(() => { if (sc.current) sc.current.scrollTop = 0; }, [rk]);
         /* v5.17.37: semua popup analisa satu tinggi. Tombol aksi di akhir isi (an-cta) pindah ke bawah, tetap di dasar popup */
         if (!foot) { const ks = React.Children.toArray(children), ct = []; while (ks.length) { const k = ks[ks.length - 1]; if (k && k.props && /\ban-cta\b/.test(k.props.className || '')) ct.unshift(ks.pop()); else break; } if (ct.length) { foot = h('div', { className: 'an-fc' }, ct); children = ks; } }
+        /* v5.17.44: tinggi sama dengan menu Tool (76dvh) dan bisa ditarik ke atas lewat garis atas atau judul, sama seperti PickSheet. Saat dikunci (lock) tarik ke bawah hanya mengecilkan, tidak menutup. */
+        const shRef = React.useRef(null), dr = React.useRef(null), mode = React.useRef('mid'), suppress = React.useRef(0);
+        const MID = '76dvh', FULL = 'calc(100dvh - var(--sat, env(safe-area-inset-top, 0px)) - 8px)';
+        const hpx = (el, css) => { const o = el.style.height, tr = el.style.transition; el.style.transition = 'none'; el.style.height = css; const v = el.getBoundingClientRect().height; el.style.height = o; el.getBoundingClientRect(); el.style.transition = tr; return v; };
+        const goMode = m => { const el = shRef.current; if (!el) return; mode.current = m; el.classList.remove('drag'); el.style.height = m === 'full' ? FULL : MID; };
+        const dStart = e => {
+            if (!fx) return; if (e.pointerType === 'mouse' && e.button > 0) return;
+            const t = e.target; if (!t.closest || !t.closest('.an-gr,.an-hd') || t.closest('.an-x')) return;
+            const el = shRef.current; if (!el || dr.current) return;
+            const d = dr.current = { id: e.pointerId, y: e.clientY, h0: el.getBoundingClientRect().height, mid: hpx(el, MID), full: hpx(el, FULL), moved: false, v: 0, ly: e.clientY, lt: performance.now(), grab: !!t.closest('.an-gr') };
+            const mv = ev => {
+                if (ev.pointerId !== d.id) return; const dy = ev.clientY - d.y;
+                if (!d.moved) { if (Math.abs(dy) < 8) return; d.moved = true; el.classList.add('drag'); }
+                const now = performance.now(); if (now > d.lt) { d.v = (ev.clientY - d.ly) / (now - d.lt) * .5 + d.v * .5; d.ly = ev.clientY; d.lt = now; }
+                el.style.height = Math.max(d.mid * .35, Math.min(d.full, d.h0 - dy)) + 'px'; if (ev.cancelable) ev.preventDefault();
+            };
+            const up = ev => {
+                if (ev.pointerId !== d.id) return;
+                document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); dr.current = null;
+                if (!d.moved) { if (d.grab && ev.type === 'pointerup') goMode(mode.current === 'full' ? 'mid' : 'full'); return; }
+                suppress.current = performance.now(); const hh = el.getBoundingClientRect().height;
+                if (ev.type === 'pointercancel') return goMode(mode.current);
+                if (d.v < -.45) return goMode('full');
+                if (d.v > .45) { if (!lock && (mode.current === 'mid' || hh < d.mid * .8)) return onClose(); return goMode('mid'); }
+                if (hh > (d.mid + d.full) / 2) goMode('full'); else if (hh > d.mid * .72) goMode('mid'); else if (!lock) onClose(); else goMode('mid');
+            };
+            document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+        };
         return h('div', { className: 'an-bd', onClick: e => { if (!lock && e.target === e.currentTarget) onClose(); } },
-            h('div', { className: 'an-sh' + (fx ? ' fx' : ''), role: 'dialog', 'aria-label': title },
-                h('div', { className: 'an-gr' }),
+            h('div', { ref: shRef, className: 'an-sh' + (fx ? ' fx' : ''), role: 'dialog', 'aria-label': title, onPointerDown: dStart, onClickCapture: e => { if (performance.now() - suppress.current < 350) { e.stopPropagation(); e.preventDefault(); } } },
+                h('div', { className: 'an-gr', role: 'button', tabIndex: 0, 'aria-label': 'Tarik untuk memperbesar atau memperkecil', onKeyDown: e => { if (e.key === 'Enter') goMode(mode.current === 'full' ? 'mid' : 'full'); } }),
                 h('div', { className: 'an-hd' }, h('div', null, h('h3', null, title), sub ? h('small', null, sub) : null),
                     lock ? null : h('button', { type: 'button', className: 'an-x', 'aria-label': 'Tutup', onClick: onClose }, Ic('X', 20))),
                 h('div', { className: 'an-sc', ref: sc }, children),
@@ -32,7 +60,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     const ansVal = (x, d, zt) => {
         if (x === 'zone') return zt;
         const ck = d.ck || {};
-        if (x === 'tr') { const v = A.trendOf(ck).v; return v === 'trend' ? 'Tren' : v === 'side' ? 'Sideways' : 'Belum tren'; }
+        if (x === 'tr') { const v = A.trendOf(ck).v; return v === 'trend' ? 'Tren' + (d.dir === 'up' ? ' naik' : d.dir === 'down' ? ' turun' : '') : v === 'side' ? 'Sideways' : 'Belum dipilih'; }
         return cnt(x, ck) + ' dari ' + A.CK[x].length;
     };
     const ckRow = (it, on, fn) => h('button', { type: 'button', key: it[0], className: 'an-it' + (on ? ' on' : ''), role: 'checkbox', 'aria-checked': !!on, onClick: fn },
@@ -40,13 +68,22 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
         h('span', { className: 'an-tx' }, h('b', null, h('i', null, it[0]), it[1]), h('small', null, it[2]), exImg(it[0].toLowerCase(), 'Contoh ' + it[0] + ': ' + it[1], 'an-im')));
     const stLine = (k, d) => {
         const ck = d.ck || {};
-        if (k === 'tr') { const tv = A.trendOf(ck); return h('div', { className: 'an-st ' + (tv.v === 'trend' ? 'g' : tv.v === 'side' ? 'r' : '') }, h('i', null), h('b', null, tv.v === 'trend' ? 'Market sedang tren' : tv.v === 'side' ? 'Sideways, rawan SL' : 'Ciri tren belum cukup'), h('small', null, tv.v === 'side' ? tv.w + ' ciri sideways aktif' : tv.t + ' ciri tren, min. 2')); }
+        if (k === 'tr') { const tv = A.trendOf(ck); return h('div', { className: 'an-st ' + (tv.v === 'side' ? 'r' : tv.v === 'trend' && d.dir ? 'g' : '') }, h('i', null), h('b', null, tv.v === 'side' ? 'Market sedang sideways' : tv.v === 'trend' ? (d.dir ? 'Market sedang tren ' + (d.dir === 'up' ? 'naik' : 'turun') : 'Pilih arah tren dulu') : 'Pilih poin 1 atau poin 2'), tv.v === 'side' ? h('small', null, 'pertanyaan 3 dan 4 dilewati') : null); }
         const n = cnt(k, ck), all = A.CK[k].length;
         return h('div', { className: 'an-st ' + (n === all ? 'g' : '') }, h('i', null), h('b', null, n + ' dari ' + all + ' butir'), h('small', null, n === all ? 'semua terpenuhi' : 'terpenuhi'));
     };
     /* v5.17.5: gambar contoh candlestick untuk tiap butir ceklis, dan peta area Fibo di atas pertanyaan 3 */
-    const EXM = { 'sr-01': ['Pantulan di support', 'Penolakan di resistance', 'Pantul 2x di area S&R'], 'sr-02': ['Swing Low bersih', 'Swing High bersih', 'Low lalu High terakhir'], 'sr-03': ['Buy, Low ke High', 'Sell, High ke Low', 'Buy, retest masuk zona'], 'trn-01': ['Tembus atas, bodi solid', 'Tembus bawah, bodi solid', 'Tembus lalu retest bertahan'], 'trn-02': ['Naik: HH dan HL', 'Turun: LH dan LL', 'Naik di dalam kanal'], 'trn-03': ['Koreksi tertahan, naik', 'Koreksi tertahan, turun', 'Low sebelumnya aman'], 'sdw-01': ['Dua garis sejajar', 'Dalam kotak', 'Rapat setelah naik'], 'sdw-02': ['Tembus atas', 'Tembus bawah', 'Tutup di luar, langsung balik'], 'sdw-03': ['Menyilang level tengah', 'Dalam kotak', 'Goyang setelah turun'], 'cnd-01': ['Buy, belum lewat setengah SL', 'Sell, belum lewat setengah SL', 'Jangan: sudah lewat setengah SL'], 'cnd-02': ['Buy: bodi naik', 'Sell: bodi turun', 'Jangan: berlawanan arah'], 'cnd-03': ['Benar: Buy', 'Benar: Sell', 'Jangan: ekor panjang'] };
-    const exImg = (name, alt, cls) => EXM[name]
+    const EXM = { 'cnd-01': ['Buy, belum lewat setengah SL', 'Sell, belum lewat setengah SL', 'Jangan: sudah lewat setengah SL'], 'cnd-02': ['Buy: bodi naik', 'Sell: bodi turun', 'Jangan: berlawanan arah'], 'cnd-03': ['Benar: Buy', 'Benar: Sell', 'Jangan: ekor panjang'] };
+    /* v5.17.44: gambar contoh pertanyaan 1 dan 2 dari dokumen "4 Pertanyaan Lengkap & Contoh Gambar" (pdf-*.jpg). Poin sideways menggabungkan semua contoh sideways dalam satu baris geser. */
+    const EXF = {
+        'sr-01': [['pdf-1a.jpg', 'Resistance M30, tren naik']],
+        'sr-02': [['pdf-1b.jpg', 'Support M30, tren turun']],
+        'trn-01': [['pdf-1a.jpg', 'Tren naik, resistance ditembus'], ['pdf-1b.jpg', 'Tren turun, support ditembus']],
+        'sdw-01': [['pdf-3.jpg', 'Sideways dan overlap'], ['sdw-01a.svg', 'Dua garis sejajar'], ['sdw-01b.svg', 'Dalam kotak'], ['sdw-01c.svg', 'Rapat setelah naik'], ['sdw-02a.svg', 'Tembus tipis atas'], ['sdw-02b.svg', 'Tembus tipis bawah'], ['sdw-02c.svg', 'Tutup di luar, langsung balik'], ['sdw-03a.svg', 'Menyilang level tengah'], ['sdw-03b.svg', 'Bolak-balik dalam kotak'], ['sdw-03c.svg', 'Goyang setelah turun']]
+    };
+    const exImg = (name, alt, cls) => EXF[name]
+        ? h('div', { className: 'an-ss', role: 'group', 'aria-label': alt + ', ' + EXF[name].length + ' contoh' }, EXF[name].map((f, k) => h('figure', { key: k, className: 'an-sf' + (f[0].slice(-4) === '.jpg' ? ' pj' : '') }, h('img', { className: 'an-sm', src: 'assets/ana/' + f[0], alt: alt + ', contoh ' + (k + 1) + ': ' + f[1], width: 340, height: f[0].slice(-4) === '.jpg' ? 191 : 230, loading: 'lazy' }), h('figcaption', null, (k + 1) + '/' + EXF[name].length + ' · ' + f[1]))))
+        : EXM[name]
         ? h('div', { className: 'an-ss', role: 'group', 'aria-label': alt + ', ' + EXM[name].length + ' contoh dari MT5' }, EXM[name].map((cp, k) => h('figure', { key: k, className: 'an-sf' }, h('img', { className: 'an-sm', src: 'assets/ana/' + name + 'abc'.charAt(k) + '.svg', alt: alt + ', contoh ' + (k + 1) + ': ' + cp, width: 340, height: 230, loading: 'lazy' }), h('figcaption', null, (k + 1) + '/' + EXM[name].length + ' · ' + cp))))
         : h('img', { className: cls, src: 'assets/ana/' + name + '.svg', alt, width: 340, height: 200, loading: 'lazy' });
     const dirTxt = d => (d && d.dir && !A.isForb(d.zone)) ? ' · Tren ' + (d.dir === 'up' ? 'naik' : 'turun') : '';
@@ -64,6 +101,14 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 h('span', { className: 'an-cr' }, candle(col), h('span', null, h('b', null, 'Candle ' + col), h('small', null, 'bodi satu warna, tanpa ekor panjang')))));
     };
     const exZone = () => h('figure', { className: 'an-ex' }, exImg('zona', 'Peta area Fibonacci: Zona Jenuh dan Pembalikan terlarang, Lanjutan, Retest dan Follow Trend valid'), h('figcaption', null, h('b', null, 'Peta area Fibo'), 'Contoh Sell, GOLD H1: 0.0 di High, 100.0 di Low. Untuk Buy dibalik'));
+    /* v5.17.44: poin 3 pertanyaan 2 (arah tren, muncul bila poin 1 dicentang) dan kartu info Fibonacci di pertanyaan 3 */
+    const arahBlock = d => h('div', { className: 'an-dq' }, h('p', { className: 'an-gt' }, 'Poin 3 · Arah tren'), h('h4', { className: 'an-q2' }, 'Apakah tren naik atau turun?'),
+        h('p', { className: 'an-hn' }, 'Tren naik: resistance selalu ditembus dan harga lanjut naik. Tren turun: support selalu ditembus dan harga lanjut turun.'),
+        h('div', { className: 'an-drs' }, dirBtn(d, 'up', 'Tren naik', 'TrendingUp', () => A.pickDir('up')), dirBtn(d, 'down', 'Tren turun', 'TrendingDown', () => A.pickDir('down'))),
+        h('figure', { className: 'an-ex' }, h('img', { src: 'assets/ana/pdf-2.jpg', alt: 'Tren naik: tembus resistance. Tren turun: tembus support.', width: 720, height: 405, loading: 'lazy' }), h('figcaption', null, 'Tren naik ditandai penembusan resistance beruntun (HH/HL). Tren turun ditandai penembusan support beruntun.')));
+    const kartuFibo = d => !d.dir ? null : h('div', { className: 'an-fk ' + d.dir }, h('p', { className: 'an-gt' }, 'Kartu info · Tren ' + (d.dir === 'up' ? 'naik' : 'turun')),
+        h('p', { className: 'an-hn' }, d.dir === 'up' ? 'Tarik garis Fibonacci dari angka 0% di Support menuju arah atas (Resistance).' : 'Tarik garis Fibonacci dari angka 0% di Resistance menuju arah bawah (Support).'),
+        h('figure', { className: 'an-ex' }, h('img', { src: 'assets/ana/' + (d.dir === 'up' ? 'fibo-naik' : 'fibo-turun') + '.svg', alt: d.dir === 'up' ? 'Contoh tren naik: Fibonacci 0% di Support ke 100% di Resistance' : 'Contoh tren turun: Fibonacci 0% di Resistance ke 100% di Support', width: 640, height: 360, loading: 'lazy' })));
     function Sheet({ ui }) {
         const close = () => A.close();
         const v = ui.v, sl = ui.sl;
@@ -71,7 +116,9 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
             const d = A.draft() || {}, st = A.step(), k = A.QK[Math.min(st, A.QK.length - 1)], q = A.qs(k), lock = !A.cfg().test;
             const bk = st > 0 && h('button', { type: 'button', className: 'an-bk', onClick: A.back }, 'Ubah jawaban sebelumnya');
             return h(Frame, { title: 'Analisa sebelum entry', sub: 'Jawab satu per satu. Jujur pada chart.', onClose: close, lock, fx: true, rk: st,
-                foot: k === 'zone' ? h(React.Fragment, null, A.zoneReady() ? null : h('div', { className: 'an-st' }, h('i', null), h('b', null, !d.zs ? 'Pilih area dulu' : 'Pilih arah tren dulu')), h('button', { type: 'button', className: 'an-cta an-lj ' + (A.zoneReady() ? 'on' : 'off'), disabled: !A.zoneReady(), onClick: A.submitZone }, 'Lanjut'), bk) : A.CK[k === 'tr' ? 'trn' : k] ? h(React.Fragment, null, stLine(k, d), h('button', { type: 'button', className: 'an-cta on an-lj', onClick: () => A.submitCk(k) }, 'Lanjut'), bk) : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
+                foot: k === 'zone' ? h(React.Fragment, null, A.zoneReady() ? null : h('div', { className: 'an-st' }, h('i', null), h('b', null, 'Pilih area dulu')), h('button', { type: 'button', className: 'an-cta an-lj ' + (A.zoneReady() ? 'on' : 'off'), disabled: !A.zoneReady(), onClick: A.submitZone }, 'Lanjut'), bk)
+                    : k === 'tr' ? h(React.Fragment, null, stLine('tr', d), h('button', { type: 'button', className: 'an-cta an-lj ' + (A.trReady() ? 'on' : 'off'), disabled: !A.trReady(), onClick: () => A.submitCk('tr') }, A.trendOf(d.ck).v === 'side' ? 'Lihat hasil' : 'Lanjut'), bk)
+                    : A.CK[k] ? h(React.Fragment, null, stLine(k, d), h('button', { type: 'button', className: 'an-cta on an-lj', onClick: () => A.submitCk(k) }, 'Lanjut'), bk) : h(React.Fragment, null, h('div', { className: 'an-yn' }, h('button', { type: 'button', onClick: () => A.answer(k, false) }, 'Tidak'), h('button', { type: 'button', className: 'y', onClick: () => A.answer(k, true) }, 'Ya')), bk) },
                 slotChip(sl),
                 h('div', { className: 'an-seg' }, A.QK.map((x, i) => h('i', { key: x, className: i < st ? 'd' : i === st ? 'n' : '' }))),
                 k === 'zone' ? exZone() : null,
@@ -80,10 +127,10 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 h('h4', { className: 'an-q2' }, q.t), q.s ? h('p', { className: 'an-hn' }, q.s) : null,
                 k === 'zone' ? null : (k === 'tr'
                     ? h(React.Fragment, null,
-                        h('p', { className: 'an-gt' }, 'Ciri tren'), h('div', { className: 'an-cl' }, A.CK.trn.map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))),
-                        h('p', { className: 'an-gt' }, 'Ciri sideways'), h('div', { className: 'an-cl' }, A.CK.sdw.map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))))
+                        h('div', { className: 'an-cl' }, A.CK.trn.concat(A.CK.sdw).map(it => ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))),
+                        (d.ck || {})['TRN-01'] ? arahBlock(d) : null)
                     : h(React.Fragment, null, h('div', { className: 'an-cl' }, A.CK[k].map(it => (k === 'cd' && it[0] === 'CND-02' && d.dir && !A.isForb(d.zone)) ? cdColorRow(d) : ckRow(it, (d.ck || {})[it[0]], () => A.tick(it[0])))))),
-                k === 'zone' ? h(React.Fragment, null,
+                k === 'zone' ? h(React.Fragment, null, kartuFibo(d),
                     h('p', { className: 'an-hn an-zn' }, 'Jawab satu per satu. Centang pertanyaan yang jawabannya ya, area yang cocok menyala di bawah.'),
                     h('div', { className: 'an-cl' }, A.ZALL.map(z => h('button', { type: 'button', key: z, className: 'an-it' + (d.zs === z ? ' on' : ''), role: 'checkbox', 'aria-checked': d.zs === z, onClick: () => A.pickZone(z) },
                         h('span', { className: 'an-bx' }, d.zs === z ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null),
@@ -91,14 +138,14 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                     h('p', { className: 'an-gt an-zh' }, 'Hasil area'),
                     h('div', { className: 'an-zl ro', 'aria-hidden': 'true' }, A.ZALL.map(z => h('button', { type: 'button', key: z, tabIndex: -1, className: (A.isForb(z) ? 'r' : '') + (d.zs === z ? ' on' : '') }, h('span', null, h('b', null, A.ZN[z][0]), h('small', null, A.ZSUB[z])), h('em', null, A.ZN[z][1])))))
                     : null,
-                k === 'zone' ? (!d.zs ? null : A.isForb(d.zs) ? h('p', { className: 'an-hn an-nd' }, 'Area terlarang. Arah tren tidak perlu dijawab, jangan entry.') : h('div', { className: 'an-dq' }, h('p', { className: 'an-gt' }, 'Arah tren sekarang'), h('h4', { className: 'an-q2' }, 'Apakah sekarang tren naik atau turun?'), h('p', { className: 'an-hn' }, 'Dipakai untuk menentukan warna candle di pertanyaan 4.'), h('div', { className: 'an-drs' }, dirBtn(d, 'up', 'Naik', 'TrendingUp', () => A.pickDir('up')), dirBtn(d, 'down', 'Turun', 'TrendingDown', () => A.pickDir('down'))),
-                    d.zs === 'retest' ? h(React.Fragment, null,
+                k === 'zone' ? (!d.zs ? null : A.isForb(d.zs) ? h('p', { className: 'an-hn an-nd' }, 'Area terlarang, jangan entry.') : d.zs === 'retest' ? h('div', { className: 'an-dq' },
                     h('p', { className: 'an-gt an-jh' }, 'Jarak entri ke TP'), h('h4', { className: 'an-q2' }, 'Apakah jarak posisi entri mencukupi untuk take profit (TP), dan tidak mendekati angka Fibonacci 38% atau 0%?'), h('p', { className: 'an-hn' }, 'Centang bila ya. Jangan centang bila tidak.'),
-                    h('div', { className: 'an-cl' }, h('button', { type: 'button', className: 'an-it' + ((d.ck || {})[A.JK[0]] ? ' on' : ''), role: 'checkbox', 'aria-checked': !!(d.ck || {})[A.JK[0]], onClick: () => A.tick(A.JK[0]) }, h('span', { className: 'an-bx' }, (d.ck || {})[A.JK[0]] ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null), h('span', { className: 'an-tx' }, h('b', null, h('i', null, A.JK[0]), A.JK[1]), h('small', null, A.JK[2])))))  : null)) : null);
+                    h('div', { className: 'an-cl' }, h('button', { type: 'button', className: 'an-it' + ((d.ck || {})[A.JK[0]] ? ' on' : ''), role: 'checkbox', 'aria-checked': !!(d.ck || {})[A.JK[0]], onClick: () => A.tick(A.JK[0]) }, h('span', { className: 'an-bx' }, (d.ck || {})[A.JK[0]] ? h(Icon, { name: 'Check', size: 14, strokeWidth: 3 }) : null), h('span', { className: 'an-tx' }, h('b', null, h('i', null, A.JK[0]), A.JK[1]), h('small', null, A.JK[2])))),
+                    h('figure', { className: 'an-ex' }, h('img', { src: 'assets/ana/pdf-4.jpg', alt: 'Panduan zona Fibonacci tren naik: 0% di Support, pantulan 38,2% sampai 50%, target 100%, zona jenuh di atas 161,8%', width: 720, height: 405, loading: 'lazy' }), h('figcaption', null, 'Contoh: 0% di Support, area pantulan 38,2%–50%, target 100%, zona jenuh di atas 161,8% terlarang.'))) : null) : null);
         }
         if (v === 'result') {
-            const c = ui.c, zn = A.ZN[c.zone][0], rg = A.ZN[c.zone][1], nTdk = (c.no || []).length;
-            const rows = h('div', { className: 'an-dn' }, A.QK.map(x => { const bad = x === 'zone' ? c.forb : c.a[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, ansVal(x, c.a, zn + ' ' + rg + dirTxt(c.a)))); }));
+            const c = ui.c, zn = c.zone ? A.ZN[c.zone][0] : '', rg = c.zone ? A.ZN[c.zone][1] : '', nTdk = (c.no || []).length;
+            const rows = h('div', { className: 'an-dn' }, A.QK.map(x => { if (c.side && (x === 'zone' || x === 'cd')) return h('div', { key: x, className: 'sk' }, h('span', { className: 'an-c2' }, '\u2013'), h('span', null, A.QL[x]), h('b', null, 'Dilewati')); const bad = x === 'zone' ? c.forb : c.a[x] === false; return h('div', { key: x, className: bad ? 'x' : '' }, h('span', { className: 'an-c2' }, bad ? Ic('X', 13, { strokeWidth: 3 }) : h(Icon, { name: 'Check', size: 13, strokeWidth: 3 })), h('span', null, A.QL[x]), h('b', null, ansVal(x, c.a, zn + ' ' + rg + dirTxt(c.a)))); }));
             const sub = 'Selesai ' + hhmm(c.t) + ' WIB' + (c.test ? ' · MODE UJI' : '');
             const tools = ui.conf ? h('div', { className: 'an-cf' }, h('p', null, 'Hapus analisa ini? Kode dan status analisa hilang.'), h('div', null, h('button', { type: 'button', onClick: () => A.setUi(Object.assign({}, ui, { conf: false })) }, 'Batal'), h('button', { type: 'button', className: 'p', onClick: A.del }, 'Hapus')))
                 : (c.ok && !c.forb) ? h('div', { className: 'an-tk' }, h('div', { className: 'q' }, 'Ambil posisi di sesi ' + ((ui.sl && ui.sl.name) || '') + ' ini?'),
@@ -115,9 +162,10 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 c.ok ? h('div', { className: 'an-ok' }, h('div', { className: 'an-h' }, h(Icon, { name: 'Check', size: 22, strokeWidth: 3 }), 'Boleh ambil posisi ' + zn),
                     h('span', { className: 'an-cd' }, c.code || 'Kode belum ada'),
                     h('p', null, 'Semua jawaban sesuai aturan. Kode ini otomatis terisi di form posisi (manual maupun upload MT5) dan tersimpan sampai posisi ditambah atau ada analisa baru.'))
-                    : h('div', { className: 'an-rd' }, h('div', { className: 'an-h' }, Ic('AlertCircle', 22), c.forb ? 'Sekarang di area terlarang' : 'Analisa belum memenuhi aturan'),
+                    : h('div', { className: 'an-rd' }, h('div', { className: 'an-h' }, Ic('AlertCircle', 22), c.side ? 'Market sedang sideways' : c.forb ? 'Sekarang di area terlarang' : 'Analisa belum memenuhi aturan'),
                         c.forb ? h(React.Fragment, null, h('span', { className: 'an-cd' }, c.code || '-'),
                             h('p', null, 'Harga di ' + zn + ' (' + rg + '). Menurut SOP jangan entry. Kalau tetap menambah posisi, kode ' + (c.code || 'zona terlarang') + ' terisi otomatis dan tercatat pelanggaran Zona terlarang.' + (nTdk > 1 ? ' Ada juga jawaban Tidak lain.' : '')))
+                            : c.side ? h('p', null, 'Ciri pola sideways dipilih di pertanyaan 2, jadi pertanyaan 3 dan 4 dilewati. Tidak ada kode entry. Kamu tetap bisa menambah posisi, tapi akan ada peringatan dan posisi tercatat sebagai Tidak sesuai analisa di Disiplin.')
                             : h('p', null, 'Ada ' + nTdk + ' jawaban Tidak. Tidak ada kode entry. Kamu tetap bisa menambah posisi, tapi akan ada peringatan dan posisi tercatat sebagai Tidak sesuai analisa di Disiplin.')),
                 rows);
         }
