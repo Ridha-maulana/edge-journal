@@ -19,7 +19,14 @@ function CalView({ y, m, trades, onMonth, onSelectDate }) {
         }
     });
     const tot = w + l + be, net = pw + pl, td = new Date(), today = `${td.getFullYear()}-${pad(td.getMonth() + 1)}-${pad(td.getDate())}`;
-    const pn = v => (v >= 0 ? '+' : '') + Math.round(v * 100) / 100;
+    /* angka di tanggal diringkas supaya muat: 556rb, 1,1jt, 2,3M (miliar) */
+    const pn = v => {
+        const a = Math.abs(v), sg0 = v < 0 ? '-' : '+', f = (x, u) => sg0 + (x >= 100 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ',')) + u;
+        if (a >= 1e9) return f(a / 1e9, 'M');
+        if (a >= 1e6) return f(a / 1e6, 'jt');
+        if (a >= 1e3) return f(a / 1e3, 'rb');
+        return sg0 + Math.round(a * 100) / 100;
+    };
     const sgn = v => v > 0 ? '+' : v < 0 ? '\u2212' : '';
     const sg = v => sgn(v) + money(Math.abs(v));
     const monthName = new Date(y, m, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
