@@ -1,4 +1,4 @@
-const C='ej3-5.17.45';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.17.46';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
@@ -36,6 +36,8 @@ const SHELL=[
   './js/watchdog.js',
   './js/lib/concentric.js',
   './js/components/account-modal.js',
+  './js/components/cal-view.js',
+  './js/components/market-clock.js',
   './js/components/calendar-modal.js',
   './js/components/screenshot-entry.js',
   './js/components/charts.js',

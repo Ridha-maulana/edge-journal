@@ -222,26 +222,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     const RC = 95, rp = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 4; return [130 + Math.cos(a) * RC * v / 100, 130 + Math.sin(a) * RC * v / 100]; };
     const bar = (w, pos) => React.createElement("div", { className: "pe-bar" },
         React.createElement("i", { style: { width: `${Math.max(2, w)}%`, background: pos ? EJC("#34d399") : EJC("#ff6b81") } }));
-    const calInner = () => React.createElement(React.Fragment, null,
-            React.createElement("div", { className: "cal-nav" },
-                React.createElement("button", { className: "icon-btn", onClick: () => { const d = new Date(cy, cm - 1, 1); onPickMonth(d.getFullYear(), d.getMonth()); } },
-                    React.createElement(ChevronLeft, { size: 16 })),
-                React.createElement("strong", null, new Date(cy, cm, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })),
-                React.createElement("button", { className: "icon-btn", onClick: () => { const d = new Date(cy, cm + 1, 1); onPickMonth(d.getFullYear(), d.getMonth()); } },
-                    React.createElement(ChevronRight, { size: 16 }))),
-            React.createElement("div", { className: "cal-week" }, ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => React.createElement("span", { key: x }, x))),
-            React.createElement("div", { className: "cal-grid" },
-                Array.from({ length: coff }, (_, i) => React.createElement("div", { className: "cal-cell empty", key: 'e' + i })),
-                Array.from({ length: cdays }, (_, i) => { const d = i + 1; const iso = `${cy}-${String(cm + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; const v = cinfo[iso]; return React.createElement("button", { key: iso, className: `cal-cell ${v ? (v.pnl > 0 ? 'win' : v.pnl < 0 ? 'loss' : 'flat') : ''}`, onClick: () => v && onSelectDate && onSelectDate(iso) },
-                    React.createElement("span", { className: "cal-day" }, d),
-                    v && React.createElement(React.Fragment, null,
-                        React.createElement("b", null,
-                            v.pnl > 0 ? '+' : '',
-                            Math.round(v.pnl * 100) / 100),
-                        React.createElement("small", null,
-                            v.n,
-                            " posisi"))); })),
-            React.createElement("p", { className: "pe-note" }, "Ketuk tanggal yang punya posisi untuk membuka jurnal hari itu."));
+    const calInner = () => React.createElement(CalView, { y: cy, m: cm, trades: trades, onMonth: onPickMonth, onSelectDate: onSelectDate });
     return React.createElement("div", { className: `pe ${mode === 'dna' ? 'only-dna' : mode === 'advanced' ? 'only-advanced' : ''}` },
         !flat && React.createElement("div", { className: "pe-card" },
             React.createElement("div", { className: "pe-head" },
@@ -257,7 +238,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
             
             }
             if (hub === 'kal') return React.createElement("div", { className: "pg pg-cal" },
-                hh({ sub: `Total P&L bulan ini \u00B7 ${sg(cmPnl)}` }),
+                hh({ sub: 'Aktivitas dan hasil per hari' }),
                 calInner());
             if (hub === 'mg') return React.createElement(React.Fragment, null,
             React.createElement("div", { className: (flat ? "pg" : "pe-card") + " mg" },

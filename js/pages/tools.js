@@ -66,6 +66,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
             sum: { name: 'Pengaturan tersimpan', value: 'Online', color: '#0ea5e9', desc: 'Tampilan, analisa, alarm, kode, dan metode ikut tersimpan di akun online. PIN dan nada dering tetap di HP ini.' } },
         { id: 'fx', tc: '#14b8a6', icon: React.createElement(Icon, { name: "Coins", size: 28 }), cat: 'KALKULATOR', title: 'Konversi mata uang', nm: 'Konversi', sb: account.currency + ' \u00B7 kurs online', desc: 'Kurs online, ubah mata uang akun, dan atur lot, SL, TP standar per akun.', key: 'konversi mata uang kurs online usd idr eur gbp usc cent rupiah dolar ubah akun lot sl tp standar pips', open: () => go('fx'),
             sum: { name: 'Konversi mata uang', value: account.currency, color: '#14b8a6', desc: 'Hitung kurs dan ubah mata uang akun. Lot, SL, dan TP standar diatur per akun dan dipakai Rapor DNA.' } }
+        ,{ id: 'mkt', tc: '#84cc16', icon: React.createElement(Icon, { name: "Globe", size: 28 }), cat: 'PASAR', title: 'Jam pasar', nm: 'Jam pasar', sb: window.MKT ? window.MKT.summary(Date.now()).n + ' sesi buka' : 'Sesi dunia', desc: 'Jam buka dan tutup sesi pasar dunia (Australia, Asia, London, New York) dengan hitung mundur langsung.', key: 'jam pasar sesi buka tutup market asia london new york sydney tokyo australia wellington frankfurt singapura overlap waktu wib', open: () => go('mkt'),
+            sum: { name: 'Jam pasar', value: window.MKT ? window.MKT.summary(Date.now()).n + ' sesi buka' : 'Sesi dunia', color: '#84cc16', desc: 'Jam buka dan tutup sesi Australia, Asia, Eropa, dan New York dalam WIB, lengkap dengan hitung mundur dan garis waktu 24 jam.' } }
     ];
     const onScroll = e => {
         const el = e.currentTarget, g = carGeom(el); if (!g) return;
@@ -74,9 +76,9 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         clearTimeout(carT.current);
         carT.current = setTimeout(() => { if (!carRef.current) return; const x = carRef.current.scrollLeft; if (x < g.set * 0.5) carJump(carRef.current, g.set); else if (x > g.set * 1.5) carJump(carRef.current, -g.set); }, 160);
     };
-    const TOOL = { fx: { name: 'KALKULATOR', tc: '#14b8a6', icon: 'Coins' }, risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' }, sync: { name: 'DATA', tc: '#0ea5e9', icon: 'Cloud' } };
+    const TOOL = { mkt: { name: 'PASAR', tc: '#84cc16', icon: 'Globe' }, fx: { name: 'KALKULATOR', tc: '#14b8a6', icon: 'Coins' }, risk: { name: 'KALKULATOR', tc: '#22c55e', icon: 'Calculator' }, alarm: { name: 'PENGINGAT', tc: '#f97316', icon: 'AlAlarm' }, look: { name: 'PERSONALISASI', tc: '#ec4899', icon: 'Paintbrush' }, metode: { name: 'STRATEGI', tc: '#eab308', icon: 'BookOpen' }, codes: { name: 'DATA KODE', tc: '#06b6d4', icon: 'FolderPlus' }, pin: { name: 'KEAMANAN', tc: '#6366f1', icon: 'Lock' }, ana: { name: 'DISIPLIN', tc: '#22b573', icon: 'ClipboardCheck' }, sync: { name: 'DATA', tc: '#0ea5e9', icon: 'Cloud' } };
     /* v5.17.31: daftar tool untuk menu pop up di judul halaman tool (SubHead tool:true) */
-    const PT = { risk: 'Risk calculator', alarm: 'Alarm', look: 'Tampilan aplikasi', metode: 'Metode Satu Warna', codes: 'Kode & Alasan', pin: 'Kunci aplikasi', ana: 'Analisa sebelum entry', sync: 'Pengaturan tersimpan', fx: 'Konversi mata uang' };
+    const PT = { risk: 'Risk calculator', alarm: 'Alarm', look: 'Tampilan aplikasi', metode: 'Metode Satu Warna', codes: 'Kode & Alasan', pin: 'Kunci aplikasi', ana: 'Analisa sebelum entry', sync: 'Pengaturan tersimpan', fx: 'Konversi mata uang', mkt: 'Jam pasar' };
     const I2P = { look: 'appearance' }, P2I = { appearance: 'look', std: 'fx' };
     const pickTool = id => { ret.cur = null; if (id === 'alarm') { setAp({ dlg: null, scroll: null }); setPage(null); setAlarmOpen(true); } else { setAlarmOpen(false); go(I2P[id] || id); } };
     window.__toolNav = { items: all.map(t => ({ id: t.id, title: PT[t.id] || t.title, sb: t.sb, cat: t.cat.charAt(0) + t.cat.slice(1).toLowerCase(), icon: TOOL[t.id].icon })), cur: alarmOpen ? 'alarm' : (P2I[page] || page), go: pickTool };
@@ -94,6 +96,8 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
         return React.createElement(window.FxPage, { onBack: backFx, accounts: accounts || [account], account: account, onUpdateAcc: onUpdateAcc, onOpenStd: () => go('std') });
     if (page === 'std' && window.AcctStd)
         return React.createElement(window.AcctStd, { account: account, onBack: backFx, onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
+    if (page === 'mkt' && window.MarketPage)
+        return React.createElement(window.MarketPage, { onBack: () => go(null) });
     if (page === 'pin')
         return React.createElement(window.PinPage, { onBack: () => go(null) });
     if (page === 'ana')
