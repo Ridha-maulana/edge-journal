@@ -325,6 +325,56 @@ function t8Next(now) {
     const mins = Math.max(0, Math.round((best.at - w) / 6e4)), h = Math.floor(mins / 60), mm = mins % 60;
     return { name: best.name, time: String(Math.floor(best.st / 60)).padStart(2, '0') + ':' + String(best.st % 60).padStart(2, '0'), left: (h ? h + ' j ' : '') + mm + ' m lagi' };
 }
+/* v5.17.48: bar info Disiplin. Kiri = sesi pasar bergulir (buka / mau tutup / mau buka). Kanan = teks berjalan: alarm berikutnya, hasil analisa, peringatan Riven. */
+function T8Live({ trades, al }) {
+    const [now, setNow] = useState(Date.now()), [ix, setIx] = useState(0), [pv, setPv] = useState(-1), mq = useRef(null), tk = useRef(null);
+    useEffect(() => { const i = setInterval(() => setNow(Date.now()), 10000); return () => clearInterval(i); }, []);
+    const L = window.MKT ? MKT.all(now) : [];
+    const op = L.filter(x => x.st.open).sort((a, b) => a.st.left - b.st.left).slice(0, 3);
+    const nx = L.filter(x => !x.st.open).sort((a, b) => a.st.left - b.st.left);
+    const rows = [];
+    op.forEach(x => rows.push({ k: x.st.left <= 30 * 60000 ? 'cl' : 'op', n: x.s.n, tag: x.st.left <= 30 * 60000 ? 'Mau tutup' : 'Buka', sub: 'Tutup ' + MKT.dur(x.st.left) + ' · ' + MKT.hm(x.st.a) + '–' + MKT.hm(x.st.b) }));
+    nx.filter((x, i) => i === 0 || x.st.left <= 3 * 36e5).slice(0, 2).forEach(x => rows.push({ k: x.st.left <= 60 * 60000 ? 'sn' : 'cd', n: x.s.n, tag: x.st.left <= 60 * 60000 ? 'Mau buka' : 'Belum buka', sub: 'Buka ' + MKT.dur(x.st.left) + ' lagi · ' + MKT.hm(x.st.a) + '–' + MKT.hm(x.st.b) }));
+    if (!op.length) rows.unshift({ k: 'cd', n: 'Pasar tutup', tag: '', sub: nx[0] ? nx[0].s.n + ' buka ' + new Date(nx[0].st.a + 7 * 36e5).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' }) + ' ' + MKT.hm(nx[0].st.a) : '' });
+    const nr = rows.length;
+    useEffect(() => { if (nr < 2) return; const m = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; const i = setInterval(() => setIx(v => { setPv(v); return (v + 1) % nr; }), m ? 6000 : 3200); return () => clearInterval(i); }, [nr]);
+    useEffect(() => { if (pv < 0) return; const t = setTimeout(() => setPv(-1), 700); return () => clearTimeout(t); }, [pv, ix]);
+    const ci = ix % Math.max(nr, 1), cur = rows[ci], pr = pv >= 0 && pv !== ci && rows[pv] ? rows[pv] : null;
+    /* teks berjalan */
+    const items = [];
+    if (al && al.next) items.push({ t: 'a', i: 'AlAlarm', x: 'Alarm berikutnya ' + al.next.label + ' ' + al.next.at + ' · ' + al.next.dur + ' lagi' });
+    else items.push({ t: 'm', i: 'AlAlarm', x: 'Tidak ada alarm aktif' });
+    try {
+        const a = window.ANA && ANA.info ? ANA.info() : null, ZN = ANA.ZN || {};
+        if (a) {
+            const ago = a.c && a.c.t ? ' · ' + Math.max(0, Math.round((now - a.c.t) / 60000)) + ' menit lalu' : '';
+            if (a.k === 'ok') items.push({ t: 'g', i: 'Check', x: 'Hasil analisa: boleh entry ' + (a.c.code || '') + (ZN[a.c.zone] ? ' · ' + ZN[a.c.zone][0] : '') + ago });
+            else if (a.k === 'bad') items.push({ t: 'r', i: 'Info', x: 'Hasil analisa: ' + (a.c.side ? 'sideways, tidak ada entry' : a.c.forb ? 'area ' + (ZN[a.c.zone] ? ZN[a.c.zone][0] : '') + ' terlarang, jangan entry' : 'tidak sesuai aturan, jangan entry') + ago });
+            else if (a.k === 'pd') items.push({ t: 'y', i: 'Info', x: 'Analisa ' + (a.c.code || '') + ' menunggu upload posisi' });
+            else items.push({ t: 'm', i: 'Info', x: 'Belum ada analisa untuk jadwal ini' });
+        }
+    } catch (e) { }
+    try {
+        const rv = trades && trades.length && window.DNA ? DNA.rivenAt(DNA.sortedAll(trades), now) : null, hm = v => String(v || '').slice(11, 16);
+        if (!rv) items.push({ t: 'g', i: 'Check', x: 'Riven aman, tidak ada peringatan' });
+        else if (rv.k === 'dobel') items.push({ t: 'r', i: 'Info', x: 'Riven: posisi ' + (rv.a.symbol || '') + ' sejak ' + hm(rv.a.date) + ' belum tertutup. Tutup dulu sebelum entry lagi' });
+        else if (rv.k === 'jam') items.push({ t: 'r', i: 'Info', x: 'Riven 1 jam: posisi ' + (rv.a.symbol || '') + ' ditutup rugi ' + rv.gap + ' menit lalu. Entry di luar jam jadwal dihitung pelanggaran' });
+        else items.push({ t: 'r', i: 'Info', x: 'Riven sesi ' + rv.ses + ': posisi ' + (rv.a.symbol || '') + ' ditutup rugi pukul ' + hm(rv.a.closeDate) + '. Entry di luar jam jadwal dihitung pelanggaran' });
+    } catch (e) { }
+    const sig = items.map(x => x.x).join('|');
+    React.useLayoutEffect(() => {
+        const tr = tk.current, a = tr && tr.firstChild; if (!a) return;
+        const w = a.offsetWidth, box = mq.current ? mq.current.offsetWidth : 0, dur = Math.max(14, w / 45);
+        tr.style.setProperty('--mq-w', w + 'px'); if (!tr.style.getPropertyValue('--mq-d') || Math.abs(parseFloat(tr.style.getPropertyValue('--mq-d')) - dur) / dur > .12) tr.style.setProperty('--mq-d', dur.toFixed(1) + 's');
+        tr.setAttribute('data-run', w > box ? '1' : '0');
+    }, [sig]);
+    const grp = k => tpE("span", { className: "t8-mg", key: k, "aria-hidden": k ? "true" : undefined }, items.map((x, i) => tpE("span", { className: "t8-mi " + x.t, key: i }, tpIc(x.i, 14, 2.2), x.x)));
+    return tpE("div", { className: "t8-lv" },
+        tpE("div", { className: "t8-sr", role: "status", "aria-live": "off" },
+            pr ? tpE("div", { className: "t8-ro out", key: 'o' + pv + '-' + ci }, tpE("div", { className: "t8-r1 " + pr.k }, tpE("i"), tpE("b", null, pr.n), pr.tag ? tpE("em", null, pr.tag) : null), tpE("div", { className: "t8-r2" }, pr.sub)) : null,
+            cur ? tpE("div", { className: "t8-ro in", key: 'i' + ci }, tpE("div", { className: "t8-r1 " + cur.k }, tpE("i"), tpE("b", null, cur.n), cur.tag ? tpE("em", null, cur.tag) : null), tpE("div", { className: "t8-r2" }, cur.sub)) : null),
+        tpE("div", { className: "t8-mq", ref: mq }, tpE("div", { className: "t8-tk", ref: tk }, grp(''), grp('b'))));
+}
 function HomeT8({ d }) {
     const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
     const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
@@ -355,7 +405,7 @@ function HomeT8({ d }) {
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
     const O = useMemo(() => R ? DNA.operator(R) : null, [R]);
     const m = tpMetrics(d), ord = [0, 1, 3, 2, 4, 5], line = ctl.kind !== 'candle';
-    const COLS = 23, dots = O ? O.dots.slice(lv >= 1 ? -2 * COLS : -3 * COLS) : [], pad = dots.length ? (COLS - dots.length % COLS) % COLS : 0;
+    const COLS = 23, dots = O ? O.dots.slice(-COLS) : [], pad = dots.length ? COLS - dots.length : 0;
     const enough = O && O.N >= 10, top = O && O.types && O.types[0];
     const find = !O ? 'Belum ada posisi tertutup untuk dinilai.' : !enough ? `Data belum lengkap. Butuh ${10 - O.N} posisi lagi untuk peringkat.` : top ? null : 'Tidak ada pelanggaran. Pertahankan.';
     const cap2 = !O ? '' : !enough ? 'Peringkat muncul di 10 posisi' : O.nextRank ? `Ke ${O.nextRank.name}: ${O.needNext} posisi bersih lagi` : 'Peringkat tertinggi';
@@ -381,6 +431,6 @@ function HomeT8({ d }) {
         tpE("section", { className: "t8-st" },
             tpE("button", { type: "button", className: "t8-ch", onClick: d.onStats }, tpE("b", null, "Statistik"), tpE("span", null, "Lihat semua", tpIc('ChevronRight', 15, 2.4))),
             tpE("div", { className: "t8-g" }, ord.slice(0, lv >= 2 ? 3 : 6).map(i => tpE("div", { key: m[i][0] }, tpE("small", null, m[i][0]), tpE("b", { className: m[i][2] }, m[i][1])))),
-            tpE("div", { className: "t8-nx" }, tpIc('AlAlarm', 17, 1.8), al && al.next ? tpE(React.Fragment, null, tpE("span", null, "Alarm berikutnya ", tpE("b", null, al.next.label + ' ' + al.next.at)), tpE("em", null, al.next.dur + " lagi")) : tpE("span", null, "Tidak ada alarm aktif"))));
+            tpE(T8Live, { trades: d.acc && d.acc.trades, al })));
 }
 function HomeTemplate({ n, d }) { useEffect(() => { tplFontLoad(n); }, [n]); const L = [null, HomeT1, HomeT2, null, null, HomeT5, HomeT6, HomeT7, HomeT8]; return L[n] ? React.createElement(L[n], { d }) : null; }
