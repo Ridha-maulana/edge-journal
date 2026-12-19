@@ -10,6 +10,11 @@ const tpM2 = (v, cur) => tpS(v) + moneyS(Math.abs(v), cur || 'USD', true);
 const tpDay = iso => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const tpDayY = iso => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const tpDayS = iso => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+Object.assign(ICONS, {
+    T8ShieldOk: [["path", { d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" }], ["path", { d: "m9 12 2 2 4-4" }]],
+    T8ShieldAl: [["path", { d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" }], ["path", { d: "M12 8v4" }], ["path", { d: "M12 16h.01" }]],
+    T8ClipX: [["rect", { x: 8, y: 2, width: 8, height: 4, rx: 1 }], ["path", { d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" }], ["path", { d: "m15 11-6 6" }], ["path", { d: "m9 11 6 6" }]]
+});
 const tpIc = (n, s, w) => tpE(Icon, { name: n, size: s || 18, strokeWidth: w || 2 });
 /* skala tick bulat */
 function tpNice(lo, hi, n) { if (!(hi > lo)) { hi = lo + 1; } const raw = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; const a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, t = []; for (let v = a; v <= b + st / 2; v += st)
@@ -34,7 +39,7 @@ function tpGo(t) { window.dispatchEvent(new CustomEvent('ej-goto', { detail: t }
 /* Pas satu layar: tinggi grafik menyesuaikan sisa tinggi layar HP (di antara bagian atas halaman dan menu bawah), tanpa celah kosong dan tanpa scroll bila muat.
    root = elemen .tp, box = pembungkus grafik. Hasil: {root, box, m:{h,w}} (m = ukuran piksel grafik). */
 function useTplFit(minH, maxH) {
-    const root = useRef(null), box = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
+    const root = useRef(null), box = useRef(null), fitFn = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
     React.useLayoutEffect(() => {
         let raf = 0, dead = false;
         const fit = () => {
@@ -49,18 +54,18 @@ function useTplFit(minH, maxH) {
             setM(p => p.h === h && p.w === w ? p : { h, w });
         };
         const q = () => { if (!raf) raf = requestAnimationFrame(fit); };
-        fit();
+        fitFn.current = fit; fit();
         window.addEventListener('resize', q); window.addEventListener('orientationchange', q);
         const ro = window.ResizeObserver ? new ResizeObserver(q) : null; if (ro && root.current) ro.observe(root.current);
         const t1 = setTimeout(q, 350), t2 = setTimeout(q, 1200);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(q);
         return () => { dead = true; if (raf) cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', q); window.removeEventListener('orientationchange', q); if (ro) ro.disconnect(); };
     }, []);
-    return { root, box, m };
+    return { root, box, m, refit: () => { if (fitFn.current) fitFn.current(); } };
 }
 /* T1: halaman memenuhi satu layar HP. Tinggi minimum akar = sisa layar di atas menu bawah; kartu grafik menyerap sisa lewat CSS flex (tanpa celah di atas menu). */
 function useT1Fit() {
-    const root = useRef(null), box = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
+    const root = useRef(null), box = useRef(null), fitFn = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
     React.useLayoutEffect(() => {
         let raf = 0, dead = false;
         const fit = () => {
@@ -79,14 +84,14 @@ function useT1Fit() {
             setM(p => p.h === h && p.w === w ? p : { h, w });
         };
         const q = () => { if (!raf) raf = requestAnimationFrame(fit); };
-        fit();
+        fitFn.current = fit; fit();
         window.addEventListener('resize', q); window.addEventListener('orientationchange', q);
         const ro = window.ResizeObserver ? new ResizeObserver(q) : null; if (ro) { if (root.current) ro.observe(root.current); if (box.current) ro.observe(box.current); }
         const t1 = setTimeout(q, 350), t2 = setTimeout(q, 1200);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(q);
         return () => { dead = true; if (raf) cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', q); window.removeEventListener('orientationchange', q); if (ro) ro.disconnect(); };
     }, []);
-    return { root, box, m };
+    return { root, box, m, refit: () => { if (fitFn.current) fitFn.current(); } };
 }
 function useTplChart(kindDef) { const [tf, setTf] = useState(() => candleSavedGet('ej3-chart-tf', 'SES')), [kind, setKind] = useState(() => candleSavedGet('ej3-chart-kind', kindDef || 'candle')); return { tf, kind, setTf: v => { setTf(v); candleSavedSet('ej3-chart-tf', v); }, setKind: v => { setKind(v); candleSavedSet('ej3-chart-kind', v); } }; }
 function TplChips({ ctl, order }) { const list = (order || ['H1', 'SES', 'D1', 'W1', 'M1', 'Y1']).map(k => CANDLE_TFS.find(x => x[0] === k)); return tpE("div", { className: "tp-tf", role: "group", "aria-label": "Skala grafik" }, list.map(([k, l]) => tpE("button", { key: k, type: "button", className: ctl.tf === k ? 'on' : '', onClick: () => ctl.setTf(k) }, l))); }
@@ -142,6 +147,7 @@ function HomeT1({ d }) {
     const days = Object.entries(d.dayMap).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5), dmax = Math.max(1, ...days.map(x => Math.abs(x[1])));
     const kpi4 = [['Database', 'Starting Balance', moneyS(d.startBal, c), ''], ['Wallet', 'Current Balance', moneyS(d.aNow, c), tpC(d.total)], ['BarsFill', 'Growth', tpS(d.aGrowth) + Math.abs(d.aGrowth).toFixed(2) + '%', tpC(d.growthPct)], ['Calendar', 'Active Days', String(d.activeDays), '']];
     const k6 = tpMetrics(d), ik = ['Trophy', 'LineChart', 'FileText', 'Scale', 'Target', 'Star'], nm = ['Rasio Target', 'Surplus Factor', 'Total Eksekusi', 'Avg. R:R', 'Total Pips', 'Best Day'];
+    React.useLayoutEffect(() => { fit.refit(); }); /* v5.17.53: ukuran grafik dihitung ulang setelah tata letak final */
     return tpE("div", { className: "tp tp1", ref: fit.root },
         tpE("section", { className: "tp-card t1-hero" },
             tpE("div", { className: "t1-hl" }, tpE("span", { className: "t1-cap" }, "TOTAL P&L"), tpE("div", { className: "t1-big " + tpC(d.total) }, tpS(d.aTotal), moneyS(Math.abs(d.aTotal), c)), tpE("span", { className: "t1-tr " + tpC(d.total) }, tpIc(d.total >= 0 ? 'ArrowUpRight' : 'ArrowDownRight', 20, 2.2), tpE("b", null, d.trendTxt), " in selected period")),
@@ -210,6 +216,7 @@ function HomeT2({ d }) {
     const k = [['Saldo Awal', moneyS(d.startBal, c), '', 'Coins', 'k1'], ['Saldo Sekarang', moneyS(d.aNow, c), tpC(d.total), 'BarsThin', 'k2'], ['Pertumbuhan', tpS(d.aGrowth) + Math.abs(d.aGrowth).toFixed(2) + '%', tpC(d.growthPct), 'TrendingUp', 'k3'], ['Hari Aktif', String(d.activeDays), '', 'Calendar', 'k4']];
     const st = [['Rasio Target', d.winRate + '%', 'Trophy'], ['Surplus Factor', d.pf === Infinity ? '∞' : d.pf.toFixed(2), 'LineChart'], ['Total Eksekusi', String(d.nTrades), 'BarsFill'], ['Rata-rata R:R', d.avgRR ? d.avgRR.toFixed(1) : '—', 'TrendingUp'], ['Perolehan Pips', tpS(d.pips).replace('-', '') + d.pips.toFixed(1), 'Target'], ['Hari Terbaik', d.bestDay > 0 ? '+' + moneyS(d.bestDay, c) : '—', 'Star']];
     const good = d.total >= 0;
+    React.useLayoutEffect(() => { fit.refit(); }); /* v5.17.53: ukuran grafik dihitung ulang setelah tata letak final */
     return tpE("div", { className: "tp tp2", ref: fit.root },
         tpE("i", { className: "t2-blob b1", "aria-hidden": "true" }), tpE("i", { className: "t2-blob b2", "aria-hidden": "true" }),
         tpE("section", { className: "tp-card t2-main" },
@@ -271,6 +278,7 @@ function HomeT5({ d }) {
     const rows = [['Saldo awal', moneyS(d.startBal, c), ''], ['Sekarang', moneyS(d.aNow, c), tpC(d.total)], ['Pertumbuhan', tpS(d.aGrowth) + Math.abs(d.aGrowth).toFixed(2) + '%', tpC(d.growthPct)], ['Hari aktif', String(d.activeDays), '']];
     const k6 = tpMetrics(d), ic = ['Trophy', 'Infinity', 'BarsFill', 'TrendingUp', 'Target', 'Calendar'];
     const dv = act ? act.c - act.o : 0, dp = act ? act.pc - act.po : 0, dpc = act ? (act.pp !== undefined ? act.pp : d.capBal ? dv / d.capBal * 100 : 0) : 0;
+    React.useLayoutEffect(() => { fit.refit(); }); /* v5.17.53: ukuran grafik dihitung ulang setelah tata letak final */
     return tpE("div", { className: "tp tp5", ref: fit.root },
         tpE("section", { className: "tp-card t5-hero" },
             tpE("div", { className: "t5-top" }, tpE("div", { className: "t5-pl" }, tpE("span", { className: "t5-cap" }, "TOTAL P&L"), tpE("div", { className: "t5-bl" }, tpE("div", { className: "t5-big " + tpC(d.total) }, tpS(d.aTotal), moneyS(Math.abs(d.aTotal), c)), tpE("span", { className: "t5-tr " + tpC(d.total) }, tpIc(d.total >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), d.trendTxt))),
@@ -289,6 +297,7 @@ function HomeT6({ d }) {
     const fit = useTplFit(170, 480), ctl = useTplChart('candle'), c = d.cur;
     const rows = [['Saldo awal', moneyS(d.startBal, c), ''], ['Sekarang', moneyS(d.aNow, c), tpC(d.total)], ['Pertumbuhan', tpS(d.aGrowth) + Math.abs(d.aGrowth).toFixed(2) + '%', tpC(d.growthPct)], ['Hari aktif', String(d.activeDays), '']];
     const m = tpMetrics(d), t6ic = ['Trophy', 'LineChart', 'FileText', 'Scale', 'Target', 'Star'];
+    React.useLayoutEffect(() => { fit.refit(); }); /* v5.17.53: ukuran grafik dihitung ulang setelah tata letak final */
     return tpE("div", { className: "tp tp6", ref: fit.root },
         tpE("i", { className: "t6-blob b1", "aria-hidden": "true" }), tpE("i", { className: "t6-blob b2", "aria-hidden": "true" }), tpE("i", { className: "t6-blob b3", "aria-hidden": "true" }),
         tpE("section", { className: "tp-card t6-top" },
@@ -301,6 +310,7 @@ function HomeT6({ d }) {
 function HomeT7({ d }) {
     const fit = useTplFit(170, 480), ctl = useTplChart('candle'), c = d.cur;
     const m = tpMetrics(d), wins = d.wins, losses = d.losses, be = Math.max(0, d.nTrades - wins - losses), tot = d.nTrades || 1;
+    React.useLayoutEffect(() => { fit.refit(); }); /* v5.17.53: ukuran grafik dihitung ulang setelah tata letak final */
     return tpE("div", { className: "tp tp6 tp7", ref: fit.root },
         tpE("i", { className: "t6-blob b1", "aria-hidden": "true" }), tpE("i", { className: "t6-blob b2", "aria-hidden": "true" }), tpE("i", { className: "t6-blob b3", "aria-hidden": "true" }),
         tpE("section", { className: "tp-card t7-top" },
@@ -343,27 +353,28 @@ function T8Live({ trades, al, onOpen }) {
     useEffect(() => { if (pv < 0) return; const t = setTimeout(() => setPv(-1), 700); return () => clearTimeout(t); }, [pv, ix]);
     const ci = ix % Math.max(nr, 1), cur = rows[ci], pr = pv >= 0 && pv !== ci && rows[pv] ? rows[pv] : null;
     /* teks berjalan */
+    /* v5.17.53: tiap jenis info punya karakter sendiri: alarm = biru + jam, analisa = papan catatan, Riven = perisai; warna ikut keadaan (aman hijau, bahaya merah, menunggu kuning, kosong abu-abu) */
     const items = [];
-    if (al && al.next) items.push({ t: 'a', i: 'AlAlarm', x: 'Alarm berikutnya ' + al.next.label + ' ' + al.next.at + ' · ' + al.next.dur + ' lagi' });
-    else items.push({ t: 'm', i: 'AlAlarm', x: 'Tidak ada alarm aktif' });
+    if (al && al.next) items.push({ t: 'b', i: 'AlAlarm', l: 'Alarm berikutnya', x: al.next.label + ' ' + al.next.at + ' · ' + al.next.dur + ' lagi' });
+    else items.push({ t: 'n', i: 'AlAlarm', l: 'Alarm', x: 'tidak ada yang aktif' });
     try {
         const a = window.ANA && ANA.info ? ANA.info() : null, ZN = ANA.ZN || {};
         if (a) {
             const ago = a.c && a.c.t ? ' · ' + Math.max(0, Math.round((now - a.c.t) / 60000)) + ' menit lalu' : '';
-            if (a.k === 'ok') items.push({ t: 'g', i: 'Check', x: 'Hasil analisa: boleh entry ' + (a.c.code || '') + (ZN[a.c.zone] ? ' · ' + ZN[a.c.zone][0] : '') + ago });
-            else if (a.k === 'bad') items.push({ t: 'r', i: 'Info', x: 'Hasil analisa: ' + (a.c.side ? 'sideways, tidak ada entry' : a.c.forb ? 'area ' + (ZN[a.c.zone] ? ZN[a.c.zone][0] : '') + ' terlarang, jangan entry' : 'tidak sesuai aturan, jangan entry') + ago });
-            else if (a.k === 'pd') items.push({ t: 'y', i: 'Info', x: 'Analisa ' + (a.c.code || '') + ' menunggu upload posisi' });
-            else items.push({ t: 'm', i: 'Info', x: 'Belum ada analisa untuk jadwal ini' });
+            if (a.k === 'ok') items.push({ t: 'g', i: 'ClipboardCheck', l: 'Analisa', x: 'boleh entry ' + (a.c.code || '') + (ZN[a.c.zone] ? ' · ' + ZN[a.c.zone][0] : '') + ago });
+            else if (a.k === 'bad') items.push({ t: 'r', i: 'T8ClipX', l: 'Analisa', x: (a.c.side ? 'sideways, tidak ada entry' : a.c.forb ? 'area ' + (ZN[a.c.zone] ? ZN[a.c.zone][0] : '') + ' terlarang, jangan entry' : 'tidak sesuai aturan, jangan entry') + ago });
+            else if (a.k === 'pd') items.push({ t: 'y', i: 'ClipboardCheck', l: 'Analisa', x: (a.c.code || '') + ' menunggu upload posisi' });
+            else items.push({ t: 'n', i: 'ClipboardCheck', l: 'Analisa', x: 'belum ada untuk jadwal ini' });
         }
     } catch (e) { }
     try {
         const rv = trades && trades.length && window.DNA ? DNA.rivenAt(DNA.sortedAll(trades), now) : null, hm = v => String(v || '').slice(11, 16);
-        if (!rv) items.push({ t: 'g', i: 'Check', x: 'Riven aman, tidak ada peringatan' });
-        else if (rv.k === 'dobel') items.push({ t: 'r', i: 'Info', x: 'Riven: posisi ' + (rv.a.symbol || '') + ' sejak ' + hm(rv.a.date) + ' belum tertutup. Tutup dulu sebelum entry lagi' });
-        else if (rv.k === 'jam') items.push({ t: 'r', i: 'Info', x: 'Riven 1 jam: posisi ' + (rv.a.symbol || '') + ' ditutup rugi ' + rv.gap + ' menit lalu. Entry di luar jam jadwal dihitung pelanggaran' });
-        else items.push({ t: 'r', i: 'Info', x: 'Riven sesi ' + rv.ses + ': posisi ' + (rv.a.symbol || '') + ' ditutup rugi pukul ' + hm(rv.a.closeDate) + '. Entry di luar jam jadwal dihitung pelanggaran' });
+        if (!rv) items.push({ t: 'g', i: 'T8ShieldOk', l: 'Riven', x: 'aman, tidak ada peringatan' });
+        else if (rv.k === 'dobel') items.push({ t: 'r', i: 'T8ShieldAl', l: 'Riven', x: 'posisi ' + (rv.a.symbol || '') + ' sejak ' + hm(rv.a.date) + ' belum tertutup. Tutup dulu sebelum entry lagi' });
+        else if (rv.k === 'jam') items.push({ t: 'r', i: 'T8ShieldAl', l: 'Riven 1 jam', x: 'posisi ' + (rv.a.symbol || '') + ' ditutup rugi ' + rv.gap + ' menit lalu. Entry di luar jam jadwal dihitung pelanggaran' });
+        else items.push({ t: 'r', i: 'T8ShieldAl', l: 'Riven sesi ' + rv.ses, x: 'posisi ' + (rv.a.symbol || '') + ' ditutup rugi pukul ' + hm(rv.a.closeDate) + '. Entry di luar jam jadwal dihitung pelanggaran' });
     } catch (e) { }
-    const sig = items.map(x => x.x).join('|');
+    const sig = items.map(x => x.l + x.x).join('|');
     /* v5.17.53: tulisan kecil di bawah nama sesi selalu satu baris; font tetap 10px, mengecil hanya bila tidak muat (8px minimal) sampai muat selebar nama sesi */
     const subSig = (cur ? cur.sub : '') + '|' + ci;
     React.useLayoutEffect(() => {
@@ -377,20 +388,16 @@ function T8Live({ trades, al, onOpen }) {
         tr.style.setProperty('--mq-w', w + 'px'); if (!tr.style.getPropertyValue('--mq-d') || Math.abs(parseFloat(tr.style.getPropertyValue('--mq-d')) - dur) / dur > .12) tr.style.setProperty('--mq-d', dur.toFixed(1) + 's');
         tr.setAttribute('data-run', w > box ? '1' : '0');
     }, [sig]);
-    const grp = k => tpE("span", { className: "t8-mg", key: k, "aria-hidden": k ? "true" : undefined }, items.map((x, i) => tpE("span", { className: "t8-mi " + x.t, key: i }, tpIc(x.i, 15, 2.2), x.x)));
+    const grp = k => tpE("span", { className: "t8-mg", key: k, "aria-hidden": k ? "true" : undefined }, items.map((x, i) => tpE("span", { className: "t8-mi " + x.t, key: i }, tpE("span", { className: "t8-ic" }, tpIc(x.i, 18, 2.2)), tpE("b", null, x.l), tpE("span", { className: "t8-tx" }, x.x))));
     return tpE("div", { className: "t8-lv" },
         tpE("button", { type: "button", className: "t8-sr", "aria-label": "Buka Jam pasar", onClick: onOpen },
             tpE("div", { className: "t8-sz", "aria-hidden": "true" }, rows.map((r, i) => tpE("div", { key: i }, tpE("div", { className: "t8-r1" }, tpE("i"), tpE("b", null, r.n)), tpE("div", { className: "t8-r2" }, r.sub)))),
-            pr ? tpE("div", { className: "t8-ro out", key: 'o' + pv + '-' + ci }, tpE("div", { className: "t8-r1 " + pr.k }, tpE("i"), tpE("b", null, pr.n)), tpE("div", { className: "t8-r2" }, pr.sub)) : null,
-            cur ? tpE("div", { className: "t8-ro in", key: 'i' + ci }, tpE("div", { className: "t8-r1 " + cur.k }, tpE("i"), tpE("b", null, cur.n)), tpE("div", { className: "t8-r2" }, cur.sub)) : null),
+            pr ? tpE("div", { className: "t8-ro out " + pr.k, key: 'o' + pv + '-' + ci }, tpE("div", { className: "t8-r1 " + pr.k }, tpE("i"), tpE("b", null, pr.n)), tpE("div", { className: "t8-r2" }, pr.sub)) : null,
+            cur ? tpE("div", { className: "t8-ro in " + cur.k, key: 'i' + ci }, tpE("div", { className: "t8-r1 " + cur.k }, tpE("i"), tpE("b", null, cur.n)), tpE("div", { className: "t8-r2" }, cur.sub)) : null),
         tpE("div", { className: "t8-mq", ref: mq }, tpE("div", { className: "t8-tk", ref: tk }, grp(''), grp('b'))));
 }
 function HomeT8({ d }) {
-    const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
-    const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
-    useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
-    /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
-    useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
+    /* v5.17.53: jarak atas dihitung SEBELUM ukuran grafik, supaya grafik tidak berubah tinggi sesaat setelah halaman dibuka */
     const topRef = useRef(null);
     /* jarak ke header dihitung dari tombol header yang asli (tinggi header beda di tiap HP): kotak Total P&L mulai 2 px di bawah tombol, hasilnya sekitar 10 px sampai teks */
     React.useLayoutEffect(() => {
@@ -399,6 +406,11 @@ function HomeT8({ d }) {
         el.style.marginTop = '0px';
         el.style.marginTop = Math.round(2 - (el.getBoundingClientRect().top - bt.getBoundingClientRect().bottom)) + 'px';
     });
+    const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
+    const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
+    useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
+    /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
+    useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
     React.useLayoutEffect(() => {
         const el = fit.root.current, bx = fit.box.current; if (!el || !bx) return;
         const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68) + 8;
@@ -414,6 +426,8 @@ function HomeT8({ d }) {
         for (let k = 0; k < 3 && tw() > el.clientWidth; k++) { fs = Math.max(10.5, fs * el.clientWidth / tw()); el.style.fontSize = fs.toFixed(2) + 'px'; }
         while (tw() > el.clientWidth && fs > 10.5) { fs -= .1; el.style.fontSize = fs.toFixed(2) + 'px'; }
     });
+    /* v5.17.53: hitung ulang ukuran grafik setelah semua penyesuaian tata letak, sebelum layar digambar (tidak ada lonjakan tinggi) */
+    React.useLayoutEffect(() => { fit.refit(); });
     const al = window.useAlarmSummary ? window.useAlarmSummary() : null;
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
     const O = useMemo(() => R ? DNA.operator(R) : null, [R]);

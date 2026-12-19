@@ -812,3 +812,16 @@ button.t8-sr:active .t8-ro,button.t8-sr:active .t8-sz{opacity:.6}
 .t8-sr,button.t8-sr{flex:0 0 118px;width:118px;max-width:118px;padding-right:8px;box-sizing:border-box}
 .t8-ro{right:8px}
 .t8-ro .t8-r2{font-size:10px}
+
+/* v5.17.53c: garis warna sesi (ganti titik) dan teks berjalan dengan ikon besar per jenis info */
+.t8-r1 i{display:none}
+.t8-ro{padding-left:14px}
+.t8-ro::before{content:'';position:absolute;left:0;top:7px;bottom:7px;width:4px;border-radius:2px;background:var(--sc,#8d97a8)}
+.t8-ro.op{--sc:var(--t-pos)}.t8-ro.cl{--sc:#f5b84b}.t8-ro.sn{--sc:#8d97a8}.t8-ro.cd{--sc:var(--t-neg)}
+.t8-ro .t8-r2{padding-left:0}
+.t8-mi{--ac:var(--t-mu);gap:8px;font-size:13.5px;color:var(--ej-ik);padding-right:30px}
+.t8-mi.b{--ac:#5aa9ff}.t8-mi.g{--ac:var(--t-pos)}.t8-mi.r{--ac:var(--t-neg)}.t8-mi.y{--ac:#f5b84b}.t8-mi.n{--ac:#8d97a8}
+.t8-mi .t8-ic{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+.t8-mi b{font-weight:700;color:var(--ac)}
+.t8-mi .t8-tx{color:var(--ej-ik);font-weight:500}
+.t8-mi.n .t8-tx{color:var(--t-mu)}
