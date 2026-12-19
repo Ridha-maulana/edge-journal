@@ -784,3 +784,4 @@ button.t8-sr{background:none;border:0;border-right:1px solid var(--ej-bd);border
 button.t8-sr:active .t8-ro,button.t8-sr:active .t8-sz{opacity:.6}
 .tp8 .t8-fd p{text-align:justify!important;text-align-last:justify!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px;line-height:1.35}
 .tp8 .t8-fd{gap:8px}
+.tp8 .t8-sub{flex-wrap:nowrap;white-space:nowrap}

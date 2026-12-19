@@ -325,6 +325,12 @@ function t8Next(now) {
     const mins = Math.max(0, Math.round((best.at - w) / 6e4)), h = Math.floor(mins / 60), mm = mins % 60;
     return { name: best.name, time: String(Math.floor(best.st / 60)).padStart(2, '0') + ':' + String(best.st % 60).padStart(2, '0'), left: (h ? h + ' j ' : '') + mm + ' m lagi' };
 }
+/* v5.17.50: uang singkat untuk halaman utama Disiplin: mulai juta jadi 36,58jt, mulai miliar 1,23M (agar tidak membuat baris panjang / turun baris) */
+function t8Short(v, c, th) {
+    const a = Math.abs(v); if (!(a >= th)) return null;
+    const sym = money(0, c).replace(/[0-9.,\s-]/g, ''), u = a >= 1e9 ? ['M', 1e9] : a >= 1e6 ? ['jt', 1e6] : ['rb', 1e3], x = a / u[1];
+    return (v < 0 ? '-' : '') + sym + (x >= 100 ? x.toFixed(1) : x.toFixed(2)).replace('.', ',') + u[0];
+}
 /* v5.17.48: bar info Disiplin. Kiri = sesi pasar bergulir (buka / mau tutup / mau buka). Kanan = teks berjalan: alarm berikutnya, hasil analisa, peringatan Riven. */
 function T8Live({ trades, al, onOpen }) {
     const [now, setNow] = useState(Date.now()), [ix, setIx] = useState(0), [pv, setPv] = useState(-1), mq = useRef(null), tk = useRef(null);
@@ -408,15 +414,15 @@ function HomeT8({ d }) {
     const al = window.useAlarmSummary ? window.useAlarmSummary() : null;
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
     const O = useMemo(() => R ? DNA.operator(R) : null, [R]);
-    const m = tpMetrics(d), ord = [0, 1, 3, 2, 4, 5], line = ctl.kind !== 'candle';
+    const m = tpMetrics(d).map(r => r[0] === 'Best Day' && d.bestDay > 0 && t8Short(d.bestDay, c, 1e6) ? [r[0], '+' + t8Short(d.bestDay, c, 1e6), r[2]] : r), ord = [0, 1, 3, 2, 4, 5], line = ctl.kind !== 'candle';
     const COLS = 23, dots = O ? O.dots.slice(-COLS) : [], pad = dots.length ? COLS - dots.length : 0;
     const enough = O && O.N >= 10, top = O && O.types && O.types[0];
     const find = !O ? 'Belum ada posisi tertutup untuk dinilai.' : !enough ? `Data belum lengkap. Butuh ${10 - O.N} posisi lagi untuk peringkat.` : top ? null : 'Tidak ada pelanggaran. Pertahankan.';
     const cap2 = !O ? '' : !enough ? 'Peringkat muncul di 10 posisi' : O.nextRank ? `Ke ${O.nextRank.name}: ${O.needNext} posisi bersih lagi` : 'Peringkat tertinggi';
     return tpE("div", { className: "tp tp8" + (lv >= 1 ? " t8-s" : ""), ref: fit.root },
         tpE("section", { className: "t8-top", ref: topRef },
-            tpE("div", { className: "t8-bg" }, tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.aTotal), money(Math.abs(d.aTotal), c)), tpE("button", { type: "button", className: "t8-sh", onClick: d.onShare, "aria-label": "Bagikan ke story" }, tpIc('Share2', 17))),
-            tpE("div", { className: "t8-sub" }, tpE("b", { className: tpC(d.growthPct) }, tpIc(d.growthPct >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), tpS(d.growthPct) + Math.abs(d.growthPct).toFixed(2) + '%'), tpE("span", null, "Saldo " + money(d.aNow, c)), tpE("span", null, "Awal " + money(d.startBal, c)), tpE("span", null, d.activeDays + " hari aktif")),
+            tpE("div", { className: "t8-bg" }, tpE("div", { className: "t8-big " + tpC(d.total) }, tpS(d.total), t8Short(Math.abs(d.total), c, 1e9) || money(Math.abs(d.total), c)), tpE("button", { type: "button", className: "t8-sh", onClick: d.onShare, "aria-label": "Bagikan ke story" }, tpIc('Share2', 17))),
+            tpE("div", { className: "t8-sub" }, tpE("b", { className: tpC(d.growthPct) }, tpIc(d.growthPct >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), tpS(d.growthPct) + Math.abs(d.growthPct).toFixed(2) + '%'), tpE("span", null, "Saldo " + (t8Short(d.acc.balance + d.total, c, 1e6) || money(d.acc.balance + d.total, c))), tpE("span", null, "Awal " + (t8Short(d.startBal, c, 1e6) || money(d.startBal, c))), tpE("span", null, d.activeDays + " hari aktif")),
             tpE("div", { className: "t8-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(150, Math.round(500 * fit.m.h / fit.m.w)) : 300, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: curSym(c) })),
             tpE("div", { className: "chart-tools t8-tools" },
                 tpE("div", { className: "ct-tf", role: "group", "aria-label": "Skala grafik" }, T8_TFS.map(([k, l]) => tpE("button", { key: k, type: "button", className: ctl.tf === k ? 'ct-chip on' : 'ct-chip', onClick: () => ctl.setTf(k) }, l))),

@@ -632,3 +632,4 @@
 - v5.17.47 (APK 1.12.0 tanpa perubahan): perbaikan tanggal di kalender: angka P&L diringkas (rb, jt, M) supaya tidak meluber di akun rupiah, tinggi tanggal 54px
 - v5.17.48 (APK 1.12.0 tanpa perubahan): halaman utama Disiplin: jejak 23 posisi terakhir satu baris, bar info baru (sesi pasar bergulir di kiri, teks berjalan alarm berikutnya, hasil analisa dan peringatan Riven di kanan), font Statistik lebih kecil
 - v5.17.49 (APK 1.12.0 tanpa perubahan): halaman utama Disiplin: getaran saat ganti akun hilang (angka P&L tidak hitung naik dari nol), info sesi bergulir dari atas ke bawah dan garis pembatas lebih dekat, teks berjalan lebih besar, info sesi bisa diketuk ke Jam pasar, kalimat kebocoran satu baris dengan font menyesuaikan lebar
+- v5.17.50 (APK 1.12.0 tanpa perubahan): halaman utama Disiplin: angka P&L tidak lagi hitung naik dari nol, baris Saldo/Awal selalu satu baris, uang besar disingkat (jt, M) untuk Saldo, Awal dan Best Day
