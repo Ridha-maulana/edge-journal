@@ -785,3 +785,13 @@ button.t8-sr:active .t8-ro,button.t8-sr:active .t8-sz{opacity:.6}
 .tp8 .t8-fd p{text-align:justify!important;text-align-last:justify!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px;line-height:1.35}
 .tp8 .t8-fd{gap:8px}
 .tp8 .t8-sub{flex-wrap:nowrap;white-space:nowrap}
+
+/* ===== v5.17.52: halaman utama template muncul saja (pudar masuk, tanpa gerak); info sesi T8 pudar bukan bergulir ===== */
+@keyframes tp-fi{from{opacity:0}to{opacity:1}}
+.tp>*{animation:tp-fi .4s ease backwards!important}
+.tp>*:nth-child(2){animation-delay:.07s!important}.tp>*:nth-child(3){animation-delay:.13s!important}.tp>*:nth-child(4){animation-delay:.19s!important}.tp>*:nth-child(n+5){animation-delay:.25s!important}
+@keyframes t8-in{from{opacity:0}to{opacity:1}}
+@keyframes t8-out{from{opacity:1}to{opacity:0}}
+.t8-ro.in{animation:t8-in .4s ease both!important}
+.t8-ro.out{animation:t8-out .4s ease both!important}
+@media (prefers-reduced-motion:reduce){.tp>*{animation:none!important}}

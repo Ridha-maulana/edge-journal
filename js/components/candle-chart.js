@@ -123,9 +123,9 @@ function CandleChart({ candles, tf, mode, resetKey, startBal, onOpen, hh, fixed,
     const pinch = useRef(null);
     const lastTap = useRef({ t: 0, i: -1 });
     /* svgRef dipindah ke atas */
-    const [fresh, setFresh] = useState(() => !window.__ejBoot); /* v5.13.1: saat buka pertama (di balik splash) grafik langsung utuh */ // animasi tumbuh hanya saat jenis/skala berganti
+    const fresh = false; /* v5.17.52: grafik tanpa animasi tumbuh dan tanpa geser/zoom */
     // ganti skala / data / tekan ulang tombol skala: kembali ke tampilan awal (120 kandel, terbaru di kanan)
-    useEffect(() => { setOff(def0); setVy(0); setVs(1); setSel(null); setCount(def); if (window.__ejBoot) { setFresh(false); return; } setFresh(true); const tm = setTimeout(() => setFresh(false), 900); return () => clearTimeout(tm); }, [tf, n, resetKey]);
+    useEffect(() => { setOff(def0); setVy(0); setVs(1); setSel(null); setCount(def); }, [tf, n, resetKey]);
     // dua jari = zoom: cegah halaman ikut bergulir / ter-zoom browser
     useEffect(() => {
         const el = svgRef.current;
@@ -348,7 +348,7 @@ function HeroChart({ trades, line, startBal, onOpen, tfs, defTf, persist, hh, fi
     const candles = useMemo(() => buildCandles(trades, tf), [trades, tf]);
     const isLine = kind !== 'candle';
     return React.createElement("div", { className: "hero-chart" },
-        React.createElement("div", { className: "hc-body", key: kind + tf }, React.createElement(CandleChart, { upCol: upCol, ro: ro, fs: fs, floor: floor, slim: slim, sym: sym, candles: candles, tf: tf, mode: isLine ? 'line' : 'candle', resetKey: rk, startBal: startBal, onOpen: onOpen, hh: hh, fixed: fixed, adapt: adapt, onSelect: onSelect })),
+        React.createElement("div", { className: "hc-body", key: kind + tf }, React.createElement(CandleChart, { upCol: upCol, ro: ro, fs: fs, floor: floor, slim: slim, sym: sym, candles: candles, tf: tf, mode: isLine ? 'line' : 'candle', resetKey: rk, startBal: startBal, onOpen: onOpen, hh: hh, fixed: true, adapt: adapt, onSelect: onSelect })),
         !hideTools && React.createElement("div", { className: "chart-tools" },
             React.createElement("div", { className: "ct-tf", role: "group", "aria-label": "Skala grafik" }, tfList.map(([k, l]) => React.createElement("button", { key: k, type: "button", className: tf === k ? 'ct-chip on' : 'ct-chip', onClick: () => pickTf(k) }, l))),
             React.createElement("button", { type: "button", className: `ct-pill ${isLine ? 'is-line' : 'is-candle'}`, role: "switch", "aria-checked": isLine, "aria-label": isLine ? "Beralih ke grafik kandel" : "Beralih ke grafik garis", onClick: () => pick(isLine ? 'candle' : 'line') },
