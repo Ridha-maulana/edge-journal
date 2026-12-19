@@ -1,7 +1,7 @@
 /* Grafik: combo chart, mini chart, donut, animasi hitung */
 "use strict";
-let __cuLast;
-function useCountUp(target, ms = 900, key) { const swd = key !== undefined && __cuLast !== undefined && __cuLast !== key; const [v, setV] = useState(() => window.__ejBoot || swd ? target : 0); const from = useRef(window.__ejBoot || swd ? target : 0), kRef = useRef(key); useEffect(() => { const jump = kRef.current !== key; kRef.current = key; __cuLast = key; /* v5.17.49: ganti akun = angka langsung final, tanpa hitung naik (menghilangkan getaran) */
+let __cuLast, __cuDone = false; /* v5.17.51: angka tidak mulai dari nol lagi saat halaman dibuka ulang; animasi hanya saat nilainya berubah */
+function useCountUp(target, ms = 900, key) { const swd = key !== undefined && __cuLast !== undefined && __cuLast !== key; const [v, setV] = useState(() => window.__ejBoot || swd || __cuDone ? target : 0); const from = useRef(window.__ejBoot || swd || __cuDone ? target : 0), kRef = useRef(key); useEffect(() => { const jump = kRef.current !== key; kRef.current = key; __cuLast = key; __cuDone = true; /* v5.17.49: ganti akun = angka langsung final, tanpa hitung naik (menghilangkan getaran) */
  const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce || window.__ejBoot || jump) {  /* v5.13.1: saat buka pertama angka langsung final (tanpa hitung naik) */
     setV(target);
     from.current = target;

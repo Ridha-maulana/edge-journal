@@ -1,6 +1,6 @@
 /* Versi aplikasi, format uang, tanggal, waktu WIB, sesi trading, helper kecil */
 "use strict";
-const APP_VERSION = '5.17.50';
+const APP_VERSION = '5.17.51';
 // Dialog & toast sendiri (alert/confirm browser diblokir di halaman terhosting)
 function fmtLong(iso) { return new Date(iso + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 /* v5.17.23: daftar mata uang akun. USC = akun cent (saldo dalam cent dolar AS, tampil seperti di MT5). v = kode, s = tampil di kolom, l = tampil di daftar */
@@ -21,6 +21,14 @@ const money = (n, currency, fixed) => {
     const k = currency || _CUR, v = Number(n) || 0, dec = k in CUR_DEC ? 0 : 2;
     const body = new Intl.NumberFormat('id-ID', { minimumFractionDigits: fixed ? dec : 0, maximumFractionDigits: dec }).format(Math.abs(v));
     return (v < 0 && /[1-9]/.test(body) ? '-' : '') + curSym(k) + body;
+};
+/* v5.17.51: uang singkat untuk kartu halaman utama. IDR/JPY mulai ribuan (rb, jt, M), USC mulai 100 ribu, mata uang lain mulai sejuta; di bawah itu tampil penuh seperti money() */
+const _MS_TH = { IDR: 1e3, JPY: 1e3, USC: 1e5 };
+const moneyS = (n, currency, fixed) => {
+    const k = currency || _CUR, v = Number(n) || 0, a = Math.abs(v), th = k in _MS_TH ? _MS_TH[k] : 1e6;
+    if (!(a >= th)) return money(n, currency, fixed);
+    const u = a >= 1e9 ? ['M', 1e9] : a >= 1e6 ? ['jt', 1e6] : ['rb', 1e3], x = a / u[1];
+    return (v < 0 ? '-' : '') + curSym(k) + (x >= 100 ? x.toFixed(1) : x.toFixed(2)).replace('.', ',') + u[0];
 };
 const number = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n) || 0);
 const isoNow = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }; // waktu lokal HP, bukan UTC

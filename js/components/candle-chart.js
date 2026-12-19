@@ -79,7 +79,8 @@ function buildCandles(trades, tf) {
 }
 function candleNum(v) {
     const a = Math.abs(v);
-    let s = a >= 10000 ? (a / 1000).toFixed(1) + 'k' : a >= 1000 ? (a / 1000).toFixed(2) + 'k' : a >= 100 ? a.toFixed(0) : a.toFixed(2);
+    /* v5.17.51: satuan Indonesia seragam dengan kartu: rb (ribu), jt (juta), M (miliar) */
+    let s = a >= 1e9 ? (a / 1e9).toFixed(2) + 'M' : a >= 1e7 ? (a / 1e6).toFixed(1) + 'jt' : a >= 1e6 ? (a / 1e6).toFixed(2) + 'jt' : a >= 10000 ? (a / 1000).toFixed(1) + 'rb' : a >= 1000 ? (a / 1000).toFixed(2) + 'rb' : a >= 100 ? a.toFixed(0) : a.toFixed(2);
     s = s.replace('.', ',');
     return (v < 0 ? '-' : v > 0 ? '+' : '') + s;
 }
