@@ -15,7 +15,7 @@ function TlRow({ name, value, color, desc }) {
 }
 function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNavVariant, account, onCalcTrade, accounts, onUpdateAcc }) {
     /* v5.17.33: dibuka dari menu Akun (Konversi / Standar akun): langsung ke halaman itu, tanpa sempat tampil daftar Tools */
-    const [page, setPage] = useState(() => { const v = window.__toolsOpen; return (v === 'fx' || v === 'std') ? v : null; });
+    const [page, setPage] = useState(() => { const v = window.__toolsOpen; return (v === 'fx' || v === 'std' || v === 'mkt') ? v : null; });
     /* v5.17.33: dibuka dari Account management: tombol kembali dari Konversi / Standar akun pulang ke Account management */
     const [ret] = useState(() => { const r = window.__toolsReturn || null; window.__toolsReturn = null; return { cur: r }; });
     const backFx = () => { const r = ret.cur; if (r) { ret.cur = null; window.__acctOpen = { mode: 'manage', from: r.from || null }; window.dispatchEvent(new CustomEvent('ej-goto', { detail: 'account' })); } else go(null); };
@@ -27,7 +27,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     const [more, setMore] = useState({});
     useEffect(() => { const f = e => { if (e.detail !== 'tools') return; ret.cur = null; setPage(null); setAlarmOpen(false); setQ(''); setAp({ dlg: null, scroll: null }); setMore({}); }; window.addEventListener('tab-home', f); return () => window.removeEventListener('tab-home', f); }, []);
     /* v5.17.26: dibuka dari menu Akun (Konversi / Standar akun) lewat window.__toolsOpen */
-    useEffect(() => { const f = () => { const v = window.__toolsOpen; window.__toolsOpen = null; if (v === 'fx' || v === 'std') { setAp({ dlg: null, scroll: null }); setPage(v); } }; f(); window.addEventListener('tools-open', f); return () => window.removeEventListener('tools-open', f); }, []);
+    useEffect(() => { const f = () => { const v = window.__toolsOpen; window.__toolsOpen = null; if (v === 'fx' || v === 'std' || v === 'mkt') { setAp({ dlg: null, scroll: null }); setPage(v); } }; f(); window.addEventListener('tools-open', f); return () => window.removeEventListener('tools-open', f); }, []);
     const MT = window.METODE.useMetode();
     window.CODES.useCodes();
     const pinS = usePinState();
@@ -97,7 +97,7 @@ function Tools({ homeT, onHome, headerVariant, onHeaderVariant, navVariant, onNa
     if (page === 'std' && window.AcctStd)
         return React.createElement(window.AcctStd, { account: account, onBack: backFx, onOpenFx: () => go('fx'), onUpdateAcc: onUpdateAcc });
     if (page === 'mkt' && window.MarketPage)
-        return React.createElement(window.MarketPage, { onBack: () => go(null) });
+        return React.createElement(window.MarketPage, { onBack: () => { if (window.__mktHome) { window.__mktHome = false; window.dispatchEvent(new CustomEvent('ej-goto', { detail: 'performance' })); setPage(null); } else go(null); } });
     if (page === 'pin')
         return React.createElement(window.PinPage, { onBack: () => go(null) });
     if (page === 'ana')

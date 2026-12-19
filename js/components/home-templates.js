@@ -326,7 +326,7 @@ function t8Next(now) {
     return { name: best.name, time: String(Math.floor(best.st / 60)).padStart(2, '0') + ':' + String(best.st % 60).padStart(2, '0'), left: (h ? h + ' j ' : '') + mm + ' m lagi' };
 }
 /* v5.17.48: bar info Disiplin. Kiri = sesi pasar bergulir (buka / mau tutup / mau buka). Kanan = teks berjalan: alarm berikutnya, hasil analisa, peringatan Riven. */
-function T8Live({ trades, al }) {
+function T8Live({ trades, al, onOpen }) {
     const [now, setNow] = useState(Date.now()), [ix, setIx] = useState(0), [pv, setPv] = useState(-1), mq = useRef(null), tk = useRef(null);
     useEffect(() => { const i = setInterval(() => setNow(Date.now()), 10000); return () => clearInterval(i); }, []);
     const L = window.MKT ? MKT.all(now) : [];
@@ -368,9 +368,10 @@ function T8Live({ trades, al }) {
         tr.style.setProperty('--mq-w', w + 'px'); if (!tr.style.getPropertyValue('--mq-d') || Math.abs(parseFloat(tr.style.getPropertyValue('--mq-d')) - dur) / dur > .12) tr.style.setProperty('--mq-d', dur.toFixed(1) + 's');
         tr.setAttribute('data-run', w > box ? '1' : '0');
     }, [sig]);
-    const grp = k => tpE("span", { className: "t8-mg", key: k, "aria-hidden": k ? "true" : undefined }, items.map((x, i) => tpE("span", { className: "t8-mi " + x.t, key: i }, tpIc(x.i, 14, 2.2), x.x)));
+    const grp = k => tpE("span", { className: "t8-mg", key: k, "aria-hidden": k ? "true" : undefined }, items.map((x, i) => tpE("span", { className: "t8-mi " + x.t, key: i }, tpIc(x.i, 15, 2.2), x.x)));
     return tpE("div", { className: "t8-lv" },
-        tpE("div", { className: "t8-sr", role: "status", "aria-live": "off" },
+        tpE("button", { type: "button", className: "t8-sr", "aria-label": "Buka Jam pasar", onClick: onOpen },
+            tpE("div", { className: "t8-sz", "aria-hidden": "true" }, rows.map((r, i) => tpE("div", { key: i }, tpE("div", { className: "t8-r1" }, tpE("i"), tpE("b", null, r.n), r.tag ? tpE("em", null, r.tag) : null), tpE("div", { className: "t8-r2" }, r.sub)))),
             pr ? tpE("div", { className: "t8-ro out", key: 'o' + pv + '-' + ci }, tpE("div", { className: "t8-r1 " + pr.k }, tpE("i"), tpE("b", null, pr.n), pr.tag ? tpE("em", null, pr.tag) : null), tpE("div", { className: "t8-r2" }, pr.sub)) : null,
             cur ? tpE("div", { className: "t8-ro in", key: 'i' + ci }, tpE("div", { className: "t8-r1 " + cur.k }, tpE("i"), tpE("b", null, cur.n), cur.tag ? tpE("em", null, cur.tag) : null), tpE("div", { className: "t8-r2" }, cur.sub)) : null),
         tpE("div", { className: "t8-mq", ref: mq }, tpE("div", { className: "t8-tk", ref: tk }, grp(''), grp('b'))));
@@ -398,8 +399,11 @@ function HomeT8({ d }) {
     /* kalimat kebocoran: satu baris direntang rata kiri-kanan, dua baris atau lebih baris terakhir tetap rata kiri */
     React.useLayoutEffect(() => {
         const el = fit.root.current && fit.root.current.querySelector('.t8-fd p'); if (!el) return;
-        const lh = parseFloat(getComputedStyle(el).lineHeight) || 18;
-        if (el.offsetHeight < lh * 1.6) el.setAttribute('data-one', '1'); else el.removeAttribute('data-one');
+        /* v5.17.49: kalimat kebocoran selalu satu baris; font menyesuaikan panjang teks supaya penuh selebar baris (10px sampai 17px), sisa celah dirata kiri-kanan */
+        const tw = () => { el.style.setProperty('text-align', 'left', 'important'); el.style.setProperty('text-align-last', 'left', 'important'); const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width; el.style.removeProperty('text-align'); el.style.removeProperty('text-align-last'); return w; };
+        let fs = 14.5; el.style.fontSize = fs + 'px';
+        for (let k = 0; k < 3; k++) { const w = tw(), cw = el.clientWidth; if (!w || !cw) break; fs = Math.max(10, Math.min(17, fs * cw / w)); el.style.fontSize = fs.toFixed(2) + 'px'; }
+        while (tw() > el.clientWidth && fs > 10) { fs -= .1; el.style.fontSize = fs.toFixed(2) + 'px'; }
     });
     const al = window.useAlarmSummary ? window.useAlarmSummary() : null;
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
@@ -431,6 +435,6 @@ function HomeT8({ d }) {
         tpE("section", { className: "t8-st" },
             tpE("button", { type: "button", className: "t8-ch", onClick: d.onStats }, tpE("b", null, "Statistik"), tpE("span", null, "Lihat semua", tpIc('ChevronRight', 15, 2.4))),
             tpE("div", { className: "t8-g" }, ord.slice(0, lv >= 2 ? 3 : 6).map(i => tpE("div", { key: m[i][0] }, tpE("small", null, m[i][0]), tpE("b", { className: m[i][2] }, m[i][1])))),
-            tpE(T8Live, { trades: d.acc && d.acc.trades, al })));
+            tpE(T8Live, { trades: d.acc && d.acc.trades, al, onOpen: d.onMkt })));
 }
 function HomeTemplate({ n, d }) { useEffect(() => { tplFontLoad(n); }, [n]); const L = [null, HomeT1, HomeT2, null, null, HomeT5, HomeT6, HomeT7, HomeT8]; return L[n] ? React.createElement(L[n], { d }) : null; }

@@ -97,7 +97,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
     const mKs = Object.keys(mm);
     const bestMk = mKs.length ? mKs.reduce((a, b) => mm[b] > mm[a] ? b : a) : null;
     const MS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const aTotal = useCountUp(total), aNow = useCountUp(account.balance + total), aGrowth = useCountUp(growthPct);
+    const aTotal = useCountUp(total, 900, account.id), aNow = useCountUp(account.balance + total, 900, account.id), aGrowth = useCountUp(growthPct, 900, account.id);
     const gW0 = sumOf(wins, t => t.pnl), gL0 = Math.abs(sumOf(losses, t => t.pnl));
     const pf0 = gL0 ? gW0 / gL0 : (gW0 ? Infinity : 0);
     const rr0 = cs.map(t => { const r = riskFor(t.entry, t.sl, t.lots, t.symbol), w = rewardFor(t.entry, t.tp, t.lots, t.symbol); return r && w ? w / r : null; }).filter(Boolean);
@@ -150,7 +150,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
     const tplD = homeT ? { acc: account, cur: account.currency, cs, cv, startBal, capBal, total, aTotal, aNow, aGrowth, growthPct, activeDays, winRate, pf: pf0, nTrades: filtered.length, avgRR: avgRR0, pips: pips0, bestDay: bd0, bestTxt, bestMonthVal: bestMk ? mm[bestMk] : 0, ddTxt, ddVal: maxDd, heroFx, wins: wins.length, losses: losses.length, bySymbol, dayMap: dm0,
         trendTxt: `${growthPct >= 0 ? '+' : ''}${growthPct.toFixed(2)}%`,
         expR: filtered.length && avgRR0 != null ? tplWr * avgRR0 - (1 - tplWr) : null, sharpe: dayStd > 0 && dayRet.length >= 5 ? dayMean / dayStd * Math.sqrt(252) : null,
-        onWallet, onOpen: onOpenCandle, onShare: () => setShareOpen(true), onStats: () => setPerformanceView('advanced'), onDna: () => setPerformanceView('dna'), onAccount: () => window.dispatchEvent(new CustomEvent('ej-account')) } : null;
+        onWallet, onOpen: onOpenCandle, onShare: () => setShareOpen(true), onStats: () => setPerformanceView('advanced'), onDna: () => setPerformanceView('dna'), onMkt: () => { window.__mktHome = true; window.dispatchEvent(new CustomEvent('ej-goto-tool', { detail: 'mkt' })); }, onAccount: () => window.dispatchEvent(new CustomEvent('ej-account')) } : null;
     return React.createElement("section", { className: `performance-page ${performanceView === 'overview' ? 'performance-overview-page' : 'performance-detail-wrap'}` },
         performanceView === 'overview' && homeT > 0 && React.createElement(HomeTemplate, { n: homeT, d: tplD }),
         performanceView === 'overview' && !homeT && React.createElement("div", { className: "perf-screen" },
