@@ -1,13 +1,7 @@
 /* Grafik: combo chart, mini chart, donut, animasi hitung */
 "use strict";
-let __cuLast, __cuDone = false; /* v5.17.51: angka tidak mulai dari nol lagi saat halaman dibuka ulang; animasi hanya saat nilainya berubah */
-function useCountUp(target, ms = 900, key) { const swd = key !== undefined && __cuLast !== undefined && __cuLast !== key; const [v, setV] = useState(() => window.__ejBoot || swd || __cuDone ? target : 0); const from = useRef(window.__ejBoot || swd || __cuDone ? target : 0), kRef = useRef(key); useEffect(() => { const jump = kRef.current !== key; kRef.current = key; __cuLast = key; __cuDone = true; /* v5.17.49: ganti akun = angka langsung final, tanpa hitung naik (menghilangkan getaran) */
- const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (reduce || window.__ejBoot || jump) {  /* v5.13.1: saat buka pertama angka langsung final (tanpa hitung naik) */
-    setV(target);
-    from.current = target;
-    return;
-} const s0 = from.current, t0 = performance.now(); let raf; const step = now => { const p = Math.min(1, (now - t0) / ms); const e = 1 - Math.pow(1 - p, 3); const cur = s0 + (target - s0) * e; setV(cur); from.current = cur; if (p < 1)
-    raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf); }, [target]); return v; }
+/* v5.17.53: angka halaman utama langsung final, tanpa hitung naik */
+function useCountUp(target) { return target; }
 function smoothPath(P) { if (P.length < 2)
     return ''; let d = `M${P[0][0]},${P[0][1]}`; for (let i = 0; i < P.length - 1; i++) {
     const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;

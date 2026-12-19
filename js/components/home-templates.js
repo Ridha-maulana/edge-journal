@@ -335,9 +335,9 @@ function T8Live({ trades, al, onOpen }) {
     const op = L.filter(x => x.st.open).sort((a, b) => a.st.left - b.st.left).slice(0, 3);
     const nx = L.filter(x => !x.st.open).sort((a, b) => a.st.left - b.st.left);
     const rows = [];
-    op.forEach(x => rows.push({ k: x.st.left <= 30 * 60000 ? 'cl' : 'op', n: x.s.n, tag: x.st.left <= 30 * 60000 ? 'Mau tutup' : 'Buka', sub: 'Tutup ' + MKT.dur(x.st.left) + ' · ' + MKT.hm(x.st.a) + '–' + MKT.hm(x.st.b) }));
-    nx.filter((x, i) => i === 0 || x.st.left <= 3 * 36e5).slice(0, 2).forEach(x => rows.push({ k: x.st.left <= 60 * 60000 ? 'sn' : 'cd', n: x.s.n, tag: x.st.left <= 60 * 60000 ? 'Mau buka' : 'Belum buka', sub: 'Buka ' + MKT.dur(x.st.left) + ' lagi · ' + MKT.hm(x.st.a) + '–' + MKT.hm(x.st.b) }));
-    if (!op.length) rows.unshift({ k: 'cd', n: 'Pasar tutup', tag: '', sub: nx[0] ? nx[0].s.n + ' buka ' + new Date(nx[0].st.a + 7 * 36e5).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' }) + ' ' + MKT.hm(nx[0].st.a) : '' });
+    op.forEach(x => rows.push({ k: x.st.left <= 30 * 60000 ? 'cl' : 'op', n: x.s.n, tag: x.st.left <= 30 * 60000 ? 'Mau tutup' : 'Buka', sub: 'Tutup ' + MKT.dur(x.st.left) + ' lagi' }));
+    nx.filter((x, i) => i === 0 || x.st.left <= 3 * 36e5).slice(0, 2).forEach(x => rows.push({ k: x.st.left <= 60 * 60000 ? 'sn' : 'cd', n: x.s.n, tag: x.st.left <= 60 * 60000 ? 'Mau buka' : 'Belum buka', sub: 'Buka ' + MKT.dur(x.st.left) + ' lagi' }));
+    if (!op.length) rows.unshift({ k: 'cd', n: 'Pasar tutup', tag: '', sub: nx[0] ? 'Buka ' + MKT.dur(nx[0].st.left) + ' lagi' : '' });
     const nr = rows.length;
     useEffect(() => { if (nr < 2) return; const m = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; const i = setInterval(() => setIx(v => { setPv(v); return (v + 1) % nr; }), m ? 6000 : 3200); return () => clearInterval(i); }, [nr]);
     useEffect(() => { if (pv < 0) return; const t = setTimeout(() => setPv(-1), 700); return () => clearTimeout(t); }, [pv, ix]);
@@ -364,6 +364,13 @@ function T8Live({ trades, al, onOpen }) {
         else items.push({ t: 'r', i: 'Info', x: 'Riven sesi ' + rv.ses + ': posisi ' + (rv.a.symbol || '') + ' ditutup rugi pukul ' + hm(rv.a.closeDate) + '. Entry di luar jam jadwal dihitung pelanggaran' });
     } catch (e) { }
     const sig = items.map(x => x.x).join('|');
+    /* v5.17.53: tulisan kecil di bawah nama sesi selalu satu baris; font tetap 10px, mengecil hanya bila tidak muat (8px minimal) sampai muat selebar nama sesi */
+    const subSig = (cur ? cur.sub : '') + '|' + ci;
+    React.useLayoutEffect(() => {
+        const el = mq.current && mq.current.parentNode && mq.current.parentNode.querySelector('.t8-ro.in .t8-r2'); if (!el) return;
+        const box = el.parentNode.clientWidth; let fs = 10; el.style.fontSize = fs + 'px';
+        while (el.scrollWidth > box && fs > 8) { fs -= .25; el.style.fontSize = fs + 'px'; }
+    }, [subSig]);
     React.useLayoutEffect(() => {
         const tr = tk.current, a = tr && tr.firstChild; if (!a) return;
         const w = a.offsetWidth, box = mq.current ? mq.current.offsetWidth : 0, dur = Math.max(14, w / 45);
@@ -373,9 +380,9 @@ function T8Live({ trades, al, onOpen }) {
     const grp = k => tpE("span", { className: "t8-mg", key: k, "aria-hidden": k ? "true" : undefined }, items.map((x, i) => tpE("span", { className: "t8-mi " + x.t, key: i }, tpIc(x.i, 15, 2.2), x.x)));
     return tpE("div", { className: "t8-lv" },
         tpE("button", { type: "button", className: "t8-sr", "aria-label": "Buka Jam pasar", onClick: onOpen },
-            tpE("div", { className: "t8-sz", "aria-hidden": "true" }, rows.map((r, i) => tpE("div", { key: i }, tpE("div", { className: "t8-r1" }, tpE("i"), tpE("b", null, r.n), r.tag ? tpE("em", null, r.tag) : null), tpE("div", { className: "t8-r2" }, r.sub)))),
-            pr ? tpE("div", { className: "t8-ro out", key: 'o' + pv + '-' + ci }, tpE("div", { className: "t8-r1 " + pr.k }, tpE("i"), tpE("b", null, pr.n), pr.tag ? tpE("em", null, pr.tag) : null), tpE("div", { className: "t8-r2" }, pr.sub)) : null,
-            cur ? tpE("div", { className: "t8-ro in", key: 'i' + ci }, tpE("div", { className: "t8-r1 " + cur.k }, tpE("i"), tpE("b", null, cur.n), cur.tag ? tpE("em", null, cur.tag) : null), tpE("div", { className: "t8-r2" }, cur.sub)) : null),
+            tpE("div", { className: "t8-sz", "aria-hidden": "true" }, rows.map((r, i) => tpE("div", { key: i }, tpE("div", { className: "t8-r1" }, tpE("i"), tpE("b", null, r.n)), tpE("div", { className: "t8-r2" }, r.sub)))),
+            pr ? tpE("div", { className: "t8-ro out", key: 'o' + pv + '-' + ci }, tpE("div", { className: "t8-r1 " + pr.k }, tpE("i"), tpE("b", null, pr.n)), tpE("div", { className: "t8-r2" }, pr.sub)) : null,
+            cur ? tpE("div", { className: "t8-ro in", key: 'i' + ci }, tpE("div", { className: "t8-r1 " + cur.k }, tpE("i"), tpE("b", null, cur.n)), tpE("div", { className: "t8-r2" }, cur.sub)) : null),
         tpE("div", { className: "t8-mq", ref: mq }, tpE("div", { className: "t8-tk", ref: tk }, grp(''), grp('b'))));
 }
 function HomeT8({ d }) {
@@ -403,9 +410,9 @@ function HomeT8({ d }) {
         const el = fit.root.current && fit.root.current.querySelector('.t8-fd p'); if (!el) return;
         /* v5.17.49: kalimat kebocoran selalu satu baris; font menyesuaikan panjang teks supaya penuh selebar baris (10px sampai 17px), sisa celah dirata kiri-kanan */
         const tw = () => { el.style.setProperty('text-align', 'left', 'important'); el.style.setProperty('text-align-last', 'left', 'important'); const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width; el.style.removeProperty('text-align'); el.style.removeProperty('text-align-last'); return w; };
-        let fs = 14.5; el.style.fontSize = fs + 'px';
-        for (let k = 0; k < 3; k++) { const w = tw(), cw = el.clientWidth; if (!w || !cw) break; fs = Math.max(10, Math.min(17, fs * cw / w)); el.style.fontSize = fs.toFixed(2) + 'px'; }
-        while (tw() > el.clientWidth && fs > 10) { fs -= .1; el.style.fontSize = fs.toFixed(2) + 'px'; }
+        let fs = 14; el.style.fontSize = fs + 'px'; /* v5.17.53: ukuran tetap 14px, hanya mengecil bila tidak muat satu baris */
+        for (let k = 0; k < 3 && tw() > el.clientWidth; k++) { fs = Math.max(10.5, fs * el.clientWidth / tw()); el.style.fontSize = fs.toFixed(2) + 'px'; }
+        while (tw() > el.clientWidth && fs > 10.5) { fs -= .1; el.style.fontSize = fs.toFixed(2) + 'px'; }
     });
     const al = window.useAlarmSummary ? window.useAlarmSummary() : null;
     const R = useMemo(() => d.cs.length ? DNA.calc(d.cs) : null, [d.cs]);
