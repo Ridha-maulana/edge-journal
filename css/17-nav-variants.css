@@ -55,4 +55,4 @@ body .bottom-nav.nv-11 .nav-item svg{width:24px!important;height:24px!important;
 body .bottom-nav.nv-11 .nav-item.active{background:color-mix(in srgb,var(--ej-ik) 14%,transparent)!important;color:var(--ej-ik)!important}
 body .bottom-nav.nv-11 .nav-item.active svg{color:var(--ej-ik)!important}
 body .bottom-nav.nv-11 .nav-item::before,body .bottom-nav.nv-11 .nav-item::after{display:none!important}
-html body[data-nv="11"] .app-shell{padding-bottom:calc(var(--nav-h,68px) + 8px)!important}
+html body[data-nv="11"] .app-shell{padding-bottom:var(--nav-h,68px)!important}

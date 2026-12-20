@@ -851,7 +851,7 @@ html:not(#a):not(#b):not(#c) .tp6>.t6-m{padding:12px 0 0!important;border-top:1p
 .hv-d .combo-mini{justify-content:space-between}
 html:not(#a):not(#b):not(#c) .tp6 .t6-more{display:none}
 .main-content:has(.perf-screen){padding-bottom:0!important}
-html body[data-nv] .app-shell:has(.perf-screen){padding-bottom:calc(var(--nav-h,68px) + 8px)!important}
+html body[data-nv] .app-shell:has(.perf-screen){padding-bottom:var(--nav-h,68px)!important}
 /* v5.17.56: tombol (header, dompet, Share/Stats/DNA) polos seperti baris waktu: tanpa warna isi, tanpa bayangan, ikon satu warna */
 html:not(#a):not(#b):not(#c) body .topbar .account-switcher,html:not(#a):not(#b):not(#c) body .topbar .header-icon,html:not(#a):not(#b):not(#c) body .wallet-inline,html:not(#a):not(#b):not(#c) body .tp6 .t6-r button,html:not(#a):not(#b):not(#c) body .performance-action,html:not(#a):not(#b):not(#c) body .tp-act{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
 html:not(#a):not(#b):not(#c) body .topbar .account-switcher svg,html:not(#a):not(#b):not(#c) body .topbar .header-icon svg,html:not(#a):not(#b):not(#c) body .wallet-inline svg,html:not(#a):not(#b):not(#c) body .tp6 .t6-r button svg,html:not(#a):not(#b):not(#c) body .performance-action svg,html:not(#a):not(#b):not(#c) body .tp-act svg{color:var(--ej-ik)!important;filter:none!important}
@@ -859,3 +859,21 @@ html:not(#a):not(#b):not(#c) body .tp-act::before,html:not(#a):not(#b):not(#c) b
 .hero-account{display:flex;flex-direction:column;align-items:flex-end}
 .hero-account .wallet-inline{align-self:flex-end;margin:8px 0 0}
 html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo::before,html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo::after{display:none!important}
+
+/* v5.17.58: header polos di semua varian; isi menempel ke garis menu bawah; halaman Sederhana tanpa kartu dalam dan ikon polos */
+html:not(#a):not(#b):not(#c) body .ht-cal,html:not(#a):not(#b):not(#c) body .ht-acc,html:not(#a):not(#b):not(#c) body .ht-date,html:not(#a):not(#b):not(#c) body .ht-dcard,html:not(#a):not(#b):not(#c) body .ht-logo{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c) body .ht-cal svg,html:not(#a):not(#b):not(#c) body .ht-acc svg,html:not(#a):not(#b):not(#c) body .ht-date svg,html:not(#a):not(#b):not(#c) body .ht-dcard svg{color:var(--ej-ik)!important}
+.tp1,.tp2,.tp5{padding-bottom:0!important}
+html:not(#a):not(#b):not(#c) .tp7 .tp-card,html:not(#a):not(#b):not(#c) .tp7 .t7-bd{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important}
+html:not(#a):not(#b):not(#c) .tp7 .t6-mi,html:not(#a):not(#b):not(#c) .tp7 .t7-mi{background:none!important;border:0!important;box-shadow:none!important}
+html:not(#a):not(#b):not(#c) .tp7 .t6-mi svg,html:not(#a):not(#b):not(#c) .tp7 .t7-mi svg,html:not(#a):not(#b):not(#c) .tp7 .t7-ti svg{color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c) .tp7 .t7-bn{background:transparent!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c) .tp7 .t7-st{justify-content:space-between}
+html:not(#a):not(#b):not(#c) .tp7 .t7-st>div:first-child{align-items:flex-start;text-align:left}
+html:not(#a):not(#b):not(#c) .tp7 .t7-st>div:last-child{align-items:flex-end;text-align:right}
+html:not(#a):not(#b):not(#c) .tp7 .t5-ac button{background:transparent!important;box-shadow:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c) .tp7 .t5-ac button svg{color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c) body .tp7 .t8-tools{margin:8px 0 0}
+html:not(#a):not(#b):not(#c) body .tp7 .t8-tools .ct-tf,html:not(#a):not(#b):not(#c) body .tp7 .t8-tools .ct-pill{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* v5.17.58: di Sederhana tiga kartu bawah tetap berbentuk kartu (garis tepi + sudut bulat), hanya efek isi yang dihilangkan */
+html:not(#a):not(#b):not(#c):not(#d) .tp7 .t7-bd,html:not(#a):not(#b):not(#c):not(#d) .tp7 .t6-m2r>.tp-card{border:1px solid color-mix(in srgb,var(--ej-ik) 22%,transparent)!important;border-radius:var(--r-lg,16px)!important;padding:12px 14px!important;background:transparent!important;box-shadow:none!important}

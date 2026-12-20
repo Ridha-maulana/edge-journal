@@ -38,14 +38,34 @@ function tpGo(t) { window.dispatchEvent(new CustomEvent('ej-goto', { detail: t }
 /* kontrol grafik kandel bersama (T3, T4, T6) */
 /* Pas satu layar: tinggi grafik menyesuaikan sisa tinggi layar HP (di antara bagian atas halaman dan menu bawah), tanpa celah kosong dan tanpa scroll bila muat.
    root = elemen .tp, box = pembungkus grafik. Hasil: {root, box, m:{h,w}} (m = ukuran piksel grafik). */
-function useTplFit(minH, maxH) {
+/* v5.17.58: jarak header ke isi sama di semua halaman utama (acuan halaman Disiplin). mode 'text' = baris teks pertama, 'box' = tepi kartu pertama */
+const TP_GAP = { text: 10, box: 8 };
+function tpFirstText(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+        if (!n.nodeValue.trim()) continue; const p = n.parentElement;
+        if (!p || p.closest('svg,.hero-chart,.t2-blob')) continue;
+        const cs = getComputedStyle(p); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.height) return b;
+    }
+    return null;
+}
+function tpTopGap(el, mode, adj) {
+    if (!el) return; el.style.marginTop = '0px';
+    let bb = 0; document.querySelectorAll('header button').forEach(b => { const r = b.getBoundingClientRect(); if (r.height && r.bottom < 220) bb = Math.max(bb, r.bottom); });
+    if (!bb) return;
+    let t = null; if (mode === 'box') { for (const k of el.children) { const r = k.getBoundingClientRect(); if (r.height > 20 && getComputedStyle(k).position !== 'absolute') { t = r; break; } } } else t = tpFirstText(el); if (!t) return;
+    el.style.marginTop = Math.round(bb + TP_GAP[mode === 'box' ? 'box' : 'text'] + (adj || 0) - t.top) + 'px';
+}
+function useTplFit(minH, maxH, mode, adj) {
     const root = useRef(null), box = useRef(null), fitFn = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
+    React.useLayoutEffect(() => { tpTopGap(root.current, mode, adj); });
     React.useLayoutEffect(() => {
         let raf = 0, dead = false;
         const fit = () => {
             raf = 0; const el = root.current, bx = box.current; if (dead || !el || !bx) return;
             const w = bx.clientWidth; if (!w) return;
-            const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68) + 8;
+            const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68);
             document.body.style.setProperty('--tp-bot', bot + 'px');
             const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
             bx.style.height = minH + 'px';
@@ -66,12 +86,13 @@ function useTplFit(minH, maxH) {
 /* T1: halaman memenuhi satu layar HP. Tinggi minimum akar = sisa layar di atas menu bawah; kartu grafik menyerap sisa lewat CSS flex (tanpa celah di atas menu). */
 function useT1Fit() {
     const root = useRef(null), box = useRef(null), fitFn = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
+    React.useLayoutEffect(() => { tpTopGap(root.current, 'box'); });
     React.useLayoutEffect(() => {
         let raf = 0, dead = false;
         const fit = () => {
             raf = 0; const el = root.current, bx = box.current; if (dead || !el || !bx) return;
             const nav = document.querySelector('.bottom-nav'), nr = nav ? nav.getBoundingClientRect() : null;
-            const bot = (nr && nr.height ? Math.max(nav.offsetHeight, window.innerHeight - nr.top) : 68) + 8;
+            const bot = (nr && nr.height ? Math.max(nav.offsetHeight, window.innerHeight - nr.top) : 68);
             document.body.style.setProperty('--tp-bot', bot + 'px');
             const top = el.getBoundingClientRect().top + window.scrollY, avail = Math.max(0, Math.floor(window.innerHeight - top - bot) - 1);
             const mh = avail + 'px'; if (el.style.minHeight !== mh) el.style.minHeight = mh;
@@ -214,7 +235,7 @@ function T2Area({ pts, fit }) {
         xl.map(o => tpE("text", { key: 'x' + o.i, x: o.x, y: H - 8, textAnchor: o.a, className: "g-t" }, pts[o.i].lb)));
 }
 function HomeT2({ d }) {
-    const ctl = useTplChart('line'), c = d.cur, fit = useTplFit(120, 460);
+    const ctl = useTplChart('line'), c = d.cur, fit = useTplFit(120, 460, 'box');
     const pts = useMemo(() => {
         const cd = buildCandles(d.cs, ctl.tf);
         if (!cd.length) return [];
@@ -266,7 +287,7 @@ function T5Bars({ vals, si, onPick, fit }) {
         xl.map(o => tpE("text", { key: 'x' + o.k, x: o.x, y: H - 14, textAnchor: o.a, className: "g-t" }, vals[o.k].lb)));
 }
 function HomeT5({ d }) {
-    const fit = useTplFit(150, 480), ctl = useTplChart('line'), c = d.cur, [pick, setPick] = useState(null);
+    const fit = useTplFit(150, 480, 'box'), ctl = useTplChart('line'), c = d.cur, [pick, setPick] = useState(null);
     useEffect(() => { setPick(null); }, [ctl.tf]);
     const stR = useRef(null);
     React.useLayoutEffect(() => {
@@ -324,7 +345,7 @@ function HomeT7({ d }) {
             tpE("div", { className: "t5-top" }, tpE("div", { className: "t5-pl" }, tpE("span", { className: "t5-cap" }, "TOTAL P&L"), tpE("div", { className: "t5-bl" }, tpE("div", { className: "t5-big " + tpC(d.total) }, tpS(d.aTotal), moneyS(Math.abs(d.aTotal), c)), tpE("span", { className: "t5-tr " + tpC(d.total) }, tpIc(d.total >= 0 ? 'TrendingUp' : 'TrendingDown', 14, 2.4), d.trendTxt))),
                 tpE("div", { className: "t5-ac" }, tpE("button", { type: "button", className: "t5-ai", onClick: d.onWallet, "aria-label": "Deposit dan Withdraw" }, tpIc('Wallet', 22)), tpE("div", null, tpE("small", null, "Akun aktif"), tpE("strong", null, d.acc.name)))),
             tpE("div", { className: "t7-st" }, [['Saldo', moneyS(d.aNow, c)], ['Awal', moneyS(d.startBal, c)], ['Hari aktif', String(d.activeDays)]].map(([l, v]) => tpE("div", { key: l }, tpE("small", null, l), tpE("b", null, v))))),
-        tpE("section", { className: "tp-card t6-ch t7-ch" }, tpE("div", { className: "t6-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(200, Math.round(500 * fit.m.h / fit.m.w)) : 360, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true })), tpE("div", { className: "t6-ft" }, tpE(TplChips, { ctl }), tpE(TplKind, { ctl }))),
+        tpE("section", { className: "tp-card t6-ch t7-ch" }, tpE("div", { className: "t6-fb", ref: fit.box }, tpE(HeroChart, { trades: d.cs, startBal: d.capBal || d.startBal, onOpen: d.onOpen, hh: fit.m.w ? Math.max(200, Math.round(500 * fit.m.h / fit.m.w)) : 360, ro: 1.05, fs: 1.45, floor: 5, ext: ctl, hideTools: true, persist: true, slim: true, sym: curSym(c) })), tpTools(ctl)),
         tpE("div", { className: "tp-card t6-m3" }, [[3, 'Scale'], [4, 'Target'], [5, 'Star']].map(([k, n]) => tpE("div", { key: m[k][0] }, tpE("small", null, tpE("span", { className: "t7-mi", style: { color: ICON_COLORS[n] } }, tpIc(n, 17)), k === 4 ? 'Pips' : m[k][0]), tpE("b", { className: m[k][2] }, m[k][1])))),
         tpE("div", { className: "t6-m2" },
             tpE("section", { className: "tp-card t7-bd" },
@@ -406,13 +427,6 @@ function T8Live({ trades, al, onOpen }) {
 function HomeT8({ d }) {
     /* v5.17.53: jarak atas dihitung SEBELUM ukuran grafik, supaya grafik tidak berubah tinggi sesaat setelah halaman dibuka */
     const topRef = useRef(null);
-    /* jarak ke header dihitung dari tombol header yang asli (tinggi header beda di tiap HP): kotak Total P&L mulai 2 px di bawah tombol, hasilnya sekitar 10 px sampai teks */
-    React.useLayoutEffect(() => {
-        const el = topRef.current, bt = document.querySelector('.topbar .account-switcher') || document.querySelector('.topbar .header-icon');
-        if (!el || !bt) return;
-        el.style.marginTop = '0px';
-        el.style.marginTop = Math.round(2 - (el.getBoundingClientRect().top - bt.getBoundingClientRect().bottom)) + 'px';
-    });
     const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
     const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
     useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
@@ -420,7 +434,7 @@ function HomeT8({ d }) {
     useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
     React.useLayoutEffect(() => {
         const el = fit.root.current, bx = fit.box.current; if (!el || !bx) return;
-        const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68) + 8;
+        const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68);
         const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
         if (el.offsetHeight - bx.offsetHeight + 160 > avail && lv < 3) setLv(lv + 1);
     }, [lv, fit.m.w, fit.m.h, d.cs]);
