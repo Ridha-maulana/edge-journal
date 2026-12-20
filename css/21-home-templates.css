@@ -886,3 +886,10 @@ html:not(#a):not(#b):not(#c):not(#d) :is(.t2-tr.pos,.t2-bd,.t1-tr0,i.buy,i.sell)
 html:not(#a):not(#b):not(#c):not(#d) :is(.t1-rg,.t2-rg button:not(.on),button.tp-kind.is-line,.tp-fx){background:transparent!important;box-shadow:none!important}
 html:not(#a):not(#b):not(#c):not(#d) :is(button.tp-kind.is-line,.t1-rg,.tp5 .tp-fx){border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important}
 html:not(#a):not(#b):not(#c):not(#d) .pf-hero::before,html:not(#a):not(#b):not(#c):not(#d) .pf-hero::after{display:none!important}
+
+/* v5.17.62: jarak atas header hanya di Disiplin; menu bawah dan halaman Tambah eksekusi mengikuti Latar aplikasi; isi kartu Tambah eksekusi hanya garis tepi */
+html:not(#a):not(#b):not(#c) body[data-home="8"] header.ht{padding-top:0!important;margin-top:calc(min(var(--sat,0px),3px)*-1)!important}
+html:not(#a):not(#b):not(#c) body.add-open .app-shell>*:not(.modal-backdrop){visibility:hidden!important}
+html:not(#a):not(#b):not(#c) body.add-open .modal-backdrop.fs,html:not(#a):not(#b):not(#c) body.add-open .modal-backdrop.fs .modal.fs{background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#a):not(#b):not(#c) body.add-open .modal.fs :is(.icon-btn,.tsel,.dfield,input,select,textarea,.calc-result,.secondary-btn,button.selected,button.on,.an-wn,.an-wn.ok,.an-wn.pd,button:not(.primary-btn)){background:transparent!important;background-image:none!important;box-shadow:none!important}
+html:not(#a):not(#b):not(#c) body.add-open .modal.fs button.on{border-color:var(--ej-ik)!important}

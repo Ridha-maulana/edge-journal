@@ -427,7 +427,7 @@ function T8Live({ trades, al, onOpen }) {
 function HomeT8({ d }) {
     /* v5.17.53: jarak atas dihitung SEBELUM ukuran grafik, supaya grafik tidak berubah tinggi sesaat setelah halaman dibuka */
     const topRef = useRef(null);
-    const fit = useTplFit(100, 420), ctl = useTplChart('candle'), c = d.cur;
+    const fit = useTplFit(100, 420, 'text', -17), ctl = useTplChart('candle'), c = d.cur;
     const [now, setNow] = useState(Date.now()), [lv, setLv] = useState(0);
     useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i); }, []);
     /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
