@@ -1,7 +1,7 @@
 /* Pilihan gaya menu bar bawah (di halaman Tools). 0 = standar lama; 1-4 = gaya tambahan lewat kelas nv-N pada .bottom-nav */
 "use strict";
 const NAV_KEY = 'ej3-nav';
-const NAV_LIST = [[0, 'Standar (lama)'], [1, 'Kapsul gelap'], [2, 'Datar + titik'], [3, 'Mengambang + chip'], [4, 'Datar + pil']].concat(TPL_NAV_LIST);
+const NAV_LIST = [[0, 'Standar (lama)'], [1, 'Kapsul gelap'], [2, 'Datar + titik'], [3, 'Mengambang + chip'], [4, 'Datar + pil'], [11, 'Menyatu polos']].concat(TPL_NAV_LIST);
 function navVariantGet() { try {
     let v = localStorage.getItem(NAV_KEY);
     if (v === '6' || v === '9' || v === '10') v = '4'; // menu bawah lama Template 2/3/4 -> Datar + pil

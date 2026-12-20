@@ -639,3 +639,4 @@
 - v5.17.54 (APK 1.12.0 tanpa perubahan): grafik halaman utama tidak melonjak saat halaman dibuka kembali (tinggi dihitung ulang sebelum digambar, semua template); info sesi memakai garis warna vertikal; teks berjalan: ikon 18px dalam kotak berwarna, judul tebal per jenis (alarm biru, analisa dan Riven mengikuti keadaan)
 - v5.17.55 (APK 1.12.0 tanpa perubahan): memilih gaya header di Tools > Tampilan aplikasi tidak lagi melompat ke atas (scroll paksa dihapus)
 - v5.17.56 (APK 1.12.0 tanpa perubahan): halaman utama Standar dan Kaca lembut tanpa kartu, jarak tepi dan baris waktu seperti Disiplin; tombol header, dompet, Share/Stats/DNA polos; dompet di bawah nama akun
+- v5.17.57 (APK 1.12.0 tanpa perubahan): pilihan menu bawah baru "Menyatu polos" (warna sama dengan halaman, tanpa garis, pil hanya pada menu aktif)
