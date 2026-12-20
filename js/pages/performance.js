@@ -18,12 +18,12 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
     const [heroHH, setHeroHH] = useState(() => {
         try {
             const c = Number(localStorage.getItem(heroKey()));
-            if (c >= 320 && c <= 428) return c;
+            if (c >= 320 && c <= 560) return c;
         } catch (_) { }
         const hd = document.querySelector('header.topbar'), nv = document.querySelector('.bottom-nav');
         const top = (hd ? hd.getBoundingClientRect().bottom : 72) + 8, navH = navSpace(nv);
         const w = Math.min(window.innerWidth, 620) - 50;
-        return Math.max(320, Math.min(428, Math.round((window.innerHeight - navH - 8 - top - 395) * 500 / w)));
+        return Math.max(320, Math.min(560, Math.round((window.innerHeight - navH - 8 - top - 395) * 500 / w)));
     });
     React.useLayoutEffect(() => {
         if (performanceView !== 'overview') return;
@@ -36,7 +36,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
             for (let e = card; e; e = e.offsetParent) cardTop += e.offsetTop;  /* tidak terpengaruh animasi masuk */
             const base = card.offsetHeight - svg.getBoundingClientRect().height;
             const target = window.innerHeight - navSpace(nav) - 8 - cardTop - base;
-            const hh = Math.max(320, Math.min(428, Math.round(target * 500 / w)));
+            const hh = Math.max(320, Math.min(560, Math.round(target * 500 / w)));
             if (!isFinite(hh)) return;
             try { localStorage.setItem(heroKey(), String(hh)); } catch (_) { }
             setHeroHH(prev => Math.abs(prev - hh) < 3 ? prev : hh);

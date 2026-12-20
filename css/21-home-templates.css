@@ -825,3 +825,37 @@ button.t8-sr:active .t8-ro,button.t8-sr:active .t8-sz{opacity:.6}
 .t8-mi b{font-weight:700;color:var(--ac)}
 .t8-mi .t8-tx{color:var(--ej-ik);font-weight:500}
 .t8-mi.n .t8-tx{color:var(--t-mu)}
+/* v5.17.56: Standar + Kaca lembut tanpa kartu, jarak tepi dan baris waktu seperti halaman Disiplin */
+html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo,html:not(#a):not(#b):not(#c) .tp6>.tp-card{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important}
+html:not(#a):not(#b):not(#c) .perf-screen{margin-bottom:0}
+html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo{padding:0!important;gap:10px}
+html:not(#a):not(#b):not(#c) .perf-screen .chart-tools .ct-tf,html:not(#a):not(#b):not(#c) .perf-screen .chart-tools .ct-pill,html:not(#a):not(#b):not(#c) .tp6 .t8-tools .ct-tf,html:not(#a):not(#b):not(#c) .tp6 .t8-tools .ct-pill{background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not(#a):not(#b):not(#c) .perf-screen .chart-tools{margin:8px 0 0}
+.tp6{padding:0 8px;gap:12px}
+.tp6 .t8-tools{margin:8px 0 0}
+html:not(#a):not(#b):not(#c) .tp6>.t6-top{padding:0!important}
+html:not(#a):not(#b):not(#c) .tp6>.t6-top .t6-pl{padding:8px 0 0;min-height:0}
+html:not(#a):not(#b):not(#c) .tp6>.t6-ch{padding:0!important;overflow:visible}
+.tp6 .t6-ch .hero-chart{margin:0}
+.tp6 .t6-more{right:0;top:0}
+html:not(#a):not(#b):not(#c) .tp6>.t6-m{padding:12px 0 0!important;border-top:1px solid var(--ej-bd)!important}
+/* teks rata kiri-kanan: kolom pertama rapat kiri, kolom terakhir rapat kanan */
+.t6-st{padding:10px 0 0;grid-template-columns:repeat(4,1fr);justify-content:stretch}
+.t6-st>div{padding:0;border-left:0}
+.t6-st>div:nth-child(2),.t6-st>div:nth-child(3){align-items:center}
+.t6-st>div:last-child{align-items:flex-end}
+.hv-d .combo-stats>div:nth-child(2),.hv-d .combo-stats>div:nth-child(3){text-align:center}
+.hv-d .combo-stats>div:last-child{text-align:right}
+.hv-d .hero-facts{justify-content:space-between}
+.hv-d .hero-facts span:first-child{padding-left:0}.hv-d .hero-facts span:last-child{padding-right:0}
+.hv-d .combo-mini{justify-content:space-between}
+html:not(#a):not(#b):not(#c) .tp6 .t6-more{display:none}
+.main-content:has(.perf-screen){padding-bottom:0!important}
+html body[data-nv] .app-shell:has(.perf-screen){padding-bottom:calc(var(--nav-h,68px) + 8px)!important}
+/* v5.17.56: tombol (header, dompet, Share/Stats/DNA) polos seperti baris waktu: tanpa warna isi, tanpa bayangan, ikon satu warna */
+html:not(#a):not(#b):not(#c) body .topbar .account-switcher,html:not(#a):not(#b):not(#c) body .topbar .header-icon,html:not(#a):not(#b):not(#c) body .wallet-inline,html:not(#a):not(#b):not(#c) body .tp6 .t6-r button,html:not(#a):not(#b):not(#c) body .performance-action,html:not(#a):not(#b):not(#c) body .tp-act{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c) body .topbar .account-switcher svg,html:not(#a):not(#b):not(#c) body .topbar .header-icon svg,html:not(#a):not(#b):not(#c) body .wallet-inline svg,html:not(#a):not(#b):not(#c) body .tp6 .t6-r button svg,html:not(#a):not(#b):not(#c) body .performance-action svg,html:not(#a):not(#b):not(#c) body .tp-act svg{color:var(--ej-ik)!important;filter:none!important}
+html:not(#a):not(#b):not(#c) body .tp-act::before,html:not(#a):not(#b):not(#c) body .tp-act::after,html:not(#a):not(#b):not(#c) body .performance-action::before,html:not(#a):not(#b):not(#c) body .performance-action::after{display:none!important}
+.hero-account{display:flex;flex-direction:column;align-items:flex-end}
+.hero-account .wallet-inline{align-self:flex-end;margin:8px 0 0}
+html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo::before,html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo::after{display:none!important}
