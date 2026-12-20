@@ -55,8 +55,8 @@ window.ANA = (function () {
     const JK = ['JRK-01', 'Jarak entri cukup untuk TP', 'Tidak mendekati angka Fibonacci 38% atau 0%.'];
     /* v5.17.44: pertanyaan 1 dan 2 mengikuti dokumen "4 Pertanyaan Lengkap & Contoh Gambar". P1 dua butir (Resistance, Support M30). P2 satu poin tren dan satu poin sideways; bila poin tren dipilih, arah tren (naik / turun) dipilih di pertanyaan 2 juga. Sideways = pertanyaan 3 dan 4 dilewati. */
     const CK = {
-        sr: [['SR-01', 'Area Resistance M30', 'Terlihat pantulan atau penolakan harga yang tegas pada batas atas di timeframe M30 (dalam kondisi tren naik).'],
-            ['SR-02', 'Area Support M30', 'Terlihat pantulan atau penolakan harga yang tegas pada batas bawah di timeframe M30 (dalam kondisi tren turun).']],
+        sr: [['SR-01', 'Area Resistance M30', 'Terlihat pantulan atau penolakan harga yang tegas pada batas atas di timeframe M30 (bisa dalam tren naik maupun tren turun).'],
+            ['SR-02', 'Area Support M30', 'Terlihat pantulan atau penolakan harga yang tegas pada batas bawah di timeframe M30 (bisa dalam tren turun maupun tren naik).']],
         trn: [['TRN-01', 'Ciri pola tren', 'Struktur ayunan bertingkat searah (tren naik maupun tren turun). Memilih poin ini membuka pilihan arah tren.']],
         sdw: [['SDW-01', 'Ciri pola sideways', 'Harga bergerak menyamping, tumpang tindih (overlap), dan bolak-balik di rentang sempit. Bila dicentang, pertanyaan 3 dan 4 dilewati.']],
         cd: [['CND-01', 'H1 & M30 belum lewat setengah SL', 'Jangan masuk bila candle H1 dan M30 sudah running lebih dari setengah batas Stop Loss (contoh SL 150 pip: sudah lewat 75 pip = jangan masuk). Centang bila belum lewat, jangan centang bila sudah.'],

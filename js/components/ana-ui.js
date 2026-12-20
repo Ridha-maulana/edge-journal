@@ -76,9 +76,9 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
     const EXM = { 'cnd-01': ['Buy, belum lewat setengah SL', 'Sell, belum lewat setengah SL', 'Jangan: sudah lewat setengah SL'], 'cnd-02': ['Buy: bodi naik', 'Sell: bodi turun', 'Jangan: berlawanan arah'], 'cnd-03': ['Benar: Buy', 'Benar: Sell', 'Jangan: ekor panjang'] };
     /* v5.17.44: gambar contoh pertanyaan 1 dan 2 dari dokumen "4 Pertanyaan Lengkap & Contoh Gambar" (pdf-*.jpg). Poin sideways menggabungkan semua contoh sideways dalam satu baris geser. */
     const EXF = {
-        'sr-01': [['pdf-1a.jpg', 'Resistance M30, tren naik']],
-        'sr-02': [['pdf-1b.jpg', 'Support M30, tren turun']],
-        'trn-01': [['pdf-1a.jpg', 'Tren naik, resistance ditembus'], ['pdf-1b.jpg', 'Tren turun, support ditembus']],
+        'sr-01': [['pdf-1a.jpg', 'Resistance M30, tren naik'], ['pdf-1c.jpg', 'Resistance M30, tren turun']],
+        'sr-02': [['pdf-1b.jpg', 'Support M30, tren turun'], ['pdf-1d.jpg', 'Support M30, tren naik']],
+        'trn-01': [['pdf-1a.jpg', 'Resistance M30, tren naik'], ['pdf-1c.jpg', 'Resistance M30, tren turun'], ['pdf-1b.jpg', 'Support M30, tren turun'], ['pdf-1d.jpg', 'Support M30, tren naik']],
         'sdw-01': [['pdf-3.jpg', 'Sideways dan overlap'], ['sdw-01a.svg', 'Dua garis sejajar'], ['sdw-01b.svg', 'Dalam kotak'], ['sdw-01c.svg', 'Rapat setelah naik'], ['sdw-02a.svg', 'Tembus tipis atas'], ['sdw-02b.svg', 'Tembus tipis bawah'], ['sdw-02c.svg', 'Tutup di luar, langsung balik'], ['sdw-03a.svg', 'Menyilang level tengah'], ['sdw-03b.svg', 'Bolak-balik dalam kotak'], ['sdw-03c.svg', 'Goyang setelah turun']]
     };
     const exImg = (name, alt, cls) => EXF[name]

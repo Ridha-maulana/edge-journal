@@ -52,7 +52,8 @@ body .bottom-nav.nv-11{height:calc(68px + env(safe-area-inset-bottom,0px))!impor
 body .bottom-nav.nv-11 .nav-item{flex:1 1 0!important;height:44px!important;align-self:center!important;padding:0!important;margin:0 4px!important;border-radius:22px!important;justify-content:center!important;align-items:center!important;color:color-mix(in srgb,var(--ej-ik) 58%,transparent)!important;background:none!important;box-shadow:none!important}
 body .bottom-nav.nv-11 .nav-item span{display:none!important}
 body .bottom-nav.nv-11 .nav-item svg{width:24px!important;height:24px!important;stroke-width:1.9!important;color:inherit!important;padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important}
-body .bottom-nav.nv-11 .nav-item.active{background:color-mix(in srgb,var(--ej-ik) 14%,transparent)!important;color:var(--ej-ik)!important}
-body .bottom-nav.nv-11 .nav-item.active svg{color:var(--ej-ik)!important}
+body .bottom-nav.nv-11 .nav-item.active{background:color-mix(in srgb,var(--ej-pr) 22%,transparent)!important;color:var(--ej-pr)!important}
+body .bottom-nav.nv-11 .nav-item.active svg{color:var(--ej-pr)!important}
+body .bottom-nav.nv-11 .nav-item:nth-child(3):not(.active) svg{color:var(--ej-pr)!important}
 body .bottom-nav.nv-11 .nav-item::before,body .bottom-nav.nv-11 .nav-item::after{display:none!important}
 html body[data-nv="11"] .app-shell{padding-bottom:var(--nav-h,68px)!important}

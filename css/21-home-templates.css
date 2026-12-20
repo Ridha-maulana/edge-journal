@@ -881,8 +881,7 @@ html:not(#a):not(#b):not(#c):not(#d) .tp7 .t7-bd,html:not(#a):not(#b):not(#c):no
 html:not(#a):not(#b):not(#c):not(#d) :is(.tp1,.tp2,.tp5) .tp-card,html:not(#a):not(#b):not(#c):not(#d) :is(.pf-hero,.pf-grp,.pf-tile){background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 22%,transparent)!important}
 html:not(#a):not(#b):not(#c):not(#d) .pf-hero{color:var(--ej-ik)!important}
 html:not(#a):not(#b):not(#c):not(#d) .pf-hero .bar{background:color-mix(in srgb,var(--ej-ik) 14%,transparent)!important}
-html:not(#a):not(#b):not(#c):not(#d) :is(.t1-ki,.t2-ki,.t2-ii.n,.t5-mi,.t5-ai,.pf-chp){background:none!important;background-image:none!important;border:0!important;box-shadow:none!important}
-html:not(#a):not(#b):not(#c):not(#d) :is(.t1-ki,.t2-ki,.t2-ii,.t5-mi,.t5-ai,.pf-chp,.pf-tile,.t1-wal,.t2-accb) svg{color:var(--ej-ik)!important}
+html:not(#a):not(#b):not(#c):not(#d) :is(.t1-wal,.t2-accb) svg{color:var(--ej-ik)!important}
 html:not(#a):not(#b):not(#c):not(#d) :is(.t1-wal,.t2-accb,.t5-dt,.t2-nb,.pf-chip,.prof-av){background:transparent!important;background-image:none!important;box-shadow:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
 html:not(#a):not(#b):not(#c):not(#d) :is(.t2-tr.pos,.t2-bd,.t1-tr0,i.buy,i.sell){background:transparent!important;box-shadow:none!important}
 html:not(#a):not(#b):not(#c):not(#d) :is(.t1-rg,.t2-rg button:not(.on),button.tp-kind.is-line,.tp-fx){background:transparent!important;box-shadow:none!important}

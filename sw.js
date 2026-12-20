@@ -1,10 +1,10 @@
-const C='ej3-5.17.59';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
+const C='ej3-5.17.60';   /* naikkan angka ini setiap rilis agar HP memuat versi baru */
 const SHELL=[
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icon-192.png',
-  './assets/ana/cnd-01a.svg', './assets/ana/cnd-01b.svg', './assets/ana/cnd-01c.svg', './assets/ana/cnd-02a.svg', './assets/ana/cnd-02b.svg', './assets/ana/cnd-02c.svg', './assets/ana/cnd-03a.svg', './assets/ana/cnd-03b.svg', './assets/ana/cnd-03c.svg', './assets/ana/sdw-01a.svg', './assets/ana/sdw-01b.svg', './assets/ana/sdw-01c.svg', './assets/ana/sdw-02a.svg', './assets/ana/sdw-02b.svg', './assets/ana/sdw-02c.svg', './assets/ana/sdw-03a.svg', './assets/ana/sdw-03b.svg', './assets/ana/sdw-03c.svg', './assets/ana/zona.svg', './assets/ana/pdf-1a.jpg', './assets/ana/pdf-1b.jpg', './assets/ana/pdf-2.jpg', './assets/ana/pdf-3.jpg', './assets/ana/pdf-4.jpg', './assets/ana/fibo-naik.svg', './assets/ana/fibo-turun.svg',
+  './assets/ana/cnd-01a.svg', './assets/ana/cnd-01b.svg', './assets/ana/cnd-01c.svg', './assets/ana/cnd-02a.svg', './assets/ana/cnd-02b.svg', './assets/ana/cnd-02c.svg', './assets/ana/cnd-03a.svg', './assets/ana/cnd-03b.svg', './assets/ana/cnd-03c.svg', './assets/ana/sdw-01a.svg', './assets/ana/sdw-01b.svg', './assets/ana/sdw-01c.svg', './assets/ana/sdw-02a.svg', './assets/ana/sdw-02b.svg', './assets/ana/sdw-02c.svg', './assets/ana/sdw-03a.svg', './assets/ana/sdw-03b.svg', './assets/ana/sdw-03c.svg', './assets/ana/zona.svg', './assets/ana/pdf-1a.jpg', './assets/ana/pdf-1b.jpg', './assets/ana/pdf-1c.jpg', './assets/ana/pdf-1d.jpg', './assets/ana/pdf-2.jpg', './assets/ana/pdf-3.jpg', './assets/ana/pdf-4.jpg', './assets/ana/fibo-naik.svg', './assets/ana/fibo-turun.svg',
   './assets/icon-512.png',
   './assets/icon-maskable-v6-512.png',
   './assets/login-art.webp',
