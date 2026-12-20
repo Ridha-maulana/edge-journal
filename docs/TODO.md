@@ -641,3 +641,4 @@
 - v5.17.56 (APK 1.12.0 tanpa perubahan): halaman utama Standar dan Kaca lembut tanpa kartu, jarak tepi dan baris waktu seperti Disiplin; tombol header, dompet, Share/Stats/DNA polos; dompet di bawah nama akun
 - v5.17.57 (APK 1.12.0 tanpa perubahan): pilihan menu bawah baru "Menyatu polos" (warna sama dengan halaman, tanpa garis, pil hanya pada menu aktif)
 - v5.17.58 (APK 1.12.0 tanpa perubahan): header polos semua varian, Sederhana dan Disiplin default header Hijau bersih, jarak header ke isi sama di semua halaman utama, isi menempel ke garis menu bawah, Sederhana tanpa efek isi kartu (garis kartu tetap)
+- v5.17.59 (APK 1.12.0 tanpa perubahan): efek warna di dalam kartu dihilangkan di Dasbor biru, Organik hijau, Hijau bersih, dan Profil (kartu tembus ke Latar aplikasi, garis tepi tetap); Tools tidak berubah
