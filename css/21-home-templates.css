@@ -862,7 +862,6 @@ html:not(#a):not(#b):not(#c) .perf-screen>.hero-card.combo::before,html:not(#a):
 
 /* v5.17.58: header polos di semua varian; isi menempel ke garis menu bawah; halaman Sederhana tanpa kartu dalam dan ikon polos */
 html:not(#a):not(#b):not(#c) body .ht-cal,html:not(#a):not(#b):not(#c) body .ht-acc,html:not(#a):not(#b):not(#c) body .ht-date,html:not(#a):not(#b):not(#c) body .ht-dcard,html:not(#a):not(#b):not(#c) body .ht-logo{background:transparent!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid color-mix(in srgb,var(--ej-ik) 30%,transparent)!important;color:var(--ej-ik)!important}
-html:not(#a):not(#b):not(#c) body .ht-cal svg,html:not(#a):not(#b):not(#c) body .ht-acc svg,html:not(#a):not(#b):not(#c) body .ht-date svg,html:not(#a):not(#b):not(#c) body .ht-dcard svg{color:var(--ej-ik)!important}
 .tp1,.tp2,.tp5{padding-bottom:0!important}
 html:not(#a):not(#b):not(#c) .tp7 .tp-card,html:not(#a):not(#b):not(#c) .tp7 .t7-bd{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important}
 html:not(#a):not(#b):not(#c) .tp7 .t6-mi,html:not(#a):not(#b):not(#c) .tp7 .t7-mi{background:none!important;border:0!important;box-shadow:none!important}
