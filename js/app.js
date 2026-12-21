@@ -1,5 +1,7 @@
 /* Komponen utama App: state, menu bawah, popup */
 "use strict";
+/* v5.17.65: halaman yang digulir di dalam .app-shell (menu bawah transparan) ikut ter-reset oleh window.scrollTo */
+(function () { try { const o = window.scrollTo.bind(window); window.scrollTo = function (a, b) { o.apply(window, arguments); try { const sh = document.querySelector('.desktop-layout'); if (sh && getComputedStyle(sh).overflowY === 'auto') { const top = (a && typeof a === 'object') ? (a.top || 0) : (b || 0); sh.scrollTo({ top, behavior: (a && typeof a === 'object' && a.behavior) || 'auto' }); } } catch (e) { } }; } catch (e) { } })();
 function App() {
     const initial = useMemo(loadStore, []);
     const [tab, setTab] = useState('performance');
@@ -62,7 +64,13 @@ function App() {
     useEffect(() => { const lastY = new WeakMap(); let lastEl = null; const onScroll = e => { const t = e.target === document ? document.documentElement : e.target; if (!t || t.nodeType !== 1)
         return; if (t.closest && t.closest('.modal-backdrop:not(.fs),.dp-sheet,.tsel-sheet,[data-confirm]'))
         return; const y = t === document.documentElement ? (window.scrollY || t.scrollTop || 0) : t.scrollTop; const prev = lastY.get(t) || 0; lastY.set(t, y); if (y === prev)
-        return; lastEl = t; if (y <= 70)
+        return; lastEl = t; if (t === document.documentElement || (t.classList && t.classList.contains('desktop-layout'))) {
+        /* v5.17.65: halaman utama / My Journal / Tools / Profil: menu bawah hilang penuh begitu judul halaman menyentuh tepi atas, muncul lagi saat kembali ke atas */
+        if (!document.body.classList.contains('sub-open')) {
+            const m = document.querySelector('.main-content'), f = m && m.querySelector('.page-heading,.pf-top,.perf-screen,.tp');
+            if (f) { const se = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0; if (y <= 4) setNavHidden(false); else if (f.getBoundingClientRect().top <= se + 2) setNavHidden(true); return; }
+        }
+    } if (y <= 70)
         setNavHidden(false);
     else if (y > prev + 6)
         setNavHidden(true); }; const onClick = () => setTimeout(() => { if (lastEl && lastEl !== document.documentElement && !document.body.contains(lastEl)) { lastEl = null; setNavHidden(false); } }, 60); document.addEventListener('scroll', onScroll, { passive: true, capture: true }); document.addEventListener('click', onClick, true); return () => { document.removeEventListener('scroll', onScroll, true); document.removeEventListener('click', onClick, true); }; }, []);
