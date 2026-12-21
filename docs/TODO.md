@@ -645,3 +645,4 @@
 - v5.17.60 (APK 1.12.0 tanpa perubahan): lingkaran warna ikon kembali di kartu Dasbor biru, Organik hijau, Hijau bersih, Profil; Analisa pertanyaan 1: 2 contoh per butir (resistance/support tren naik dan turun, 2 gambar baru), pertanyaan 2 Ciri pola tren: 4 gambar; menu bawah Menyatu polos mengikuti warna tema
 - v5.17.61 (APK 1.12.0 tanpa perubahan): warna ikon header (kalender, akun) kembali seperti sebelumnya, latar dan garis header tetap polos
 - v5.17.62 (APK 1.12.0 tanpa perubahan): Disiplin jarak atas header dan header ke isi lebih rapat (halaman utama lain tidak berubah); menu bawah Menyatu polos transparan mengikuti Latar aplikasi; Tambah eksekusi mengikuti Latar aplikasi dan isi kartu/kolom hanya garis tepi
+- v5.17.63 (APK 1.12.0 tanpa perubahan): kepala halaman dalam (Statistik, Performa Posisi, Rapor DNA, Tools, Profil, Tampilan aplikasi) kini tepat di bawah jam HP, sejajar header Disiplin; menu bawah Datar + pil transparan mengikuti Latar aplikasi

@@ -893,3 +893,12 @@ html:not(#a):not(#b):not(#c) body.add-open .app-shell>*:not(.modal-backdrop){vis
 html:not(#a):not(#b):not(#c) body.add-open .modal-backdrop.fs,html:not(#a):not(#b):not(#c) body.add-open .modal-backdrop.fs .modal.fs{background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:not(#a):not(#b):not(#c) body.add-open .modal.fs :is(.icon-btn,.tsel,.dfield,input,select,textarea,.calc-result,.secondary-btn,button.selected,button.on,.an-wn,.an-wn.ok,.an-wn.pd,button:not(.primary-btn)){background:transparent!important;background-image:none!important;box-shadow:none!important}
 html:not(#a):not(#b):not(#c) body.add-open .modal.fs button.on{border-color:var(--ej-ik)!important}
+
+/* v5.17.63: kepala halaman dalam (tombol kembali + judul) tepat di bawah jam/baterai HP, sejajar dengan header Disiplin. Berlaku di Statistik, DNA, Tools, Profil. */
+body.sub-open .main-content{padding-top:0!important}
+body.sub-open .sp-hd2{margin-top:calc(min(var(--sat,env(safe-area-inset-top,0px)),3px)*-1)!important}
+html body .al-page .sp-hd2{padding-top:0!important;margin-top:calc(min(var(--sat,env(safe-area-inset-top,0px)),3px)*-1)!important}
+html body .performance-detail-page{padding-top:calc(var(--sat,env(safe-area-inset-top,0px)) - min(var(--sat,env(safe-area-inset-top,0px)),3px))!important}
+html body .performance-detail-wrap .main-content,html body.perf-adv .main-content{padding-top:0!important}
+html body .pe.only-advanced,html body .pe.only-dna{margin-top:0!important}
+html body .pe.only-advanced>.pg,html body .pe.only-dna>.dna-hub.pg{padding-top:0!important}
