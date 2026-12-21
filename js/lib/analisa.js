@@ -15,6 +15,7 @@
      Upload nanti: S.pu menyimpan hasil analisa sampai screenshot MT5 di-upload dan posisinya disimpan (status Menunggu upload di menu tambah dan form).
    - v5.17.8: hasil analisa asli (S.cur) dan hasil Mode uji (S.tc) disimpan terpisah. Mode uji tidak pernah menimpa atau menghapus hasil asli, dan draf analisa asli disimpan saat Mode uji dinyalakan lalu dikembalikan saat dimatikan.
      Hasil asli juga disalin ke kunci ej-ana-real yang ikut tersimpan online (js/lib/prefs-sync.js), jadi kartu info tetap ada setelah aplikasi dipasang ulang atau file zip baru diunggah. Kartu hilang hanya bila sesi baru dimulai, posisi sudah ditambah, atau ada analisa baru.
+   v5.17.66: jam sesi dan jumlah analisa dibaca dari halaman Alarm (EJAlarm.sched). Alarm utama = Analisa 1, tiap alarm susulan berjenis Analisa = Analisa 2, 3, dan seterusnya. Satu sesi boleh dianalisa berkali-kali, tetapi sesi yang sudah diambil (Ya, ambil posisi) melewati sisa analisa. Analisa 3 dan seterusnya memakai kode H2.
    Pengaturan (ej-ana-cfg) dan hasil analisa asli (ej-ana-real) ikut tersimpan online lewat js/lib/prefs-sync.js; status berjalan lainnya (ej-ana-st: draf, popup terbuka, hasil uji) tetap di HP ini. */
 "use strict";
 window.ANA = (function () {
@@ -37,10 +38,19 @@ window.ANA = (function () {
         jenuh: ['> 161,8%', 'Apakah harga sudah melewati Fibonacci 161,8%?', 'Terlalu jauh, area jenuh dan terlarang.']
     };
     const isForb = z => z === 'balik' || z === 'jenuh';
-    const SS = [['asia', 'Asia', 8 * 60 + 14], ['london', 'London', 15 * 60 + 14], ['ny', 'New York', 20 * 60 + 14]];
-    const PREV = { asia: 'New York', london: 'Asia', ny: 'London' };
-    const SH = [8, 9, 15, 16, 20, 21], SID = ['asia', 'asia', 'london', 'london', 'ny', 'ny'];
-    const TS = ['asia|1', 'asia|2', 'london|1', 'london|2', 'ny|1', 'ny|2'];
+    /* v5.17.66: sesi dan slot analisa dibaca dari halaman Alarm (EJAlarm.sched). SS, PREV, TS diubah di tempat tiap alarm berubah, jadi referensi lama tetap benar.
+       SS = [id, nama, menit mulai] urut jam mulai. SCH = sesi lengkap dengan slot: Analisa 1 (alarm utama), Analisa 2, 3, dan seterusnya (alarm susulan berjenis Analisa). */
+    const SS = [], PREV = {}, TS = []; let SCH = [];
+    const DEFSCH = [['asia', 'Asia', 8 * 60 + 14], ['london', 'London', 15 * 60 + 14], ['ny', 'New York', 20 * 60 + 14]].map(x => ({ id: x[0], name: x[1], start: x[2], slots: [0, 60].map((o, k) => ({ h: k + 1, off: o, min: (x[2] + o) % 1440 })) }));
+    function refreshSch() {
+        let L = null; try { L = window.EJAlarm && window.EJAlarm.sched ? window.EJAlarm.sched() : null; } catch (e) { }
+        SCH = L && L.length ? L : DEFSCH;
+        SS.length = 0; SCH.forEach(x => SS.push([x.id, x.name, x.start]));
+        Object.keys(PREV).forEach(k => delete PREV[k]); SCH.forEach((x, i) => { PREV[x.id] = SCH[(i + SCH.length - 1) % SCH.length].name; });
+        TS.length = 0; SCH.forEach(x => x.slots.forEach(sl => TS.push(x.id + '|' + sl.h)));
+    }
+    refreshSch();
+    const schOf = id => SCH.find(x => x.id === id);
     /* pertanyaan: urutan tetap, teks boleh diubah di Tools */
     const QK = ['sr', 'tr', 'zone', 'cd'];
     const QL = { sr: 'S&R dikonfirmasi M30', tr: 'Sedang tren', zone: 'Area posisi', cd: 'Candle searah tren' };
@@ -140,22 +150,39 @@ window.ANA = (function () {
         const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes(); let s = null;
         SS.forEach(x => { if (m >= x[2]) s = x; });
         if (s) return { id: s[0], name: s[1], sk: ymd(d) + '|' + s[0], start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(s[2] / 60), s[2] % 60).getTime() };
-        const p = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 20, 14);
-        return { id: 'ny', name: 'New York', sk: ymd(p) + '|ny', start: p.getTime() };
+        const l = SS[SS.length - 1], p = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, Math.floor(l[2] / 60), l[2] % 60);
+        return { id: l[0], name: l[1], sk: ymd(p) + '|' + l[0], start: p.getTime() };
     }
-    const slotTime = (sid, h) => { const i = SID.indexOf(sid); return i < 0 ? '' : pad(SH[i + (h === 2 ? 1 : 0)]) + ':14'; };
+    const hmOf = min => pad(Math.floor(min / 60)) + ':' + pad(min % 60);
+    const slotTime = (sid, h) => { const sc = schOf(sid), sl = sc && sc.slots.find(x => x.h === h); return sl ? hmOf(sl.min) : ''; };
+    const slotCount = sid => { const sc = schOf(sid); return sc ? sc.slots.length : 0; };
     const sessName = id => (SS.find(x => x[0] === id) || [])[1] || '';
+    /* semua slot sebuah sesi dengan jendelanya: dari jam slot sampai pergantian jam, paling jauh sampai slot berikutnya atau sesi berikutnya */
+    function slotList(ss) {
+        const sc = schOf(ss.id); if (!sc) return [];
+        const i = SCH.indexOf(sc), gap = ((SCH[(i + 1) % SCH.length].start - sc.start + 1440) % 1440) || 1440, end = ss.start + gap * 60000;
+        return sc.slots.map((sl, k) => {
+            const a = ss.start + sl.off * 60000, nx = k + 1 < sc.slots.length ? ss.start + sc.slots[k + 1].off * 60000 : end, d = new Date(a);
+            return { id: ss.id, name: ss.name, sk: ss.sk, h: sl.h, hour: d.getHours(), time: pad(d.getHours()) + ':' + pad(d.getMinutes()), a, b: Math.min(nx, end, a + (60 - d.getMinutes()) * 60000) };
+        }).filter(x => x.b > x.a);
+    }
+    function realSlot(ts) {
+        const hit = slotList(sessOf(ts)).find(x => ts >= x.a && ts < x.b); if (!hit) return null;
+        return { id: hit.id, name: hit.name, sk: hit.sk, h: hit.h, hour: hit.hour, time: hit.time };
+    }
     function slotAt(ts) {
-        if (CFG.test) { const p = String(CFG.ts || 'asia|1').split('|'), id = p[0], h = +p[1] === 2 ? 2 : 1, i = SID.indexOf(id); if (i < 0) return null; return { id, name: sessName(id), sk: sessOf(ts).sk, h, hour: SH[i + (h === 2 ? 1 : 0)], time: slotTime(id, h), test: 1 }; }
-        const d = new Date(ts), i = SH.indexOf(d.getHours()); if (i < 0 || d.getMinutes() < 14) return null;
-        const id = SID[i];
-        return { id, name: sessName(id), sk: ymd(d) + '|' + id, h: i % 2 ? 2 : 1, hour: d.getHours(), time: pad(d.getHours()) + ':14' };
+        if (CFG.test) {
+            const p = String(CFG.ts || 'asia|1').split('|'), id = p[0], sc = schOf(id); if (!sc) return null;
+            const h = sc.slots.some(x => x.h === +p[1]) ? +p[1] : 1, sl = sc.slots.find(x => x.h === h) || sc.slots[0];
+            return { id, name: sessName(id), sk: sessOf(ts).sk, h, hour: Math.floor(sl.min / 60), time: hmOf(sl.min), test: 1 };
+        }
+        return realSlot(ts);
     }
 
     /* ===== Kode hasil analisa ===== */
     function codeFor(z, h) {
         const E = (window.ENC && window.ENC.ofZone) ? window.ENC.ofZone(z).filter(e => !e.hidden) : [];
-        const e = E.find(x => x.h === h) || E[0]; return e ? e.code : '';
+        const hh = h > 2 ? 2 : h, e = E.find(x => x.h === hh) || E[0]; return e ? e.code : '';
     }
     const zoneOfCode = c => (window.ENC && window.ENC.zoneOf) ? window.ENC.zoneOf(c) : '';
 
@@ -186,12 +213,12 @@ window.ANA = (function () {
     function close() { if (ui && ui.v === 'taken') { ui = null; notify(); return; } setUi(null); }
     /* v5.17.19: di alarm opsi kedua (H2), kalau di sesi yang sama ada posisi dari analisa alarm pertama (hasil menunggu upload, hasil yang sudah dipakai, atau posisi terbuka di aplikasi), tanya dulu apakah posisi itu masih running. Analisa baru tidak menimpa hasil lama sebelum pertanyaan ini dijawab. */
     function sameOf(sl) {
-        if (CFG.test || sl.h !== 2 || S.dec[K('R', sl.sk, 1)]) return null;
-        const pu = pending(), c = S.cur && S.cur.sk === sl.sk && S.cur.h === 1 && usedBy(S.cur) ? S.cur : null, op = openPositions();
+        if (CFG.test || sl.h < 2 || S.dec[K('R', sl.sk, sl.h - 1)]) return null;
+        const pu = pending(), c = S.cur && S.cur.sk === sl.sk && S.cur.h < sl.h && usedBy(S.cur) ? S.cur : null, op = openPositions();
         const p = pu && pu.sk === sl.sk ? pu : null;
         return (p || c || op.length) ? { pu: p, c, open: op } : null;
     }
-    function needPrev(sl) { return CFG.askPrev && !S.dec[K('P', sl.sk, sl.h)] && (sl.h === 1 || !!S.dec[K('R', sl.sk, 1)] || !!sameOf(sl)); }
+    function needPrev(sl) { return CFG.askPrev && !S.dec[K('P', sl.sk, sl.h)] && (sl.h === 1 || !!S.dec[K('R', sl.sk, sl.h - 1)] || !!sameOf(sl)); }
     function start() {
         const now = Date.now(), sl = slotAt(now); if (!sl || ui) return;
         const c = cur(now); if (c && c.h === sl.h && !CFG.test) { setUi({ v: 'result', sl, c }); return; }
@@ -223,7 +250,7 @@ window.ANA = (function () {
         if (running) {
             S.dec[K('R', sl.sk, sl.h)] = Date.now(); S.open = null; save(); setUi({ v: 'run', sl, same: !!ui.same });
             /* v5.17.37: posisi sesi lalu masih running: alarm Tutup MT5 dimatikan, langsung ke alarm H2 sesi ini */
-            if (!CFG.test && CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now(), sl.h === 1); } catch (e) { } }
+            if (!CFG.test && CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now(), true); } catch (e) { } }
         }
         else { S.dec[K('P', sl.sk, sl.h)] = 1; delete S.dec[K('R', sl.sk, sl.h)]; if (gateUp(sl)) return; openAna(sl); }
     }
@@ -299,8 +326,7 @@ window.ANA = (function () {
             const now = Date.now(), ss = sessOf(now), sk = ss.sk, v = S.dec[K('T', sk)];
             if (window.EJAlarm.cutOf(now)) return;
             if (v) { window.EJAlarm.cutRest(typeof v === 'number' && v > 1e12 ? v : now); return; }
-            const r1 = S.dec[K('R', sk, 1)], r2 = S.dec[K('R', sk, 2)];
-            if (r2 > 1e12) window.EJAlarm.cutRest(r2, false); else if (r1 > 1e12) window.EJAlarm.cutRest(r1, true);
+            for (let k = slotCount(ss.id); k >= 1; k--) { const r = S.dec[K('R', sk, k)]; if (r > 1e12) { window.EJAlarm.cutRest(r, true); break; } }
         } catch (e) { }
     }
     setInterval(reassertCut, 20000); setTimeout(reassertCut, 3000);
@@ -315,13 +341,12 @@ window.ANA = (function () {
     /* layar alarm: bila alarm berbunyi di jam sesi dan sesi belum diambil, tombol Matikan jadi tombol analisa.
        Alarm tidak terikat akun, jadi cukup bila ada satu akun yang mencentang sesi itu. Mode uji ikut (slot asli jam sekarang).
        mode: start = Mulai analisa, resume = Lanjut analisa (jawaban terakhir belum selesai), add = Tambah posisi (analisa sudah selesai) */
-    function realSlot(ts) {
-        const d = new Date(ts), i = SH.indexOf(d.getHours()); if (i < 0 || d.getMinutes() < 14) return null;
-        const id = SID[i]; return { id, name: sessName(id), sk: ymd(d) + '|' + id, h: i % 2 ? 2 : 1, hour: d.getHours(), time: pad(d.getHours()) + ':14' };
-    }
     /* v5.17.37: apakah waktu t = alarm jam analisa (menit 14, jam sesi) dan ada akun yang mencentang sesinya. Dipakai pemberitahuan HP: tombol Mulai analisa. */
     function slotAlarm(t) {
-        try { if (!CFG.on) return false; const d = new Date(t), i = SH.indexOf(d.getHours()); return i >= 0 && d.getMinutes() === 14 && anyOn(SID[i]); } catch (e) { return false; }
+        try {
+            if (!CFG.on) return false; const ss = sessOf(t), sc = schOf(ss.id); if (!sc || !anyOn(ss.id)) return false;
+            return sc.slots.some(sl => Math.floor((ss.start + sl.off * 60000) / 60000) === Math.floor(t / 60000));
+        } catch (e) { return false; }
     }
     function ringGate(r) {
         if (!CFG.on) return null;
@@ -423,9 +448,10 @@ window.ANA = (function () {
     }
     /* pengaturan baru dari akun online (js/lib/prefs-sync.js) */
     window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur, bp = S.pu; mergeReal(); mergePu(); if (S.cur !== before || S.pu !== bp) wr(KS, S); notify(); });
+    try { if (window.EJAlarm && window.EJAlarm.subscribe) window.EJAlarm.subscribe(() => { refreshSch(); notify(); }); } catch (e) { }
     restore();
     return {
-        ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, trReady, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
+        slotCount, slotList, ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, trReady, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
         JK, upOk2, ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, slotAlarm, info
     };
 })();

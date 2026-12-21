@@ -1,6 +1,6 @@
 /* Versi aplikasi, format uang, tanggal, waktu WIB, sesi trading, helper kecil */
 "use strict";
-const APP_VERSION = '5.17.65';
+const APP_VERSION = '5.17.66';
 // Dialog & toast sendiri (alert/confirm browser diblokir di halaman terhosting)
 function fmtLong(iso) { return new Date(iso + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
 /* v5.17.23: daftar mata uang akun. USC = akun cent (saldo dalam cent dolar AS, tampil seperti di MT5). v = kode, s = tampil di kolom, l = tampil di daftar */
@@ -54,19 +54,26 @@ const _WIB_C = new Map();
 function wib(d) { const k = +new Date(d); let r = _WIB_C.get(k); if (r === undefined) { r = _wibRaw(d); if (_WIB_C.size > 20000) _WIB_C.clear(); _WIB_C.set(k, r); } return r; }
 /* Sesi tetap sesuai alarm (WIB, v5.17.3): Asia 08:14 sampai 15:14, London 15:14 sampai 20:14 (v5.17.19: London buka 15:14), New York 20:14 sampai 08:14 hari berikutnya.
    Sama dengan jam alarm Metode: alarm pertama :14:30 dan opsi kedua +1 jam di tiap awal sesi. Tidak ada lagi sesi "Sepi". */
-const SES_FIX = [['Asia', 8 * 60 + 14], ['London', 15 * 60 + 14], ['New York', 20 * 60 + 14]];
+/* v5.17.66: jam mulai sesi dibaca dari halaman Alarm (alarm yang diberi tanda Sesi pasar). Daftar ini diubah di tempat oleh setSesFix (js/lib/alarms.js), diurut dari jam mulai terkecil. Tanpa alarm bertanda, jam bawaan dipakai. */
+const SES_DEF = [['Asia', 8 * 60 + 14], ['London', 15 * 60 + 14], ['New York', 20 * 60 + 14]];
+const SES_FIX = SES_DEF.map(x => x.slice());
 const _SES_C = new Map();
+function setSesFix(list) {
+    const l = (Array.isArray(list) && list.length >= 2 ? list : SES_DEF).map(x => [x[0], x[1]]).sort((a, b) => a[1] - b[1]);
+    if (JSON.stringify(l) === JSON.stringify(SES_FIX)) return false;
+    SES_FIX.length = 0; l.forEach(x => SES_FIX.push(x)); _SES_C.clear(); return true;
+}
 function sesOf(ts) {
     const ck = +ts, hit = _SES_C.get(ck); if (hit !== undefined) return hit;
     const m = Math.floor((((ck + 7 * 3600000) % 86400000) + 86400000) % 86400000 / 60000);
-    const res = m >= SES_FIX[0][1] && m < SES_FIX[1][1] ? 'Asia' : m >= SES_FIX[1][1] && m < SES_FIX[2][1] ? 'London' : 'New York';
+    let res = SES_FIX[SES_FIX.length - 1][0]; SES_FIX.forEach(x => { if (m >= x[1]) res = x[0]; });
     if (_SES_C.size > 20000) _SES_C.clear(); _SES_C.set(ck, res); return res;
 }
-/* rentang jam WIB sebuah kelompok, mis. "08:14–16:14" */
+/* rentang jam WIB sebuah kelompok, mis. "08:14–15:14" */
 function sesRangeWib(name) {
     const i = SES_FIX.findIndex(x => x[0] === name); if (i < 0) return '';
     const f = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
-    return f(SES_FIX[i][1]) + '–' + f(SES_FIX[(i + 1) % 3][1]);
+    return f(SES_FIX[i][1]) + '–' + f(SES_FIX[(i + 1) % SES_FIX.length][1]);
 }
 const SESSIONS = [{ name: 'Asia' }, { name: 'London' }, { name: 'New York' }, { name: 'Sepi' }];
 const sumOf = (a, f) => a.reduce((x, t) => x + (Number(f(t)) || 0), 0);

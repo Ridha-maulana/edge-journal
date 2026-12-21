@@ -43,9 +43,13 @@ window.DNA = (function () {
     /* Jam jadwal masuk (WIB, sama dengan alarm Metode): jendela :14 sampai :22 pada jam 08, 09 (Asia), 15, 16 (London), 20, 21 (New York).
        Alarm berbunyi :14:30 dan alarm tutup :21:30, jadi menit 14 sampai 21 dianggap jam jadwal. */
     const SLOT_H = [8, 9, 15, 16, 20, 21];
+    /* v5.17.66: jam jadwal = jam Analisa 1, 2, 3, ... tiap sesi dari halaman Alarm (jendela 8 menit sejak jam alarm). Tanpa data alarm, jam bawaan lama dipakai. */
     function onSlot(ts) {
         const w = ts + 7 * HOUR, h = Math.floor((w % 86400000) / HOUR), m = Math.floor((w % HOUR) / 60000);
-        return SLOT_H.indexOf(h) >= 0 && m >= 14 && m < 22;
+        let L = null; try { L = window.EJAlarm && window.EJAlarm.sched ? window.EJAlarm.sched() : null; } catch (e) { }
+        if (!L) return SLOT_H.indexOf(h) >= 0 && m >= 14 && m < 22;
+        const mm = h * 60 + m;
+        return L.some(s => s.slots.some(sl => ((mm - sl.min) % 1440 + 1440) % 1440 < 8));
     }
     /* Riven untuk posisi yang dibuka pada waktu ts. P = semua posisi (terbuka dan closed) urut waktu buka naik.
        Dobel (posisi lain masih terbuka) selalu Riven. 1 jam / sesi hanya bila masuk DI LUAR jam jadwal.

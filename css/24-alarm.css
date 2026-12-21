@@ -141,3 +141,6 @@ html .ap-bsheet.al-off{padding:8px 18px calc(18px + env(safe-area-inset-bottom,0
 .al-rbtn .stp{background:var(--ej-ik,#f4f6f7)!important;color:var(--ej-cv,#10181d)!important}
 .al-rn{opacity:.45}
 
+/* v5.17.66: pilihan Sesi pasar dan Jenis alarm susulan */
+.al-ses{margin:0 4px}.al-kind{margin-bottom:12px}
+.al-sesn{font-size:12px;line-height:1.5;opacity:.62;margin:8px 4px 0}

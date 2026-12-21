@@ -132,7 +132,10 @@
                     h("b", null, d + " menit"), cur === d && ic("AlCheck", 18, 2.4)))),
                 h("p", { className: "al-note" }, "Alarm berbunyi sampai Anda mematikan atau menundanya. Kalau tidak, bunyi dan getar berhenti sendiri setelah waktu ini. Alarm susulan tetap berbunyi pada waktunya.")));
     }
-    function Follow({ f, i, at, sec, open, onOpen, onChange, onDel }) {
+    const SESN = ['Asia', 'London', 'New York'];
+    /* tulisan jenis susulan: Analisa N atau Tutup MT5, tidak diulang bila pesan sudah diawali Tutup MT5 */
+    const fTag = (n, msg) => { const t = n ? 'Analisa ' + n : 'Tutup MT5'; return !msg ? t : (!n && /^tutup mt5/i.test(msg)) ? msg : t + ' \u00B7 ' + msg; };
+    function Follow({ f, i, at, sec, open, onOpen, onChange, onDel, ses, ana }) {
         const t = new Date(at + f.min * 60000);
         const tm = A.hm(t.getHours(), t.getMinutes(), sec ? t.getSeconds() : 0);
         const chips = [5, 10, 15, 30, 45, 60];
@@ -140,9 +143,11 @@
             h("i", { className: "al-dot s" + Math.min(i + 1, 3) }),
             h("div", { className: "al-tc" + (open ? " open" : "") },
                 h("button", { type: "button", className: "al-th", onClick: onOpen, "aria-expanded": open },
-                    h("span", null, h("b", null, "+" + f.min + " menit · " + tm), h("small", null, f.msg || "Alarm susulan (tanpa pesan)")),
+                    h("span", null, h("b", null, "+" + f.min + " menit · " + tm), h("small", null, ses ? fTag(ana, f.msg) : (f.msg || "Alarm susulan (tanpa pesan)"))),
                     h("span", { className: "al-x", role: "button", "aria-label": "Hapus susulan", onClick: e => { e.stopPropagation(); onDel(); } }, ic("AlTrash", 16))),
                 open && h("div", { className: "al-fe" },
+                    ses && h("small", null, "Jenis"),
+                    ses && h("div", { className: "al-chips al-kind" }, [["ana", "Analisa"], ["tutup", "Tutup MT5"]].map(k => h("button", { type: "button", key: k[0], className: "al-cp" + (f.kind === k[0] ? " on" : ""), onClick: () => onChange({ kind: k[0] }) }, k[1]))),
                     h("small", null, "Bunyi lagi setelah"),
                     h("div", { className: "al-chips" }, chips.map(c => h("button", { type: "button", key: c, className: "al-cp" + (f.min === c ? " on" : ""), onClick: () => onChange({ min: c }) }, c + " mnt"))),
                     h("div", { className: "al-step" },
@@ -153,7 +158,7 @@
                         h("input", { type: "text", maxLength: 80, value: f.msg, placeholder: "Mis. Tutup MT5, waktu analisa habis", onChange: e => onChange({ msg: e.target.value }) })))));
     }
     function AlarmSheet({ initial, onClose, onSaved }) {
-        const [a, setA] = useState(() => Object.assign({}, initial, { follows: (initial.follows || []).map(f => Object.assign({}, f)) }));
+        const [a, setA] = useState(() => { const i0 = A.sesIdx(initial); return Object.assign({}, initial, { ses: i0 >= 0 ? SESN[i0] : '', follows: (initial.follows || []).map(f => Object.assign({}, f, { kind: A.kindOf(f) })) }); });
         const [page, setPage] = useState('main');
         const [open, setOpen] = useState(-1);
         useBackLayer(true, onClose);
@@ -163,8 +168,13 @@
         const editing = !!a.id;
         const baseAt = A.nextAt(a.h, a.m, a.s || 0);
         const sub = 'Alarm dalam ' + A.fmtDur(baseAt - Date.now(), true);
+        const sesNote = (() => {
+            if (!a.ses) return "Alarm ini tidak mengatur sesi atau analisa. Pilih sesi bila alarm ini adalah alarm pembuka sesi.";
+            const L = A.sched().map(x => ({ n: x.name, st: x.name === a.ses ? a.h * 60 + a.m : x.start })).sort((x, y) => x.st - y.st), i = L.findIndex(x => x.n === a.ses), nx = L[(i + 1) % L.length];
+            return "Sesi " + a.ses + " mulai " + A.hm(a.h, a.m) + " dan berakhir saat sesi " + nx.n + " mulai. Jam ini dipakai di Jam pasar, Statistik, Rapor DNA, dan Analisa. Alarm utama = Analisa 1, susulan berjenis Analisa = Analisa 2, 3, dan seterusnya.";
+        })();
         const setFollow = (i, p) => setA(x => ({ ...x, follows: x.follows.map((f, j) => j === i ? Object.assign({}, f, p) : f) }));
-        const addFollow = () => { const last = a.follows.length ? a.follows[a.follows.length - 1].min : 0; setA(x => ({ ...x, follows: x.follows.concat([{ min: last + 5, msg: '' }]) })); setOpen(a.follows.length); };
+        const addFollow = () => { const last = a.follows.length ? a.follows[a.follows.length - 1].min : 0; setA(x => ({ ...x, follows: x.follows.concat([{ min: last + 5, msg: '', kind: 'tutup' }]) })); setOpen(a.follows.length); };
         const delFollow = i => { setA(x => ({ ...x, follows: x.follows.filter((_, j) => j !== i) })); setOpen(-1); };
         async function ok() {
             let r = { native: false };
@@ -201,10 +211,13 @@
                         h(Wheel, { n: 60, value: a.m, onChange: v => set({ m: v }), label: "M" }),
                         h("span", { className: "al-colon" }, ":"),
                         h(Wheel, { n: 60, value: a.s || 0, onChange: v => set({ s: v }), label: "D" })),
+                    h("div", { className: "al-cap" }, "Sesi pasar"),
+                    h("div", { className: "al-chips al-ses" }, SESN.concat(['']).map(n => h("button", { type: "button", key: n || 'none', className: "al-cp" + (a.ses === n ? " on" : ""), "aria-pressed": a.ses === n, onClick: () => set({ ses: n }) }, n || "Bukan sesi"))),
+                    h("p", { className: "al-sesn" }, sesNote),
                     h("div", { className: "al-cap" }, "Alarm susulan"),
                     h("div", { className: "al-tl" },
-                        h("div", { className: "al-ti" }, h("i", { className: "al-dot" }), h("div", { className: "al-tc main" }, h("b", null, A.hm(a.h, a.m, a.s)), h("small", null, a.label || "Alarm utama"))),
-                        a.follows.map((f, i) => h(Follow, { key: i, f, i, at: baseAt, sec: (a.s || 0) > 0, open: open === i, onOpen: () => setOpen(open === i ? -1 : i), onChange: p => setFollow(i, p), onDel: () => delFollow(i) })),
+                        h("div", { className: "al-ti" }, h("i", { className: "al-dot" }), h("div", { className: "al-tc main" }, h("b", null, A.hm(a.h, a.m, a.s)), h("small", null, (a.ses ? "Analisa 1" + (a.label ? " · " + a.label : "") : (a.label || "Alarm utama"))))),
+                        a.follows.map((f, i) => h(Follow, { key: i, f, i, at: baseAt, sec: (a.s || 0) > 0, ses: !!a.ses, ana: f.kind === 'ana' ? 2 + a.follows.filter((x, j) => x.kind === 'ana' && (x.min < f.min || (x.min === f.min && j < i))).length : 0, open: open === i, onOpen: () => setOpen(open === i ? -1 : i), onChange: p => setFollow(i, p), onDel: () => delFollow(i) })),
                         a.follows.length < 6 && h("button", { type: "button", className: "al-add", onClick: addFollow }, ic("AlPlus", 16, 2.2), " Tambah alarm susulan")),
                     h("div", { className: "al-grp" },
                         h("button", { type: "button", className: "al-op", onClick: () => setPage('repeat') }, ic("AlRepeat"), h("b", null, "Ulangi"), h("small", null, A.repeatLabel(a)), ic("ChevronRight", 18, 2)),
@@ -319,7 +332,7 @@
                 h("div", { className: "al-up" },
                     h("div", { className: "al-cm" },
                         h("b", { className: "al-time" }, A.hm(a.h, a.m, a.s)),
-                        h("small", null, A.repeatLabel(a) + (a.label ? " \u00B7 " + a.label : ""))),
+                        h("small", null, A.repeatLabel(a) + (a.label ? " \u00B7 " + a.label : "") + (A.sesIdx(a) >= 0 ? " \u00B7 Sesi " + SESN[A.sesIdx(a)] : ""))),
                     h(Switch, { on: a.on, label: "Aktifkan alarm " + A.hm(a.h, a.m, a.s), onChange: v => {
                         if (!v) { setOff(a); return; }
                         A.toggle(a.id, true);
@@ -327,8 +340,8 @@
                 (sk || fl.length > 0) && h("div", { className: "al-ft" },
                     sk && h("span", { className: "al-skp" }, ic("AlZz", 13, 2), h("b", null, "Dilewati sekali"), nxo ? "Berbunyi lagi " + A.dayLabel(nxo.t) + ", " + A.clock(nxo.t, a) : "Tidak ada jadwal berikutnya"),
                     fl.map((f, i) => {
-                        const t = a.h * 60 + a.m + f.min, tm = A.hm(Math.floor((t % 1440) / 60), t % 60, a.s);
-                        return h("span", { key: i }, ic("AlAlarm", 14, 2), h("b", null, tm), f.msg || "Alarm susulan");
+                        const t = a.h * 60 + a.m + f.min, tm = A.hm(Math.floor((t % 1440) / 60), t % 60, a.s), ss = A.sesIdx(a) >= 0, kn = A.kindOf(f), an = ss && kn === 'ana' ? 2 + fl.slice(0, i).filter(x => A.kindOf(x) === 'ana').length : 0;
+                        return h("span", { key: i }, ic("AlAlarm", 14, 2), h("b", null, tm), ss ? fTag(an, f.msg) : (f.msg || "Alarm susulan"));
                     })));
         };
         return ReactDOM.createPortal(h("div", { className: "al-page", role: "dialog", "aria-modal": "true", "aria-label": "Alarm" },

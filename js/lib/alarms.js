@@ -30,6 +30,7 @@
         catch (e) { return { list: [], cuts: {}, fired: {}, snz: [], seq: 0 }; }
     }
     function persist(sync) {
+        _sch = null;
         try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { }
         mirror();
         subs.slice().forEach(f => { try { f(); } catch (e) { } });
@@ -54,7 +55,7 @@
             const o = JSON.parse(localStorage.getItem(STORE) || 'null'), sa = o && o.alarms;
             if (!sa || !Array.isArray(sa.list)) { mirror(); return; }
             if (JSON.stringify(sa.list) === JSON.stringify(st.list)) return;
-            st.list = sa.list; st.seq = Math.max(st.seq | 0, sa.seq | 0);
+            _sch = null; st.list = sa.list; st.seq = Math.max(st.seq | 0, sa.seq | 0);
             try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { }
             subs.slice().forEach(f => { try { f(); } catch (e) { } });
             syncNative();
@@ -453,13 +454,47 @@
         try { if (k === 'notif') { await ej.requestNotif(); } else { ej.openSettings({ kind: k }); } } catch (e) { }
     }
     function openSettings(kind) { if (ejReady) { try { ej.openSettings({ kind }); } catch (e) { } } }
+    /* ===== v5.17.66: sesi pasar dan slot analisa dibaca dari alarm =====
+       Alarm bertanda "Sesi pasar" (a.ses = Asia / London / New York) menentukan jam mulai sesi. Alarm utama = Analisa 1, tiap alarm susulan berjenis Analisa (f.kind = 'ana') = Analisa 2, 3, dan seterusnya.
+       Tanda yang belum ada (alarm lama) dibaca dari label atau jam bawaan, jenis susulan dari pesannya. Tanpa alarm bertanda, jam bawaan lama dipakai (08:14 / 15:14 / 20:14, Analisa 1 dan 2 selang 1 jam). */
+    const SES_DEF = [['Asia', 'asia', 8 * 60 + 14], ['London', 'london', 15 * 60 + 14], ['New York', 'ny', 20 * 60 + 14]];
+    const SES_RE = [/asia/i, /london/i, /new\s*york|\bny\b/i];
+    let _sch = null;
+    function sesIdx(a) {
+        if (!a) return -1;
+        if (a.ses === '') return -1;
+        if (typeof a.ses === 'string') { const i = SES_DEF.findIndex(x => x[0] === a.ses); if (i >= 0) return i; }
+        const l = String(a.label || ''); for (let i = 0; i < SES_RE.length; i++) if (SES_RE[i].test(l)) return i;
+        if (a.ses === undefined && a.m >= 10 && a.m <= 20) { const i = [8, 15, 20].indexOf(a.h); if (i >= 0) return i; }
+        return -1;
+    }
+    function kindOf(f) {
+        if (f.kind === 'ana' || f.kind === 'tutup') return f.kind;
+        const m = String(f.msg || ''); if (/tutup|mt5/i.test(m)) return 'tutup';
+        if (/opsi|kedua|ketiga|keempat|analisa/i.test(m)) return 'ana';
+        return f.min >= 55 && f.min <= 65 ? 'ana' : 'tutup';
+    }
+    const anaFollows = a => (a.follows || []).map(f => ({ min: Math.max(1, +f.min || 1), msg: f.msg || '', kind: f.kind })).filter(f => kindOf(f) === 'ana').sort((x, y) => x.min - y.min);
+    function sched() {
+        if (_sch) return _sch;
+        const out = SES_DEF.map(([name, id, def], i) => {
+            const a = st.list.filter(x => sesIdx(x) === i).sort((p, q) => (p.n | 0) - (q.n | 0))[0];
+            const start = a ? a.h * 60 + a.m : def;
+            let offs = a ? [0].concat(anaFollows(a).map(f => f.min)) : [0, 60];
+            offs = offs.filter((v, k) => offs.indexOf(v) === k);
+            return { id, name, i, aid: a ? a.id : '', start, slots: offs.map((off, k) => ({ h: k + 1, off, min: (start + off) % 1440 })) };
+        }).sort((x, y) => x.start - y.start);
+        _sch = out;
+        try { if (typeof setSesFix === 'function' && setSesFix(out.map(x => [x.name, x.start]))) window.dispatchEvent(new Event('ej-ses-changed')); } catch (e) { }
+        return out;
+    }
     /* ===== Operasi daftar ===== */
     function blank(h, m, label) {
         const now = new Date(), t = nextAt(h == null ? now.getHours() : h, m == null ? now.getMinutes() : m, 0);
         return { id: '', n: 0, h: new Date(t).getHours(), m: new Date(t).getMinutes(), s: 0, repeat: 'days', days: [1, 2, 3, 4, 5], date: '', label: label || '', vibrate: true, tone: 'klasik', dur: DUR_DEF, del: false, on: true, follows: [] };
     }
     function save(a) {
-        const o = Object.assign({}, a, { dur: durOf(a), s: Math.max(0, Math.min(59, +a.s || 0)), tone: (a.tone === 'sistem' || (a.tone === 'hp' && a.tu) || TONES[a.tone]) ? a.tone : 'klasik', tu: String(a.tu || '').slice(0, 400), tt: String(a.tt || '').slice(0, 80), follows: (a.follows || []).map(f => ({ min: Math.max(1, Math.min(720, +f.min || 5)), msg: String(f.msg || '').slice(0, 80) })).sort((x, y) => x.min - y.min), label: String(a.label || '').slice(0, 60) });
+        const o = Object.assign({}, a, { dur: durOf(a), s: Math.max(0, Math.min(59, +a.s || 0)), tone: (a.tone === 'sistem' || (a.tone === 'hp' && a.tu) || TONES[a.tone]) ? a.tone : 'klasik', tu: String(a.tu || '').slice(0, 400), tt: String(a.tt || '').slice(0, 80), ses: SES_DEF.some(x => x[0] === a.ses) ? a.ses : a.ses === undefined ? undefined : '', follows: (a.follows || []).map(f => ({ min: Math.max(1, Math.min(720, +f.min || 5)), msg: String(f.msg || '').slice(0, 80), kind: kindOf(f) })).sort((x, y) => x.min - y.min), label: String(a.label || '').slice(0, 60) });
         if (o.repeat !== 'once' && !(o.days && o.days.length)) o.repeat = 'once';
         if (o.repeat === 'once') o.date = ymd(new Date(nextAt(o.h, o.m, o.s)));
         o.on = true; o.skip = '';
@@ -469,28 +504,34 @@
         return o;
     }
     /* v5.16.9: sesi diambil. Alarm sesi (jam 08, 15/16, 20 menit 10-20) yang sedang berjalan: alarm susulan setelah sekarang dilewati hari ini (tidak mengubah alarm aslinya). */
-    function cutRest(now, keepH2) {
-        let best = null; const d = new Date(now);
-        st.list.forEach(a => {
-            if (!a.on || !matchDay(a, d) || [8, 15, 16, 20].indexOf(a.h) < 0 || a.m < 10 || a.m > 20) return;
-            const base = baseOfDate(a, d); if (base > now || now > base + 6 * 3600000) return;
-            if (!best || base > best.base) best = { a, base };
+    function cutRest(now, keepNext) {
+        let best = null;
+        [0, -1].forEach(off => {
+            const d = new Date(now + off * 86400000);
+            st.list.forEach(a => {
+                if (!a.on || !matchDay(a, d)) return;
+                const tagged = sesIdx(a) >= 0;
+                if (!tagged && ([8, 15, 16, 20].indexOf(a.h) < 0 || a.m < 10 || a.m > 20)) return;
+                const base = baseOfDate(a, d), span = Math.max(6 * 3600000, Math.max.apply(null, stepsOf(a).map(x => x.min)) * 60000 + 1800000);
+                if (base > now || now > base + span) return;
+                if (!best || base > best.base) best = { a, base, d };
+            });
         });
         if (!best) return null;
-        const min = Math.max(0, Math.floor((now - best.base) / 60000)), day = ymd(d), id = best.a.id;
+        const min = Math.max(0, Math.floor((now - best.base) / 60000)), day = ymd(best.d), id = best.a.id;
         /* v5.17.34: tanda "sesi diambil" disimpan di HP ini saja (st.cuts), terpisah dari daftar alarm yang ikut online, supaya tidak hilang oleh data online atau ubah alarm */
-        const cuts = {}; Object.keys(st.cuts || {}).forEach(k => { if (st.cuts[k] && st.cuts[k].day === day) cuts[k] = st.cuts[k]; });
-        /* v5.17.37: posisi sesi lalu masih running: hanya Tutup MT5 sebelum Opsi kedua yang dimatikan, alarm Opsi kedua (H2) tetap bunyi */
+        const cuts = {}; Object.keys(st.cuts || {}).forEach(k => { if (st.cuts[k] && (st.cuts[k].day === ymd(new Date(now)) || st.cuts[k].day === ymd(new Date(now - 86400000)))) cuts[k] = st.cuts[k]; });
+        /* v5.17.37: posisi sesi lalu masih running: hanya alarm susulan sebelum Analisa berikutnya yang dimatikan, alarm Analisa berikutnya tetap bunyi. v5.17.66: berlaku untuk Analisa 2, 3, dan seterusnya. Tidak ada Analisa berikutnya = semua sisa dimatikan. */
         let lt = 0;
-        if (keepH2) { const fl = (best.a.follows || []).map(f => ({ min: Math.max(1, +f.min || 1), msg: f.msg || '' })).filter(f => f.min > min).sort((x, y) => x.min - y.min); const op = fl.find(f => /opsi|kedua/i.test(f.msg)) || fl.find(f => f.min >= 55 && f.min <= 65); lt = op ? op.min : 60; }
+        if (keepNext) { const nx = anaFollows(best.a).find(f => f.min > min); lt = nx ? nx.min : 0; }
         cuts[id] = lt ? { day, min, lt } : { day, min }; st.cuts = cuts;
         st.list = st.list.map(x => x.id === id && x.cut ? Object.assign({}, x, { cut: '' }) : x);
         persist();
         setTimeout(syncNative, 4000);
         return { id, time: hm(best.a.h, best.a.m, 0) };
     }
-    /* v5.17.34: apakah alarm sesi yang sedang berjalan sudah ditandai sesi diambil hari ini */
-    function cutOf(now) { const d = new Date(now); return st.list.some(a => { const c = (st.cuts && st.cuts[a.id]) || a.cut; return c && c.day === ymd(d); }); }
+    /* v5.17.34: apakah alarm sesi yang sedang berjalan sudah ditandai sesi diambil hari ini (v5.17.66: juga sesi yang mulai kemarin malam) */
+    function cutOf(now) { const d = ymd(new Date(now)), y = ymd(new Date(now - 86400000)); return st.list.some(a => { const c = (st.cuts && st.cuts[a.id]) || a.cut; return c && (c.day === d || (c.day === y && a.h >= 12)); }); }
     function toggle(id, on) {
         st.list = st.list.map(a => {
             if (a.id !== id) return a;
@@ -524,8 +565,9 @@
         return DS[d.getDay()] + ', ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][d.getMonth()];
     }
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
+    try { sched(); } catch (e) { }
     window.EJAlarm = {
-        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, cutOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, cutOf, sched, sesIdx, kindOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },

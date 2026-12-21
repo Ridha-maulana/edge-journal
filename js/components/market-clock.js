@@ -1,6 +1,7 @@
 /* Jam pasar (v5.17.46): sesi pasar dunia, jam buka dan tutup dalam WIB, hitung mundur langsung. Jam buka mengikuti jam kerja bursa lokal, musim panas/dingin otomatis. */
 "use strict";
 Object.assign(ICONS, { Globe: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" }], ["path", { d: "M2 12h20" }]] });
+const DAYMS = 86400000;
 const MKT = (() => {
     const WIB = 7 * 3600000, DAY = 86400000;
     const SES = [
@@ -55,6 +56,14 @@ function MarketPage({ onBack }) {
     const isWeekend = op.length === 0;
     const nextOpen = L.filter(x => !x.st.open).sort((p, q) => p.st.left - q.st.left)[0];
     const nextClose = op.slice().sort((p, q) => p.st.left - q.st.left)[0];
+    /* v5.17.66: tiga sesi yang dipakai (Asia, London, New York) dibaca dari alarm; pasar dunia lain hanya informasi */
+    const mySes = (() => {
+        try {
+            const L = window.EJAlarm && window.EJAlarm.sched ? window.EJAlarm.sched() : null; if (!L || !L.length) return null;
+            const f = v => String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'), nm = Math.floor((((now + 7 * 3600000) % DAYMS) + DAYMS) % DAYMS / 60000), cs = window.sesOf ? window.sesOf(now) : '';
+            return L.map((x, i) => { const nx = L[(i + 1) % L.length], on = cs === x.name, tl = ((on ? nx.start : x.start) - nm + 1440) % 1440; return { id: x.id, name: x.name, n: x.slots.length, on, hr: f(x.start) + '\u2013' + f(nx.start), left: (tl || 1440) * 60000 }; });
+        } catch (e) { return null; }
+    })();
     const head = isWeekend ? 'Pasar sedang tutup' : majors.length >= 2 ? 'Overlap ' + majors.join(' + ') : 'Pasar sedang buka';
     const sub = isWeekend ? (nextOpen ? nextOpen.s.n + ' buka ' + new Date(nextOpen.st.a + 7 * 3600000).toLocaleDateString('id-ID', { weekday: 'long', timeZone: 'UTC' }) + ' ' + MKT.hm(nextOpen.st.a) + ' WIB' : '') : op.length + ' dari ' + L.length + ' sesi buka' + (majors.length >= 2 ? ' \u00B7 biasanya paling ramai' : '');
     return h('section', { className: 'mk' },
@@ -66,6 +75,12 @@ function MarketPage({ onBack }) {
         h('div', { className: 'mk-nx' },
             h('div', null, h('small', null, 'Buka berikutnya'), nextOpen ? h('b', null, nextOpen.s.n, h('em', null, MKT.dur(nextOpen.st.left))) : h('b', null, '\u2013')),
             h('div', null, h('small', null, 'Tutup berikutnya'), nextClose ? h('b', null, nextClose.s.n, h('em', null, MKT.dur(nextClose.st.left))) : h('b', null, '\u2013'))),
+        mySes && h('div', { className: 'mk-sec' }, h('b', null, 'Sesi trading Anda'), h('span', null, 'jam mulai dari halaman Alarm')),
+        mySes && h('ul', { className: 'mk-ls mk-my' }, mySes.map(x => h('li', { key: x.id, className: x.on ? 'on' : '' },
+            h('i', { className: 'mk-dot' }),
+            h('span', { className: 'mk-nm' }, x.name, h('small', null, x.n + ' analisa')),
+            h('span', { className: 'mk-hr' }, x.hr),
+            h('span', { className: 'mk-pl' }, h('b', null, x.on ? 'Berjalan' : 'Menunggu'), h('small', null, x.on ? 'selesai ' + MKT.dur(x.left) : 'mulai ' + MKT.dur(x.left)))))),
         h('div', { className: 'mk-sec' }, h('b', null, 'Garis waktu hari ini'), h('span', null, '00.00 \u2013 24.00 WIB')),
         h('div', { className: 'mk-tl', role: 'img', 'aria-label': 'Garis waktu 24 jam sesi pasar dunia' },
             h('div', { className: 'mk-ax' }, [0, 6, 12, 18, 24].map(v => h('span', { key: v, style: { left: v / 24 * 100 + '%' } }, String(v).padStart(2, '0')))),
@@ -74,12 +89,12 @@ function MarketPage({ onBack }) {
                 h('div', { className: 'mk-lane' }, MKT.bars(s.tz ? s : s, now, ck.start).map((b, i) => h('i', { key: i, style: { left: b.x * 100 + '%', width: b.w * 100 + '%' } })))),
             ),
             h('div', { className: 'mk-now', style: { left: 'calc(38px + (100% - 38px) * ' + ck.frac + ')' } }, h('span', null, ck.hms.slice(0, 5)))),
-        h('div', { className: 'mk-sec' }, h('b', null, 'Semua sesi'), h('span', null, 'jam buka \u2013 tutup WIB')),
+        h('div', { className: 'mk-sec' }, h('b', null, mySes ? 'Pasar dunia' : 'Semua sesi'), h('span', null, mySes ? 'hanya informasi \u00B7 buka \u2013 tutup WIB' : 'jam buka \u2013 tutup WIB')),
         h('ul', { className: 'mk-ls' }, L.map(({ s, st }) => h('li', { key: s.id, className: st.open ? 'on' : '' },
             h('i', { className: 'mk-dot' }),
             h('span', { className: 'mk-nm' }, s.n, h('small', null, s.r)),
             h('span', { className: 'mk-hr' }, MKT.hm(st.a) + '\u2013' + MKT.hm(st.b)),
             h('span', { className: 'mk-pl' }, h('b', null, st.open ? 'Buka' : 'Tutup'), h('small', null, (st.open ? 'tutup ' : 'buka ') + MKT.dur(st.left)))))),
-        h('p', { className: 'mk-note' }, 'Jam sesi mengikuti jam kerja bursa lokal dan berubah sendiri saat musim panas atau dingin. Sabtu dan Minggu semua sesi tutup. Waktu mengikuti jam HP yang sinkron online.'));
+        h('p', { className: 'mk-note' }, 'Jam sesi mengikuti jam kerja bursa lokal dan berubah sendiri saat musim panas atau dingin. Sabtu dan Minggu semua sesi tutup. Sesi trading (Asia, London, New York) mengikuti jam alarm di halaman Alarm; pasar dunia lain hanya informasi. Waktu mengikuti jam HP yang sinkron online.'));
 }
 window.MarketPage = MarketPage;
