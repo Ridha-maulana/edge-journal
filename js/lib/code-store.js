@@ -18,7 +18,7 @@ window.CODES = (function () {
         if (x.ov && typeof x.ov === 'object') Object.keys(x.ov).forEach(k => {
             const v = x.ov[k]; if (!v || typeof v !== 'object') return;
             const r = {}; ['code', 'name', 'desc', 'eval', 'gid', 'col'].forEach(f => { if (str(v[f])) r[f] = v[f]; });
-            if (v.h === 0 || v.h === 1 || v.h === 2) r.h = v.h; if (v.hidden) r.hidden = true;
+            if (v.h === 0 || v.h === 1 || v.h === 2 || v.h === 3 || v.h === 4) r.h = v.h; if (v.hidden) r.hidden = true;
             o.ov[k] = r;
         });
         if (Array.isArray(x.add)) x.add.forEach(a => {

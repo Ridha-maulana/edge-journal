@@ -57,15 +57,19 @@ function tpTopGap(el, mode, adj) {
     let t = null; if (mode === 'box') { for (const k of el.children) { const r = k.getBoundingClientRect(); if (r.height > 20 && getComputedStyle(k).position !== 'absolute') { t = r; break; } } } else t = tpFirstText(el); if (!t) return;
     el.style.marginTop = Math.round(bb + TP_GAP[mode === 'box' ? 'box' : 'text'] + (adj || 0) - t.top) + 'px';
 }
+/* v5.17.67: saat Tambah posisi / halaman dalam terbuka, menu bawah disembunyikan (display none, tingginya terbaca 0). Ukuran halaman utama tidak boleh dihitung ulang di saat itu, kalau tidak isi jadi terlalu tinggi dan menutup menu bawah setelah kembali. */
+const tpHidden = () => document.body.classList.contains('add-open') || document.body.classList.contains('sub-open');
+const tpNavBot = nav => { const h = nav ? nav.offsetHeight : 0; if (h) return h; const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')); return v > 0 ? v : 68; };
+const tpWatch = q => { try { const mo = new MutationObserver(q); mo.observe(document.body, { attributes: true, attributeFilter: ['class'] }); return mo; } catch (e) { return null; } };
 function useTplFit(minH, maxH, mode, adj) {
     const root = useRef(null), box = useRef(null), fitFn = useRef(null), [m, setM] = useState({ h: 0, w: 0 });
     React.useLayoutEffect(() => { tpTopGap(root.current, mode, adj); });
     React.useLayoutEffect(() => {
         let raf = 0, dead = false;
         const fit = () => {
-            raf = 0; const el = root.current, bx = box.current; if (dead || !el || !bx) return;
+            raf = 0; const el = root.current, bx = box.current; if (dead || !el || !bx || tpHidden()) return;
             const w = bx.clientWidth; if (!w) return;
-            const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68);
+            const nav = document.querySelector('.bottom-nav'), bot = tpNavBot(nav);
             document.body.style.setProperty('--tp-bot', bot + 'px');
             const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
             bx.style.height = minH + 'px';
@@ -77,9 +81,9 @@ function useTplFit(minH, maxH, mode, adj) {
         fitFn.current = fit; fit();
         window.addEventListener('resize', q); window.addEventListener('orientationchange', q);
         const ro = window.ResizeObserver ? new ResizeObserver(q) : null; if (ro && root.current) ro.observe(root.current);
-        const t1 = setTimeout(q, 350), t2 = setTimeout(q, 1200);
+        const t1 = setTimeout(q, 350), t2 = setTimeout(q, 1200), mo = tpWatch(q);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(q);
-        return () => { dead = true; if (raf) cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', q); window.removeEventListener('orientationchange', q); if (ro) ro.disconnect(); };
+        return () => { dead = true; if (raf) cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', q); window.removeEventListener('orientationchange', q); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
     }, []);
     return { root, box, m, refit: () => { if (fitFn.current) fitFn.current(); } };
 }
@@ -90,7 +94,7 @@ function useT1Fit() {
     React.useLayoutEffect(() => {
         let raf = 0, dead = false;
         const fit = () => {
-            raf = 0; const el = root.current, bx = box.current; if (dead || !el || !bx) return;
+            raf = 0; const el = root.current, bx = box.current; if (dead || !el || !bx || tpHidden()) return;
             const nav = document.querySelector('.bottom-nav'), nr = nav ? nav.getBoundingClientRect() : null;
             const bot = (nr && nr.height ? Math.max(nav.offsetHeight, window.innerHeight - nr.top) : 68);
             document.body.style.setProperty('--tp-bot', bot + 'px');
@@ -108,9 +112,9 @@ function useT1Fit() {
         fitFn.current = fit; fit();
         window.addEventListener('resize', q); window.addEventListener('orientationchange', q);
         const ro = window.ResizeObserver ? new ResizeObserver(q) : null; if (ro) { if (root.current) ro.observe(root.current); if (box.current) ro.observe(box.current); }
-        const t1 = setTimeout(q, 350), t2 = setTimeout(q, 1200);
+        const t1 = setTimeout(q, 350), t2 = setTimeout(q, 1200), mo = tpWatch(q);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(q);
-        return () => { dead = true; if (raf) cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', q); window.removeEventListener('orientationchange', q); if (ro) ro.disconnect(); };
+        return () => { dead = true; if (raf) cancelAnimationFrame(raf); clearTimeout(t1); clearTimeout(t2); window.removeEventListener('resize', q); window.removeEventListener('orientationchange', q); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
     }, []);
     return { root, box, m, refit: () => { if (fitFn.current) fitFn.current(); } };
 }
@@ -433,8 +437,8 @@ function HomeT8({ d }) {
     /* layar pendek: grafik minimal 160 px. Bila tidak muat, kurangi bagian yang paling tidak penting: jejak jadi 2 baris, statistik jadi 1 baris, baris kebocoran */
     useEffect(() => { const f = () => setLv(0); window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
     React.useLayoutEffect(() => {
-        const el = fit.root.current, bx = fit.box.current; if (!el || !bx) return;
-        const nav = document.querySelector('.bottom-nav'), bot = (nav ? nav.offsetHeight : 68);
+        const el = fit.root.current, bx = fit.box.current; if (!el || !bx || tpHidden()) return;
+        const nav = document.querySelector('.bottom-nav'), bot = tpNavBot(nav);
         const top = el.getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - bot;
         if (el.offsetHeight - bx.offsetHeight + 160 > avail && lv < 3) setLv(lv + 1);
     }, [lv, fit.m.w, fit.m.h, d.cs]);

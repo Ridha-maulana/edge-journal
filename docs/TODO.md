@@ -649,3 +649,4 @@
 - v5.17.64 (APK 1.12.0 tanpa perubahan): halaman Tools (daftar) isi digulir di atas menu bawah transparan, teks tidak lagi menumpuk di bawah menu
 - v5.17.65 (APK 1.12.0 tanpa perubahan): Tools/My Journal/Profil menu bawah transparan: isi digulir di layar, menu bawah hilang penuh saat judul menyentuh atas; isi tanpa garis potong di atas
 - v5.17.66 (APK 1.12.0 tanpa perubahan): jam sesi (Asia/London/New York) dan jumlah analisa per sesi diatur dari halaman Alarm (Sesi pasar + jenis susulan Analisa/Tutup MT5); Analisa 3 dst; Jam pasar, Statistik, DNA mengikuti
+- v5.17.67 (APK 1.12.0 tanpa perubahan): kode entri ENTRY-xx-H3 dan H4 (10 kode baru, analisa ke-3 dan ke-4 tidak digabung ke H2); perbaikan menu bawah menutupi isi halaman utama setelah dari Tambah posisi (tinggi menu terbaca 0 saat form terbuka)

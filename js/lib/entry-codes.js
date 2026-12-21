@@ -23,12 +23,23 @@ window.ENC = (function () {
         ['ENTRY-TER-H1', TER, 1, 'Zona Jenuh (> 161.8%)', 'Anda nekat masuk pasar saat harga berada di atas level Fibonacci 161.8% (Jam 1) tanpa adanya konfirmasi reset 2 candle.', '#ef6b7b'],
         ['ENTRY-TER-H2', TER, 2, 'Zona Jenuh (> 161.8%)', 'Anda nekat masuk pasar di zona jenuh > 161.8% pada jam kedua (+1H) tanpa memenuhi konfirmasi reset candle ekstrem.', '#f6aab3'],
         ['ENTRY-EXT0-H1', EXT0, 1, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar saat penembusan level Fibonacci 0.0% (Jam 1) sebelum terbentuk Support & Resistance baru.', '#f97316'],
-        ['ENTRY-EXT0-H2', EXT0, 2, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar di area penembusan Fibonacci 0.0% pada jam kedua (+1H) sebelum S&R baru terbentuk lengkap.', '#fdba74']
+        ['ENTRY-EXT0-H2', EXT0, 2, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar di area penembusan Fibonacci 0.0% pada jam kedua (+1H) sebelum S&R baru terbentuk lengkap.', '#fdba74'],
+        /* v5.17.67: Analisa 3 (H3) dan Analisa 4 (H4), kode sendiri, tidak digabung ke H2. Analisa ke-5 dan seterusnya memakai H4. */
+        ['ENTRY-FT-H3', FT, 3, 'Follow Trend (0 - 100%)', 'Skip jam 1 dan 2. Bodi H1 jam 3 berubah SATU WARNA dengan tren (Entry Sah).', '#2bb673'],
+        ['ENTRY-FT-H4', FT, 4, 'Follow Trend (0 - 100%)', 'Skip jam 1 sampai 3. Bodi H1 jam 4 berubah SATU WARNA dengan tren (Entry Sah).', '#9be8c4'],
+        ['ENTRY-RET-H3', RET, 3, 'Retest (100 - 38.2%)', 'Skip jam 1 dan 2 (wick/retest). Bodi H1 jam 3 terkonfirmasi SATU WARNA (Entry Sah).', '#e09a12'],
+        ['ENTRY-RET-H4', RET, 4, 'Retest (100 - 38.2%)', 'Skip jam 1 sampai 3 (wick/retest). Bodi H1 jam 4 terkonfirmasi SATU WARNA (Entry Sah).', '#fbe9b8'],
+        ['ENTRY-LANJ-H3', LJ, 3, 'Lanjutan (100 - 161.8%)', 'Breakout 100-161.8% terkonfirmasi di jam ketiga pasca wick (Entry Sah).', '#2fc890'],
+        ['ENTRY-LANJ-H4', LJ, 4, 'Lanjutan (100 - 161.8%)', 'Breakout 100-161.8% terkonfirmasi di jam keempat pasca wick (Entry Sah).', '#d6f8ea'],
+        ['ENTRY-TER-H3', TER, 3, 'Zona Jenuh (> 161.8%)', 'Anda nekat masuk pasar di zona jenuh > 161.8% pada jam ketiga (+2H) tanpa memenuhi konfirmasi reset candle ekstrem.', '#e04a5e'],
+        ['ENTRY-TER-H4', TER, 4, 'Zona Jenuh (> 161.8%)', 'Anda nekat masuk pasar di zona jenuh > 161.8% pada jam keempat (+3H) tanpa memenuhi konfirmasi reset candle ekstrem.', '#fac9cf'],
+        ['ENTRY-EXT0-H3', EXT0, 3, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar di area penembusan Fibonacci 0.0% pada jam ketiga (+2H) sebelum S&R baru terbentuk lengkap.', '#ea580c'],
+        ['ENTRY-EXT0-H4', EXT0, 4, 'Zona Pembalikan (< 0.0%)', 'Anda nekat masuk pasar di area penembusan Fibonacci 0.0% pada jam keempat (+3H) sebelum S&R baru terbentuk lengkap.', '#fed7aa']
     ];
     const ZCOL = {}; ROWS.forEach(r => { if (!ZCOL[r[1].id]) ZCOL[r[1].id] = r[5]; });
     const base = ROWS.map(r => ({ id: r[0], code: r[0], z: r[1], h: r[2], zfull: r[3], req: r[4], col: r[5] }));
-    const hourOf = h => h === 1 ? 'Jam 1' : h === 2 ? '+1 Jam' : '';
-    const alarmOf = h => h === 1 ? 'Alarm utama (:14 WIB)' : h === 2 ? 'Opsi +1 jam (:14 WIB)' : '';
+    const hourOf = h => h === 1 ? 'Jam 1' : h === 2 ? '+1 Jam' : h === 3 ? '+2 Jam' : h === 4 ? '+3 Jam' : '';
+    const alarmOf = h => h === 1 ? 'Alarm utama (:14 WIB)' : h === 2 ? 'Opsi +1 jam (:14 WIB)' : h === 3 ? 'Opsi ke-3 (Analisa 3)' : h === 4 ? 'Opsi ke-4 (Analisa 4)' : '';
     let MAP = {}, LIST = [], ALL = [], ALIAS = {};
     const api = {
         LIST: [], GROUPS: [], ZONES: ZONES,

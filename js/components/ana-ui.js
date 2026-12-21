@@ -303,7 +303,7 @@ Object.assign(ICONS, { Check: [["path", { d: "M20 6 9 17l-5-5" }]], AlertCircle:
                 h('div', { className: 'an-ty' }, A.TS.map(t => { const p = t.split('|'); return h('button', { type: 'button', key: t, className: cfg.ts === t ? 'on' : '', onClick: () => A.setCfg({ ts: t }) }, A.sessName(p[0]) + ' A' + p[1], h('small', null, A.slotTime(p[0], +p[1]))); }))),
             cfg.test && h('button', { type: 'button', className: 'an-cta on', onClick: A.start }, 'Mulai analisa uji'),
             h('p', { className: 'pin-note' }, cfg.test ? 'Mode uji aktif: hasil analisa tidak dihitung sebagai pelanggaran dan tidak mematikan alarm. Posisi yang kamu simpan tetap masuk jurnal, hapus sendiri kalau tidak perlu. Matikan setelah selesai mencoba.' : 'Dipakai untuk mencoba alurnya di luar jam alarm. Selama aktif ada label MODE UJI di popup.'),
-            h('p', { className: 'pin-note' }, 'Kode hasil analisa (ENTRY-FT-H1, ENTRY-RET-H2, dan seterusnya) memakai daftar di Kode & Alasan. H1 dipakai untuk Analisa 1, H2 untuk Analisa 2 dan seterusnya. Jam sesi dan jumlah analisa diatur di halaman Alarm. Pengaturan ini tersimpan di HP ini.'));
+            h('p', { className: 'pin-note' }, 'Kode hasil analisa (ENTRY-FT-H1, ENTRY-RET-H2, dan seterusnya) memakai daftar di Kode & Alasan. H1 dipakai untuk Analisa 1, H2 Analisa 2, H3 Analisa 3, H4 Analisa 4 dan seterusnya. Jam sesi dan jumlah analisa diatur di halaman Alarm. Pengaturan ini tersimpan di HP ini.'));
     }
     function Editor({ v, set, ok, no }) {
         return h('div', { className: 'an-edt' },

@@ -15,7 +15,7 @@
      Upload nanti: S.pu menyimpan hasil analisa sampai screenshot MT5 di-upload dan posisinya disimpan (status Menunggu upload di menu tambah dan form).
    - v5.17.8: hasil analisa asli (S.cur) dan hasil Mode uji (S.tc) disimpan terpisah. Mode uji tidak pernah menimpa atau menghapus hasil asli, dan draf analisa asli disimpan saat Mode uji dinyalakan lalu dikembalikan saat dimatikan.
      Hasil asli juga disalin ke kunci ej-ana-real yang ikut tersimpan online (js/lib/prefs-sync.js), jadi kartu info tetap ada setelah aplikasi dipasang ulang atau file zip baru diunggah. Kartu hilang hanya bila sesi baru dimulai, posisi sudah ditambah, atau ada analisa baru.
-   v5.17.66: jam sesi dan jumlah analisa dibaca dari halaman Alarm (EJAlarm.sched). Alarm utama = Analisa 1, tiap alarm susulan berjenis Analisa = Analisa 2, 3, dan seterusnya. Satu sesi boleh dianalisa berkali-kali, tetapi sesi yang sudah diambil (Ya, ambil posisi) melewati sisa analisa. Analisa 3 dan seterusnya memakai kode H2.
+   v5.17.66: jam sesi dan jumlah analisa dibaca dari halaman Alarm (EJAlarm.sched). Alarm utama = Analisa 1, tiap alarm susulan berjenis Analisa = Analisa 2, 3, dan seterusnya. Satu sesi boleh dianalisa berkali-kali, tetapi sesi yang sudah diambil (Ya, ambil posisi) melewati sisa analisa. Analisa 3 memakai kode H3, Analisa 4 kode H4, Analisa ke-5 dan seterusnya kode H4.
    Pengaturan (ej-ana-cfg) dan hasil analisa asli (ej-ana-real) ikut tersimpan online lewat js/lib/prefs-sync.js; status berjalan lainnya (ej-ana-st: draf, popup terbuka, hasil uji) tetap di HP ini. */
 "use strict";
 window.ANA = (function () {
@@ -182,7 +182,7 @@ window.ANA = (function () {
     /* ===== Kode hasil analisa ===== */
     function codeFor(z, h) {
         const E = (window.ENC && window.ENC.ofZone) ? window.ENC.ofZone(z).filter(e => !e.hidden) : [];
-        const hh = h > 2 ? 2 : h, e = E.find(x => x.h === hh) || E[0]; return e ? e.code : '';
+        const hh = h > 4 ? 4 : h, e = E.find(x => x.h === hh) || E[0]; return e ? e.code : '';
     }
     const zoneOfCode = c => (window.ENC && window.ENC.zoneOf) ? window.ENC.zoneOf(c) : '';
 
