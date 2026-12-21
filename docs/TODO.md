@@ -646,3 +646,4 @@
 - v5.17.61 (APK 1.12.0 tanpa perubahan): warna ikon header (kalender, akun) kembali seperti sebelumnya, latar dan garis header tetap polos
 - v5.17.62 (APK 1.12.0 tanpa perubahan): Disiplin jarak atas header dan header ke isi lebih rapat (halaman utama lain tidak berubah); menu bawah Menyatu polos transparan mengikuti Latar aplikasi; Tambah eksekusi mengikuti Latar aplikasi dan isi kartu/kolom hanya garis tepi
 - v5.17.63 (APK 1.12.0 tanpa perubahan): kepala halaman dalam (Statistik, Performa Posisi, Rapor DNA, Tools, Profil, Tampilan aplikasi) kini tepat di bawah jam HP, sejajar header Disiplin; menu bawah Datar + pil transparan mengikuti Latar aplikasi
+- v5.17.64 (APK 1.12.0 tanpa perubahan): halaman Tools (daftar) isi digulir di atas menu bawah transparan, teks tidak lagi menumpuk di bawah menu

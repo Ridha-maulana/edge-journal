@@ -902,3 +902,7 @@ html body .performance-detail-page{padding-top:calc(var(--sat,env(safe-area-inse
 html body .performance-detail-wrap .main-content,html body.perf-adv .main-content{padding-top:0!important}
 html body .pe.only-advanced,html body .pe.only-dna{margin-top:0!important}
 html body .pe.only-advanced>.pg,html body .pe.only-dna>.dna-hub.pg{padding-top:0!important}
+
+/* v5.17.64: halaman Tools (daftar) menu bawah transparan: isi digulir di dalam area di atas menu bawah, jadi tidak tampil menumpuk di bawah menu */
+html body[data-tab="tools"][data-nv="11"]:not(.sub-open) .app-shell,html body[data-tab="tools"][data-nv="4"]:not(.sub-open) .app-shell{height:calc(100dvh - var(--nav-h,68px) - var(--sat,env(safe-area-inset-top,0px)));min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:16px!important;overscroll-behavior:contain;scrollbar-width:none}
+html body[data-tab="tools"][data-nv="11"]:not(.sub-open) .app-shell::-webkit-scrollbar,html body[data-tab="tools"][data-nv="4"]:not(.sub-open) .app-shell::-webkit-scrollbar{display:none}
