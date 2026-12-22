@@ -24,7 +24,7 @@ window.CODES = (function () {
         if (Array.isArray(x.add)) x.add.forEach(a => {
             if (!a || typeof a !== 'object' || !str(a.id) || !PREFIX[a.type] || !str(a.code) || !a.code) return;
             const r = { id: a.id, type: a.type, code: a.code }; ['name', 'desc', 'eval', 'gid', 'col'].forEach(f => { if (str(a[f])) r[f] = a[f]; });
-            r.h = (a.h | 0) === 2 ? 2 : (a.h | 0) === 1 ? 1 : 0; if (a.hidden) r.hidden = true;
+            r.h = (a.h | 0) >= 1 && (a.h | 0) <= 4 ? a.h | 0 : 0; if (a.hidden) r.hidden = true;
             o.add.push(r);
         });
         if (x.alias && typeof x.alias === 'object') Object.keys(x.alias).forEach(k => { if (str(x.alias[k]) && x.alias[k] && k !== x.alias[k]) o.alias[k] = x.alias[k]; });
@@ -107,7 +107,7 @@ window.CODES = (function () {
     }
     function add(type, rec) {
         const id = 'c' + (++st.seq);
-        st.add.push({ id: id, type: type, code: window.RVC.cleanCode(rec.code), name: rec.name || '', desc: rec.desc || '', eval: rec.eval || '', gid: rec.gid || '', h: (rec.h | 0) === 2 ? 2 : (rec.h | 0) === 1 ? 1 : 0 });
+        st.add.push({ id: id, type: type, code: window.RVC.cleanCode(rec.code), name: rec.name || '', desc: rec.desc || '', eval: rec.eval || '', gid: rec.gid || '', h: (rec.h | 0) >= 1 && (rec.h | 0) <= 4 ? rec.h | 0 : 0 });
         persist(); return id;
     }
     /* kembalikan satu jenis ke bawaan: ubahan kode bawaan dihapus, kode buatan sendiri disembunyikan (tidak dihapus) */

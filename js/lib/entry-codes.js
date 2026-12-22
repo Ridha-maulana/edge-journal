@@ -72,7 +72,7 @@ window.ENC = (function () {
         base.forEach(b => ALL.push(mk(b, ov[b.id], false)));
         add.filter(a => a.type === 'en' && a.code).forEach(a => {
             const z = ZBY[a.gid] || FT, zr = ROWS.find(r => r[1].id === z.id);
-            ALL.push(mk({ id: a.id, code: a.code, z: z, h: (a.h | 0) === 2 ? 2 : 1, zfull: zr ? zr[3] : z.name, req: '', col: a.col || ZCOL[z.id] }, a, true));
+            ALL.push(mk({ id: a.id, code: a.code, z: z, h: (a.h | 0) >= 1 && (a.h | 0) <= 4 ? a.h | 0 : 1, zfull: zr ? zr[3] : z.name, req: '', col: a.col || ZCOL[z.id] }, a, true));
         });
         /* urutan: per zona (FT, RET, LANJ, TER, EXT0), tiap zona H1 lalu H2 lalu kode buatan sendiri */
         ALL = ZONES.map(z => ALL.filter(e => e.zone === z.id).map((e, i) => ({ e, i })).sort((a, b) => (a.e.custom ? 1 : 0) - (b.e.custom ? 1 : 0) || a.e.h - b.e.h || a.i - b.i).map(x => x.e)).reduce((a, b) => a.concat(b), []);

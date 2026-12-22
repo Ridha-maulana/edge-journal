@@ -29,7 +29,13 @@ window.RVC = (function () {
         ['TP-FT-H1', FT + ' [Jam 1]', FT, '#12a366', '#07130c', 'FT', '', 1], ['TP-FT-H2', FT + ' [+1 Jam]', 'Follow Trend 0-100%+1 Jam', '#4fd493', '#07130c', 'FT', '', 2],
         ['TP-RET-H1', RET + ' [Jam 1]', RET, '#14b8a6', '#04201d', 'RET', '', 1], ['TP-RET-H2', RET + ' [+1 Jam]', RET + '+1 Jam', '#6ee7d3', '#04201d', 'RET', '', 2],
         ['TP-LANJ-H1', LJ + ' [Jam 1]', LJ, '#7bc62d', '#101d05', 'LANJ', '', 1], ['TP-LANJ-H2', LJ + ' [+1 Jam]', 'Lanjutan 100-161.8%+1 Jam', '#c3ea6c', '#101d05', 'LANJ', '', 2],
-        ['TP-TER-H1', TR + ' [Jam 1]', 'Zona Jenuh > 161.8%', '#6366f1', '#fff', 'TER', 'Z', 1], ['TP-TER-H2', TR + ' [+1 Jam]', 'Zona Jenuh > 161.8%+1 Jam', '#a5b4fc', '#12143a', 'TER', 'Z', 2]];
+        ['TP-TER-H1', TR + ' [Jam 1]', 'Zona Jenuh > 161.8%', '#6366f1', '#fff', 'TER', 'Z', 1], ['TP-TER-H2', TR + ' [+1 Jam]', 'Zona Jenuh > 161.8%+1 Jam', '#a5b4fc', '#12143a', 'TER', 'Z', 2],
+        /* v5.17.68: TP untuk Analisa 3 (H3) dan Analisa 4 (H4), sejalan dengan kode entry. Analisa ke-5 dan seterusnya memakai H4. */
+        ['TP-EXT0-H3', EX + ' [+2 Jam]', 'Zona Pembalikan < 0.0%+2 Jam', '#2563eb', '#fff', 'EXT0', 'Z', 3, 'Anda mendapatkan Target Tercapai setelah melakukan pelanggaran mengambil posisi di area penembusan angka Fibonacci 0.0% pada jam ketiga (+2H).'], ['TP-EXT0-H4', EX + ' [+3 Jam]', 'Zona Pembalikan < 0.0%+3 Jam', '#bfdbfe', '#071a33', 'EXT0', 'Z', 4, 'Anda mendapatkan Target Tercapai setelah melakukan pelanggaran mengambil posisi di area penembusan angka Fibonacci 0.0% pada jam keempat (+3H).'],
+        ['TP-FT-H3', FT + ' [+2 Jam]', 'Follow Trend 0-100%+2 Jam', '#2bb673', '#07130c', 'FT', '', 3, 'Skip jam 1 dan 2 (beda warna), entry jam 3 (:14 WIB) zona 0-100% bodi searah. Hit TP.'], ['TP-FT-H4', FT + ' [+3 Jam]', 'Follow Trend 0-100%+3 Jam', '#a7ecca', '#07130c', 'FT', '', 4, 'Skip jam 1 sampai 3 (beda warna), entry jam 4 (:14 WIB) zona 0-100% bodi searah. Hit TP.'],
+        ['TP-RET-H3', RET + ' [+2 Jam]', RET + '+2 Jam', '#0d9488', '#fff', 'RET', '', 3, 'Skip jam 1 dan 2 (wick/retest), entry jam 3 zona 100-38.2% pasca wick tersaring. Hit TP.'], ['TP-RET-H4', RET + ' [+3 Jam]', RET + '+3 Jam', '#b2f5ea', '#04201d', 'RET', '', 4, 'Skip jam 1 sampai 3 (wick/retest), entry jam 4 zona 100-38.2% pasca wick tersaring. Hit TP.'],
+        ['TP-LANJ-H3', LJ + ' [+2 Jam]', 'Lanjutan 100-161.8%+2 Jam', '#5ea51c', '#101d05', 'LANJ', '', 3, 'Skip jam 1 dan 2, entry jam 3 zona 100-161.8% setelah breakout terkonfirmasi. Hit TP.'], ['TP-LANJ-H4', LJ + ' [+3 Jam]', 'Lanjutan 100-161.8%+3 Jam', '#e1f5ae', '#101d05', 'LANJ', '', 4, 'Skip jam 1 sampai 3, entry jam 4 zona 100-161.8% setelah breakout terkonfirmasi. Hit TP.'],
+        ['TP-TER-H3', TR + ' [+2 Jam]', 'Zona Jenuh > 161.8%+2 Jam', '#4f46e5', '#fff', 'TER', 'Z', 3, 'Anda mendapatkan Target Tercapai setelah melakukan pelanggaran mengambil posisi di zona jenuh > 161.8% pada jam ketiga (+2H).'], ['TP-TER-H4', TR + ' [+3 Jam]', 'Zona Jenuh > 161.8%+3 Jam', '#cdd5fe', '#12143a', 'TER', 'Z', 4, 'Anda mendapatkan Target Tercapai setelah melakukan pelanggaran mengambil posisi di zona jenuh > 161.8% pada jam keempat (+3H).']];
     const ER_ROWS = [
         ['ERR-EXT0', 'Zona Pembalikan Arah (< 0.0%)', 'Zona Pembalikan Arah (< 0.0%)', '#f97316', '#1f1405', 'z', 'Z'],
         ['ERR-FORBIDDEN', 'Zona Jenuh (> 161.8%)', 'Zona Jenuh (> 161.8%)', '#b45309', '#fff', 'z', 'Z'], ['ERR-NOCOLOR', 'Warna Bodi Tidak Searah', 'Warna Bodi Tidak Searah', '#f59e0b', '#1f1405', 'e', 'C'],
@@ -59,7 +65,7 @@ window.RVC = (function () {
     const TPD = metDesc('tpCodes'), ERD = metDesc('errCodes');
     /* daftar bawaan lengkap per jenis, dalam urutan simpan */
     const BASE = { tp: [], sl: [], er: [] };
-    TP_ROWS.forEach(r => BASE.tp.push({ id: r[0], code: r[0], t: 'tp', name: r[1], card: r[2], col: r[3], ink: r[4], desc: TPD[r[0]] || '', eval: '', gid: r[5], dna: r[6], h: r[7] }));
+    TP_ROWS.forEach(r => BASE.tp.push({ id: r[0], code: r[0], t: 'tp', name: r[1], card: r[2], col: r[3], ink: r[4], desc: TPD[r[0]] || r[8] || '', eval: '', gid: r[5], dna: r[6], h: r[7] }));
     SLR.forEach(r => BASE.sl.push({ id: r[0], code: r[0], t: 'sl', name: r[1], card: r[1], col: GDEF.sl.find(g => g[0] === r[4])[2], ink: '#fff', desc: r[2], eval: r[3], gid: r[4], dna: r[5], h: 0 }));
     ER_ROWS.forEach(r => BASE.er.push({ id: r[0], code: r[0], t: 'er', name: r[1], card: r[2], col: r[3], ink: r[4], desc: ERD[r[0]] || '', eval: '', gid: r[5], dna: r[6], h: 0 }));
     let MAP = {}, VIS = { tp: [], sl: [], er: [] }, ALL = { tp: [], sl: [], er: [] }, ALIAS = {};
@@ -100,7 +106,7 @@ window.RVC = (function () {
     function groups(t) {
         const list = VIS[t] || [];
         return GDEF[t].map(g => ({ g, its: list.filter(it => it.gid === g[0]) })).filter(x => x.its.length).map(({ g, its }) => ({ id: g[0], name: g[1], col: t === 'tp' ? its[0].col : g[2], note: (GNOTE[t] && GNOTE[t][g[0]]) || '',
-            items: its.map(c => ({ code: c.code, t: t === 'sl' ? c.name : c.code, s: t === 'sl' ? '' : t === 'er' ? c.name : (c.custom ? c.name + (c.h === 1 ? ' · Jam 1' : c.h === 2 ? ' · +1 Jam' : '') : (c.h === 1 ? 'Jam 1 (alarm utama)' : c.h === 2 ? '+1 Jam (opsi)' : '')), col: c.col })) }));
+            items: its.map(c => ({ code: c.code, t: t === 'sl' ? c.name : c.code, s: t === 'sl' ? '' : t === 'er' ? c.name : (c.custom ? c.name + (c.h === 1 ? ' · Jam 1' : c.h > 1 ? ' · +' + (c.h - 1) + ' Jam' : '') : (c.h === 1 ? 'Jam 1 (alarm utama)' : c.h === 2 ? '+1 Jam (opsi)' : c.h > 2 ? '+' + (c.h - 1) + ' Jam (opsi ke-' + c.h + ')' : '')), col: c.col })) }));
     }
     /* untuk halaman kelola: semua kelompok (juga yang kosong), item lengkap termasuk yang disembunyikan */
     function manage(t) { return GDEF[t].map(g => ({ id: g[0], name: g[1], col: g[2], note: (GNOTE[t] && GNOTE[t][g[0]]) || '', dna: g[3], items: (ALL[t] || []).filter(it => it.gid === g[0]) })); }

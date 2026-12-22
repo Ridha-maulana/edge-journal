@@ -55,7 +55,7 @@ function CodeSheet({ type, item, gid0, onClose }) {
         canGrp ? h("div", { className: "cd-chips", role: "group", "aria-label": "Kelompok" }, groups.map(g => chip(gid === g.id, () => setGid(g.id), g.name, g.col, g.id)))
             : h("p", { className: "cd-static" }, (groups.find(g => g.id === gid) || {}).name),
         hasH && h(React.Fragment, null, h("label", { className: "cd-fl" }, "Jam"),
-            h("div", { className: "cd-chips", role: "group", "aria-label": "Jam" }, (type === 'tp' ? [[0, 'Tidak ditentukan'], [1, 'Jam 1'], [2, '+1 Jam']] : [[1, 'Jam 1 (alarm utama)'], [2, '+1 Jam (opsi)'], [3, '+2 Jam (opsi ke-3)'], [4, '+3 Jam (opsi ke-4)']]).map(x => chip(hr === x[0], () => setHr(x[0]), x[1], null, 'h' + x[0])))),
+            h("div", { className: "cd-chips", role: "group", "aria-label": "Jam" }, (type === 'tp' ? [[0, 'Tidak ditentukan'], [1, 'Jam 1'], [2, '+1 Jam'], [3, '+2 Jam'], [4, '+3 Jam']] : [[1, 'Jam 1 (alarm utama)'], [2, '+1 Jam (opsi)'], [3, '+2 Jam (opsi ke-3)'], [4, '+3 Jam (opsi ke-4)']]).map(x => chip(hr === x[0], () => setHr(x[0]), x[1], null, 'h' + x[0])))),
         hasName && h(React.Fragment, null, h("label", { className: "cd-fl" }, type === 'sl' ? "Nama alasan" : "Nama"),
             h("input", { className: "cd-in" + (touched && !name.trim() ? " bad" : ""), value: name, maxLength: 80, "aria-label": "Nama", placeholder: type === 'sl' ? "Contoh: Entry saat spread melebar" : "Nama kode", onChange: e => setName(e.target.value) })),
         h("label", { className: "cd-fl" }, type === 'en' ? "Syarat konfirmasi" : "Deskripsi"),
