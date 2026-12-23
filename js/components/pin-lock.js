@@ -116,7 +116,12 @@ function usePinCloud() {
     return { st, email, hasAcct: configured && !!((st && st.user) || hint), configured };
 }
 /* tombol sidik jari / wajah: label dan ikon sesuai pilihan di pengaturan */
-const pinBioInfo = () => { const c = window.PIN.cfg(); return window.PIN.bio.plug() && (c.fp || c.face) ? { cfg: c, label: window.PIN.bio.label(c), icon: c.face && !c.fp ? 'ScanFace' : 'Fingerprint' } : null; };
+/* v5.18.2: sidik jari hanya satu cara (sensor di halaman PIN, tanpa kartu Android). Wajah hanya dipakai bila sidik jari mati. */
+const pinBioInfo = () => {
+    const c = window.PIN.cfg(); if (!window.PIN.bio.plug()) return null;
+    if (c.fp) return window.PIN.bio.canListen() ? { cfg: c, label: 'Sidik jari', icon: 'Fingerprint' } : null;
+    return c.face ? { cfg: c, label: 'Wajah', icon: 'ScanFace' } : null;
+};
 function PinTop({ onClose, steps }) {
     const h = React.createElement;
     return h("div", { className: "pin-top" }, onClose ? h("button", { type: "button", className: "pin-x", "aria-label": "Kembali", onClick: onClose }, h(Icon, { name: "ChevronLeft", size: 24 })) : h("span", null),
@@ -279,15 +284,13 @@ function PinPick({ cur, onPick, onCancel }) {
 }
 /* sidik jari langsung di halaman PIN (tanpa kartu) bila aktif dan APK-nya mendukung */
 const pinInline = () => window.PIN.cfg().fp && window.PIN.bio.canListen();
-/* v5.17.69: minta sidik jari sejak animasi pembuka, tidak menunggu layar kunci selesai dipasang */
-let pinEarly = null, pinEarlyFp = null;
-(function () {
-    try {
-        const b = window.PIN.enabled() && !document.hidden ? pinBioInfo() : null;
-        if (b && pinInline()) pinEarlyFp = window.PIN.bio.listen();
-        else if (b) pinEarly = window.PIN.bio.auth(b.cfg.face);
-    } catch (e) { }
-})();
+/* v5.18.2: tunggu animasi pembuka benar-benar hilang, supaya lingkaran sensor hanya muncul di halaman PIN */
+function pinAfterSplash(fn) {
+    let t = 0;
+    const wait = () => { if (document.getElementById('splash')) t = setTimeout(wait, 80); else fn(); };
+    wait();
+    return () => clearTimeout(t);
+}
 /* layar kunci utama, dipasang di boot.js di atas seluruh aplikasi */
 function PinLock() {
     const [en, setEn] = useState(() => window.PIN.enabled()), [locked, setLocked] = useState(() => window.PIN.enabled()), [, setTk] = useState(0);
@@ -295,40 +298,42 @@ function PinLock() {
     const cl = usePinCloud(), live = useRef({});
     useEffect(() => { const f = () => { setEn(window.PIN.enabled()); setTk(n => n + 1); if (!window.PIN.enabled()) setLocked(false); }; window.addEventListener('ej-pin-change', f); return () => window.removeEventListener('ej-pin-change', f); }, []);
     const unlock = () => { window.PIN.ok(); setMsg(''); setWait(0); setForgot(false); setLocked(false); };
-    /* v5.18.1: mode tanpa kartu. Kartu Android hanya dibuka bila ikon diketuk (atau sensor langsung gagal). */
-    const [card, setCard] = useState(false), note = useRef(0), fell = useRef(false);
-    const inline = !!(en && locked && pinInline());
+    /* v5.18.2: fpOff = sensor dimatikan sesudah gagal, pengguna diarahkan memakai PIN. Ketuk ikon untuk mencoba lagi. */
+    const [fpOff, setFpOff] = useState(false), note = useRef(0);
     const say = text => { setMsg(text); clearTimeout(note.current); note.current = setTimeout(() => setMsg(m => m === text ? '' : m), 2500); };
     const tryBio = async manual => {
-        const b = pinBioInfo(); if (!b || (manual !== true && (pinInline() || window.PIN.bio.recent()))) return;
-        setCard(true);
-        await window.PIN.bio.stop();
-        const r = await window.PIN.bio.auth(b.cfg.face);
-        setCard(false);
+        const b = pinBioInfo(); if (!b) return;
+        if (b.cfg.fp) {   // sidik jari: sensornya didengarkan oleh efek di bawah, tidak pernah membuka kartu
+            if (manual === true) { if (fpOff) { setMsg(''); setFpOff(false); } else say('Tempelkan jari pada lingkaran sensor'); }
+            return;
+        }
+        if (manual !== true && window.PIN.bio.recent()) return;
+        const r = await window.PIN.bio.auth(true);
         if (r.ok) unlock();
     };
-    const listening = inline && !forgot && !card;
+    const listening = !!(en && locked && !forgot && !fpOff && pinInline());
     useEffect(() => {
         if (!listening) return;
         let alive = true, timer = 0, run = 0, again = 0;
         const later = ms => { clearTimeout(timer); timer = setTimeout(go, ms); };
+        const toPin = text => { setFpOff(true); setMsg(text); };
+        const buzz = () => { try { hapticFire(18); } catch (e) { } };   // getar sama seperti menekan menu bawah
         async function go() {
             if (!alive || document.hidden) return;
-            const id = ++run, early = pinEarlyFp; pinEarlyFp = null;
-            const r = await (early || window.PIN.bio.listen());
+            const id = ++run, r = await window.PIN.bio.listen();
             if (!alive || id !== run) return;
-            if (r.ok) unlock();
+            if (r.ok) { buzz(); unlock(); }
             else if (r.reason === 'timeout') later(200);
-            else if (r.reason === 'lockout') { say('Sensor terkunci sebentar, pakai PIN'); later(31000); }
+            else if (r.reason === 'lockout') toPin('Sensor terkunci sebentar. Masukkan PIN.');
             else if (r.reason === 'cancel') { if (again++ < 3) later(500); }
             else if (again++ < 1) later(600);
-            else if (!fell.current) { fell.current = true; tryBio(true); }
+            else toPin('Sidik jari tidak bisa dipakai. Masukkan PIN.');
         }
-        window.PIN.bio.onFail(() => { again = 0; say('Sidik jari tidak cocok, coba lagi'); });
+        window.PIN.bio.onFail(() => { buzz(); toPin('Sidik jari tidak cocok. Masukkan PIN.'); });
         const vis = () => { if (!document.hidden) { again = 0; later(120); } };
         document.addEventListener('visibilitychange', vis);
-        go();
-        return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); window.PIN.bio.onFail(null); window.PIN.bio.stop(); };
+        const stopWait = pinAfterSplash(go);
+        return () => { alive = false; stopWait(); clearTimeout(timer); document.removeEventListener('visibilitychange', vis); window.PIN.bio.onFail(null); window.PIN.bio.stop(); };
     }, [listening]);
     live.current = { locked: locked && en, forgot, tryBio };
     /* v5.17.69: selama terkunci, layar alarm disembunyikan supaya PIN muncul lebih dulu (bunyi tetap jalan) */
@@ -339,6 +344,7 @@ function PinLock() {
             if (!window.PIN.enabled() || window.PIN.bio.recent()) return; const a = window.PIN.cfg().auto;
             if (document.hidden) { hid = Date.now(); if (a === '0') setLocked(true); }
             else {
+                setFpOff(false);
                 if (hid) { if (a !== 'open' && a !== '0' && Date.now() - hid >= Number(a) * 60000) setLocked(true); hid = 0; }
                 setTimeout(() => { const L = live.current; if (L.locked && !L.forgot && !document.hidden) L.tryBio(); }, 120);   // kembali ke aplikasi yang terkunci: tawarkan sidik jari lagi
             }
@@ -354,9 +360,10 @@ function PinLock() {
     };
     const entry = usePinEntry(verify), pa = usePatEntry(verify, () => setMsg('Hubungkan minimal 4 titik'), wait > 0);
     useEffect(() => {
-        if (!locked) return; entry.reset(); pa.reset(); setForgot(false); fell.current = false;
-        if (pinEarly) { const p = pinEarly; pinEarly = null; p.then(r => { if (r && r.ok) unlock(); else if (r && r.reason === 'error') live.current.tryBio(true); }); return; }
-        if (window.PIN.enabled() && !document.hidden) { const t = setTimeout(() => live.current.tryBio(), 30); return () => clearTimeout(t); }
+        if (!locked) return; entry.reset(); pa.reset(); setForgot(false); setFpOff(false);
+        let t = 0;
+        const stopWait = pinAfterSplash(() => { if (window.PIN.enabled() && !document.hidden) t = setTimeout(() => live.current.tryBio(), 30); });
+        return () => { stopWait(); clearTimeout(t); };
     }, [locked]);
     if (!(en && locked)) return null;
     const h = React.createElement, w = lockWord(type);
@@ -403,13 +410,18 @@ function PinPage({ onBack }) {
     async function toggleBio(kind) {
         setBmsg('');
         if (cfg[kind]) { window.PIN.setCfg({ [kind]: false }); return; }
+        if (kind === 'fp') {
+            if (bs && bs.native && bs.fp && window.PIN.bio.canListen()) window.PIN.setCfg({ fp: true });
+            else setBmsg('Perbarui APK ke versi 1.13.0 atau lebih baru.');
+            return;
+        }
         const r = await window.PIN.bio.auth(kind === 'face');
         if (r.ok) window.PIN.setCfg({ [kind]: true });
         else if (r.reason === 'lockout') setBmsg('Sensor terkunci sementara oleh HP. Coba lagi sebentar lagi.');
         else if (r.reason === 'unavailable') setBmsg(kind === 'face' ? 'Kunci wajah di HP ini belum siap. Daftarkan wajah di Pengaturan HP dulu.' : 'Belum ada sidik jari terdaftar di HP. Daftarkan di Pengaturan HP dulu.');
         else if (r.reason !== 'cancel') setBmsg('Verifikasi tidak berhasil. Coba lagi.');
     }
-    const bioSub = (kind, ok) => !bs ? 'Memeriksa…' : !bs.native ? 'Hanya di aplikasi Android (APK)' : bs.old ? 'Perbarui APK ke versi 1.8.0 atau lebih baru' : bs[kind] ? ok : kind === 'face' ? 'HP ini tidak punya kunci wajah yang aman, atau wajah belum didaftarkan' : 'HP ini belum punya sidik jari terdaftar';
+    const bioSub = (kind, ok) => !bs ? 'Memeriksa…' : !bs.native ? 'Hanya di aplikasi Android (APK)' : bs.old ? 'Perbarui APK ke versi 1.8.0 atau lebih baru' : kind === 'fp' && !window.PIN.bio.canListen() ? 'Perbarui APK ke versi 1.13.0 atau lebih baru' : kind === 'face' && cfg.fp ? 'Tidak dipakai selama Sidik jari aktif' : bs[kind] ? ok : kind === 'face' ? 'HP ini tidak punya kunci wajah yang aman, atau wajah belum didaftarkan' : 'HP ini belum punya sidik jari terdaftar';
     const bioRow = (kind, icon, name, ok) => row(icon, name, bioSub(kind, ok), sw(cfg[kind], () => toggleBio(kind), name, !cfg[kind] && !(bs && bs.native && bs[kind])));
     const w = lockWord(type);
     return h("section", { className: "pin-page" },
