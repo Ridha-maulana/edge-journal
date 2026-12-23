@@ -2,6 +2,8 @@ package com.ridha.edgejournal;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.hardware.fingerprint.FingerprintManager;
+import android.os.CancellationSignal;
 
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
@@ -18,9 +20,16 @@ import com.getcapacitor.annotation.CapacitorPlugin;
    Aplikasi tidak menyimpan atau membaca data biometrik: jendela bawaan Android yang mencocokkan, aplikasi hanya menerima "berhasil" atau "tidak".
    status()        : { fp, face, any } apa yang tersedia dan sudah terdaftar di HP
    authenticate({face,title,subtitle,cancel}) : { ok, reason } reason = cancel | lockout | unavailable | error
-     face=false: hanya biometrik kuat (sidik jari); face=true: boleh biometrik lemah juga (kunci wajah biasa) */
+     face=false: hanya biometrik kuat (sidik jari); face=true: boleh biometrik lemah juga (kunci wajah biasa)
+
+   APK 1.13.0: listen() / stopListen() mendengarkan sensor sidik jari TANPA kartu, langsung di halaman PIN.
+   Lingkaran sensor dan animasinya digambar sistem HP. listen() selesai dengan { ok, reason } (reason = cancel | timeout |
+   lockout | unavailable | error); jari yang tidak cocok dikirim sebagai event "fpFail" dan sensor tetap mendengarkan. */
 @CapacitorPlugin(name = "EjBiometric")
 public class EjBiometricPlugin extends Plugin {
+
+    private CancellationSignal signal;   // sensor yang sedang didengarkan (selalu diubah di thread UI)
+    private PluginCall waiting;
 
     @PluginMethod
     public void status(PluginCall call) {
@@ -36,12 +45,90 @@ public class EjBiometricPlugin extends Plugin {
             r.put("fp", hasFp && strong);
             r.put("face", hasFace && weak);
             r.put("any", weak);
+            r.put("inline", true);
         } catch (Throwable e) {
             r.put("fp", false);
             r.put("face", false);
             r.put("any", false);
         }
         call.resolve(r);
+    }
+
+    @SuppressWarnings("deprecation")
+    @PluginMethod
+    public void listen(final PluginCall call) {
+        if (getActivity() == null) { done(call, false, "error"); return; }
+        getActivity().runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                stopNow();
+                try {
+                    FingerprintManager fm = (FingerprintManager) getContext().getSystemService(Context.FINGERPRINT_SERVICE);
+                    if (fm == null || !fm.isHardwareDetected() || !fm.hasEnrolledFingerprints()) { done(call, false, "unavailable"); return; }
+                    final CancellationSignal mine = new CancellationSignal();
+                    signal = mine;
+                    waiting = call;
+                    fm.authenticate(null, mine, 0, new FingerprintManager.AuthenticationCallback() {
+                        @Override
+                        public void onAuthenticationSucceeded(FingerprintManager.AuthenticationResult result) {
+                            finish(mine, true, "");
+                        }
+
+                        @Override
+                        public void onAuthenticationError(int code, CharSequence msg) {
+                            String why = "error";
+                            if (code == FingerprintManager.FINGERPRINT_ERROR_LOCKOUT || code == FingerprintManager.FINGERPRINT_ERROR_LOCKOUT_PERMANENT) why = "lockout";
+                            else if (code == FingerprintManager.FINGERPRINT_ERROR_CANCELED || code == FingerprintManager.FINGERPRINT_ERROR_USER_CANCELED) why = "cancel";
+                            else if (code == FingerprintManager.FINGERPRINT_ERROR_TIMEOUT) why = "timeout";
+                            finish(mine, false, why);
+                        }
+
+                        @Override
+                        public void onAuthenticationFailed() {
+                            if (signal == mine) notifyListeners("fpFail", new JSObject());
+                        }
+                    }, null);
+                } catch (Throwable e) {
+                    signal = null;
+                    waiting = null;
+                    done(call, false, "error");
+                }
+            }
+        });
+    }
+
+    @PluginMethod
+    public void stopListen(final PluginCall call) {
+        if (getActivity() == null) { call.resolve(); return; }
+        getActivity().runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                stopNow();
+                call.resolve();
+            }
+        });
+    }
+
+    /* selesaikan listen() sekali saja; panggilan dari pendengaran lama diabaikan */
+    private void finish(CancellationSignal mine, boolean ok, String reason) {
+        if (signal != mine) return;
+        PluginCall call = waiting;
+        signal = null;
+        waiting = null;
+        if (call != null) done(call, ok, reason);
+    }
+
+    private void stopNow() {
+        CancellationSignal old = signal;
+        if (old == null) return;
+        finish(old, false, "cancel");
+        old.cancel();
+    }
+
+    @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        stopNow();
     }
 
     @PluginMethod
@@ -55,6 +142,7 @@ public class EjBiometricPlugin extends Plugin {
         a.runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                stopNow();
                 try {
                     final int allowed = face ? BiometricManager.Authenticators.BIOMETRIC_WEAK : BiometricManager.Authenticators.BIOMETRIC_STRONG;
                     if (BiometricManager.from(a).canAuthenticate(allowed) != BiometricManager.BIOMETRIC_SUCCESS) { done(call, false, "unavailable"); return; }

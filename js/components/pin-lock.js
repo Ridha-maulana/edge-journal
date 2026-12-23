@@ -86,8 +86,19 @@ window.PIN = (function () {
         }
         /* jendela sidik jari sedang tampil atau baru ditutup: abaikan perubahan visibilitas halaman */
         const recent = () => busy || Date.now() - last < 1500;
+        /* APK 1.13.0: sensor didengarkan tanpa kartu. Sengaja tidak ikut "busy", supaya kunci otomatis tetap jalan. */
+        let hooked = false, failCb = null;
+        const canListen = () => { const p = plug(); return !!(p && typeof p.listen === 'function'); };
+        const onFail = f => { failCb = f; };
+        async function listen() {
+            const p = plug(); if (!canListen()) return { ok: false, reason: 'none' };
+            if (!hooked && p.addListener) { hooked = true; try { p.addListener('fpFail', () => { if (failCb) failCb(); }); } catch (e) { } }
+            try { const r = await p.listen(); return { ok: !!(r && r.ok), reason: (r && r.reason) || '' }; }
+            catch (e) { return { ok: false, reason: 'error' }; }
+        }
+        async function stop() { const p = plug(); if (!canListen()) return; try { await p.stopListen(); } catch (e) { } }
         const label = c => c.fp && c.face ? 'Sidik jari atau wajah' : c.face ? 'Wajah' : 'Sidik jari';
-        return { plug, status, auth, recent, label };
+        return { plug, status, auth, recent, label, canListen, onFail, listen, stop };
     })();
     return { supported, enabled, type, set, check, clear, wait, fail, ok, AUTO, cfg, setCfg, rules, patOk, fmtWait, bio };
 })();
@@ -266,12 +277,15 @@ function PinPick({ cur, onPick, onCancel }) {
         h("div", { className: "pin-sp" }),
         h("button", { type: "button", className: "pin-go pin-wide", onClick: () => onPick(sel) }, "Lanjut")));
 }
+/* sidik jari langsung di halaman PIN (tanpa kartu) bila aktif dan APK-nya mendukung */
+const pinInline = () => window.PIN.cfg().fp && window.PIN.bio.canListen();
 /* v5.17.69: minta sidik jari sejak animasi pembuka, tidak menunggu layar kunci selesai dipasang */
-let pinEarly = null;
+let pinEarly = null, pinEarlyFp = null;
 (function () {
     try {
         const b = window.PIN.enabled() && !document.hidden ? pinBioInfo() : null;
-        if (b) pinEarly = window.PIN.bio.auth(b.cfg.face);
+        if (b && pinInline()) pinEarlyFp = window.PIN.bio.listen();
+        else if (b) pinEarly = window.PIN.bio.auth(b.cfg.face);
     } catch (e) { }
 })();
 /* layar kunci utama, dipasang di boot.js di atas seluruh aplikasi */
@@ -281,11 +295,41 @@ function PinLock() {
     const cl = usePinCloud(), live = useRef({});
     useEffect(() => { const f = () => { setEn(window.PIN.enabled()); setTk(n => n + 1); if (!window.PIN.enabled()) setLocked(false); }; window.addEventListener('ej-pin-change', f); return () => window.removeEventListener('ej-pin-change', f); }, []);
     const unlock = () => { window.PIN.ok(); setMsg(''); setWait(0); setForgot(false); setLocked(false); };
+    /* v5.18.1: mode tanpa kartu. Kartu Android hanya dibuka bila ikon diketuk (atau sensor langsung gagal). */
+    const [card, setCard] = useState(false), note = useRef(0), fell = useRef(false);
+    const inline = !!(en && locked && pinInline());
+    const say = text => { setMsg(text); clearTimeout(note.current); note.current = setTimeout(() => setMsg(m => m === text ? '' : m), 2500); };
     const tryBio = async manual => {
-        const b = pinBioInfo(); if (!b || (manual !== true && window.PIN.bio.recent())) return;
+        const b = pinBioInfo(); if (!b || (manual !== true && (pinInline() || window.PIN.bio.recent()))) return;
+        setCard(true);
+        await window.PIN.bio.stop();
         const r = await window.PIN.bio.auth(b.cfg.face);
+        setCard(false);
         if (r.ok) unlock();
     };
+    const listening = inline && !forgot && !card;
+    useEffect(() => {
+        if (!listening) return;
+        let alive = true, timer = 0, run = 0, again = 0;
+        const later = ms => { clearTimeout(timer); timer = setTimeout(go, ms); };
+        async function go() {
+            if (!alive || document.hidden) return;
+            const id = ++run, early = pinEarlyFp; pinEarlyFp = null;
+            const r = await (early || window.PIN.bio.listen());
+            if (!alive || id !== run) return;
+            if (r.ok) unlock();
+            else if (r.reason === 'timeout') later(200);
+            else if (r.reason === 'lockout') { say('Sensor terkunci sebentar, pakai PIN'); later(31000); }
+            else if (r.reason === 'cancel') { if (again++ < 3) later(500); }
+            else if (again++ < 1) later(600);
+            else if (!fell.current) { fell.current = true; tryBio(true); }
+        }
+        window.PIN.bio.onFail(() => { again = 0; say('Sidik jari tidak cocok, coba lagi'); });
+        const vis = () => { if (!document.hidden) { again = 0; later(120); } };
+        document.addEventListener('visibilitychange', vis);
+        go();
+        return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); window.PIN.bio.onFail(null); window.PIN.bio.stop(); };
+    }, [listening]);
     live.current = { locked: locked && en, forgot, tryBio };
     /* v5.17.69: selama terkunci, layar alarm disembunyikan supaya PIN muncul lebih dulu (bunyi tetap jalan) */
     React.useLayoutEffect(() => { document.body.classList.toggle('pin-locked', en && locked); }, [en, locked]);
@@ -310,7 +354,7 @@ function PinLock() {
     };
     const entry = usePinEntry(verify), pa = usePatEntry(verify, () => setMsg('Hubungkan minimal 4 titik'), wait > 0);
     useEffect(() => {
-        if (!locked) return; entry.reset(); pa.reset(); setForgot(false);
+        if (!locked) return; entry.reset(); pa.reset(); setForgot(false); fell.current = false;
         if (pinEarly) { const p = pinEarly; pinEarly = null; p.then(r => { if (r && r.ok) unlock(); else if (r && r.reason === 'error') live.current.tryBio(true); }); return; }
         if (window.PIN.enabled() && !document.hidden) { const t = setTimeout(() => live.current.tryBio(), 30); return () => clearTimeout(t); }
     }, [locked]);
