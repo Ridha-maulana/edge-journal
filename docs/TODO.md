@@ -654,3 +654,4 @@
 - v5.17.69 (APK 1.12.0 tanpa perubahan): PIN muncul sebelum layar alarm Mulai analisa; paragraf bawah Jam pasar rata kanan-kiri; Cara hitung DNA dibuka dari atas; getaran langsung saat tombol disentuh (termasuk menu bawah); sidik jari diminta sejak animasi pembuka
 - v5.18.1 (APK 1.13.0 wajib dipasang): sidik jari langsung di halaman PIN tanpa kartu (FingerprintManager, listen/stopListen di EjBiometricPlugin); ketuk ikon sidik jari = kartu Android. Nomor versi digulung sesuai aturan (angka terakhir maksimal 10)
 - v5.18.2 (APK 1.13.0 tanpa perubahan): kartu sidik jari dihapus; lingkaran sensor hanya di halaman PIN (menunggu animasi pembuka hilang); gagal = diarahkan ke PIN, ketuk ikon untuk coba lagi; getar saat sidik jari dipakai
+- v5.18.3 (APK 1.13.0 tanpa perubahan): sensor sidik jari diminta langsung saat halaman PIN tampil (tidak lagi menunggu animasi pembuka di belakangnya dibuang); animasi pembuka tetap ada

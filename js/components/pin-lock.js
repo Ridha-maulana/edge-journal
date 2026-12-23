@@ -284,7 +284,7 @@ function PinPick({ cur, onPick, onCancel }) {
 }
 /* sidik jari langsung di halaman PIN (tanpa kartu) bila aktif dan APK-nya mendukung */
 const pinInline = () => window.PIN.cfg().fp && window.PIN.bio.canListen();
-/* v5.18.2: tunggu animasi pembuka benar-benar hilang, supaya lingkaran sensor hanya muncul di halaman PIN */
+/* kunci wajah (kartu sistem) menunggu animasi pembuka benar-benar hilang */
 function pinAfterSplash(fn) {
     let t = 0;
     const wait = () => { if (document.getElementById('splash')) t = setTimeout(wait, 80); else fn(); };
@@ -330,10 +330,11 @@ function PinLock() {
             else toPin('Sidik jari tidak bisa dipakai. Masukkan PIN.');
         }
         window.PIN.bio.onFail(() => { buzz(); toPin('Sidik jari tidak cocok. Masukkan PIN.'); });
-        const vis = () => { if (!document.hidden) { again = 0; later(120); } };
+        const vis = () => { if (!document.hidden) { again = 0; later(30); } };
         document.addEventListener('visibilitychange', vis);
-        const stopWait = pinAfterSplash(go);
-        return () => { alive = false; stopWait(); clearTimeout(timer); document.removeEventListener('visibilitychange', vis); window.PIN.bio.onFail(null); window.PIN.bio.stop(); };
+        /* v5.18.3: halaman PIN sudah berada di atas animasi pembuka, jadi sensor langsung diminta tanpa menunggu animasi dibuang */
+        later(30);
+        return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', vis); window.PIN.bio.onFail(null); window.PIN.bio.stop(); };
     }, [listening]);
     live.current = { locked: locked && en, forgot, tryBio };
     /* v5.17.69: selama terkunci, layar alarm disembunyikan supaya PIN muncul lebih dulu (bunyi tetap jalan) */
