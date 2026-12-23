@@ -1387,4 +1387,4 @@ div.an-sm>div{padding:12px 14px}
 .mk-pl b{font-size:var(--fs-sm);font-weight:700;color:var(--c110)}
 .mk-ls li.on .mk-pl b{color:var(--green,#22b573)}
 .mk-pl small{font-size:var(--fs-xs);color:var(--c110);font-variant-numeric:tabular-nums}
-.mk-note{margin:14px 4px 0;font-size:var(--fs-xs);line-height:1.5;color:var(--c110)}
+.mk-note{text-align:justify;margin:14px 4px 0;font-size:var(--fs-xs);line-height:1.5;color:var(--c110)}

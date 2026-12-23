@@ -1,6 +1,7 @@
 /* Kunci aplikasi (v5.16.2): layar kunci, buat/ubah PIN atau pola, sidik jari/wajah, halaman pengaturan. Kelas sendiri (pin-*) agar tidak ikut efek permukaan kartu. */
 .pin-lock,.pin-layer{position:fixed;inset:0;z-index:100400;background:var(--c1);color:var(--c0);font-family:var(--font);overflow-y:auto;overscroll-behavior:contain}
 .pin-layer{z-index:100300}
+body.pin-locked .al-ring{display:none}
 .pin-lock *,.pin-layer *{box-sizing:border-box}
 .pin-screen{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:calc(12px + env(safe-area-inset-top,0px)) 24px calc(28px + env(safe-area-inset-bottom,0px))}
 .pin-top{width:100%;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;min-height:48px}

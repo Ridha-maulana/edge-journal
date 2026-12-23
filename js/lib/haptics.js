@@ -4,8 +4,8 @@
    Chrome Android hanya mengizinkan navigator.vibrate() setelah halaman pernah mendapat "user activation".
    Untuk sentuhan, aktivasi itu baru terjadi saat jari DIANGKAT (pointerup) — sehingga getar di pointerdown
    pertama selalu diblokir dan baru jalan di sentuhan kedua. Perbaikan: jika belum ada aktivasi, getar
-   ditunda ke pointerup (hanya sentuhan pertama, selisihnya hitungan milidetik). Tombol menu bawah
-   bergetar tepat saat tab berpindah (event click), jadi selalu sinkron, termasuk di sentuhan pertama. */
+   ditunda ke pointerup (hanya sentuhan pertama, selisihnya hitungan milidetik). Di aplikasi Android
+   semua tombol, termasuk menu bawah, bergetar saat jari menyentuh. */
 /* Aplikasi Android (Capacitor): WebView sering tidak menggetarkan lewat navigator.vibrate, jadi pakai plugin Haptics bawaan. */
 function nativeHaptics() {
     try {
@@ -23,13 +23,16 @@ function hapticFire(pattern) {
         try {
             let t = 0;
             [].concat(pattern).forEach((d, i) => {
-                if (i % 2 === 0) setTimeout(() => {
+                if (i % 2 !== 0) { t += d; return; }
+                const go = () => {
                     try {
                         const r = nh.vibrate({ duration: d });
                         if (r && r.then) r.then(() => { window.__hapticStatus.ok++; }).catch(e => { window.__hapticStatus.err = String((e && (e.message || e.code)) || e); window.__hapticNativeBroken = true; try { navigator.vibrate && navigator.vibrate(pattern); } catch (x) { } });
                     }
                     catch (e) { window.__hapticStatus.err = String((e && e.message) || e); window.__hapticNativeBroken = true; }
-                }, t);
+                };
+                /* v5.17.69: getar pertama langsung. Lewat setTimeout, getar baru jalan setelah halaman selesai digambar ulang */
+                if (t) setTimeout(go, t); else go();
                 t += d;
             });
             return true;
@@ -63,9 +66,9 @@ function setupHaptics() {
         const label = (el.textContent || '').trim().toLowerCase();
         if (el.matches('.delete-btn,.account-delete') || /hapus|delete|remove/.test(label)) return [40, 40, 40];
         if (el.matches('.ok') || /simpan|deposit modal|tambah akun|cloud backup|backup berhasil/.test(label)) return [15, 30, 20];
-        if (el.matches('.fab,.primary-btn,.nav-add') || /add trade|tambah trade|add eksekusi|tambah eksekusi/.test(label)) return 18;
-        if (el.matches(NAV_SEL + ',' + LIGHT_SEL)) return 10;
-        return 8;
+        if (el.matches('.fab,.primary-btn,.nav-add') || /add trade|tambah trade|add eksekusi|tambah eksekusi/.test(label)) return 22;
+        if (el.matches(NAV_SEL + ',' + LIGHT_SEL)) return 18;
+        return 16;
     }
     function fire(pattern) { return hapticFire(pattern); }
     document.addEventListener('pointerdown', e => {
@@ -73,7 +76,6 @@ function setupHaptics() {
         const el = targetOf(e);
         if (!el || !isTouch(e) || reduced()) return;
         if (el.closest('.performance-detail-page') && !(hapFast() && el.matches(PERF_FAST))) return;   // halaman statistik: hanya tombol utama yang bergetar saat disentuh
-        if (el.matches(NAV_SEL)) return;              // menu bawah: getar saat click (sinkron dengan pindah tab)
         const p = patternFor(el);
         if (hasActivation()) { if (fire(p) === false) pending = p; }
         else pending = p;                              // sentuhan pertama: tunda sampai jari diangkat
@@ -82,11 +84,6 @@ function setupHaptics() {
     document.addEventListener('pointerup', flush, true);
     document.addEventListener('touchend', flush, true);
     document.addEventListener('pointercancel', () => { pending = null; }, true);
-    document.addEventListener('click', e => {
-        flush();
-        const el = targetOf(e);
-        if (!el || !el.matches(NAV_SEL) || !isTouch(e) || reduced()) return;
-        fire(patternFor(el));
-    }, true);
+    document.addEventListener('click', flush, true);
 }
 setupHaptics();

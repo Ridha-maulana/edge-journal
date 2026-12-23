@@ -651,3 +651,4 @@
 - v5.17.66 (APK 1.12.0 tanpa perubahan): jam sesi (Asia/London/New York) dan jumlah analisa per sesi diatur dari halaman Alarm (Sesi pasar + jenis susulan Analisa/Tutup MT5); Analisa 3 dst; Jam pasar, Statistik, DNA mengikuti
 - v5.17.67 (APK 1.12.0 tanpa perubahan): kode entri ENTRY-xx-H3 dan H4 (10 kode baru, analisa ke-3 dan ke-4 tidak digabung ke H2); perbaikan menu bawah menutupi isi halaman utama setelah dari Tambah posisi (tinggi menu terbaca 0 saat form terbuka)
 - v5.17.68 (APK 1.12.0 tanpa perubahan): kode TP-xx-H3 dan H4 (10 kode baru, TP jadi 20); perbaikan kode buatan sendiri berjam H3/H4 tersimpan sebagai jam lain
+- v5.17.69 (APK 1.12.0 tanpa perubahan): PIN muncul sebelum layar alarm Mulai analisa; paragraf bawah Jam pasar rata kanan-kiri; Cara hitung DNA dibuka dari atas; getaran langsung saat tombol disentuh (termasuk menu bawah); sidik jari diminta sejak animasi pembuka

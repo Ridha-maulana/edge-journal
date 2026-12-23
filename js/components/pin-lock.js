@@ -266,6 +266,14 @@ function PinPick({ cur, onPick, onCancel }) {
         h("div", { className: "pin-sp" }),
         h("button", { type: "button", className: "pin-go pin-wide", onClick: () => onPick(sel) }, "Lanjut")));
 }
+/* v5.17.69: minta sidik jari sejak animasi pembuka, tidak menunggu layar kunci selesai dipasang */
+let pinEarly = null;
+(function () {
+    try {
+        const b = window.PIN.enabled() && !document.hidden ? pinBioInfo() : null;
+        if (b) pinEarly = window.PIN.bio.auth(b.cfg.face);
+    } catch (e) { }
+})();
 /* layar kunci utama, dipasang di boot.js di atas seluruh aplikasi */
 function PinLock() {
     const [en, setEn] = useState(() => window.PIN.enabled()), [locked, setLocked] = useState(() => window.PIN.enabled()), [, setTk] = useState(0);
@@ -279,6 +287,8 @@ function PinLock() {
         if (r.ok) unlock();
     };
     live.current = { locked: locked && en, forgot, tryBio };
+    /* v5.17.69: selama terkunci, layar alarm disembunyikan supaya PIN muncul lebih dulu (bunyi tetap jalan) */
+    React.useLayoutEffect(() => { document.body.classList.toggle('pin-locked', en && locked); }, [en, locked]);
     useEffect(() => {
         let hid = 0;
         const f = () => {
@@ -286,7 +296,7 @@ function PinLock() {
             if (document.hidden) { hid = Date.now(); if (a === '0') setLocked(true); }
             else {
                 if (hid) { if (a !== 'open' && a !== '0' && Date.now() - hid >= Number(a) * 60000) setLocked(true); hid = 0; }
-                setTimeout(() => { const L = live.current; if (L.locked && !L.forgot && !document.hidden) L.tryBio(); }, 400);   // kembali ke aplikasi yang terkunci: tawarkan sidik jari lagi
+                setTimeout(() => { const L = live.current; if (L.locked && !L.forgot && !document.hidden) L.tryBio(); }, 120);   // kembali ke aplikasi yang terkunci: tawarkan sidik jari lagi
             }
         };
         document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f);
@@ -301,7 +311,8 @@ function PinLock() {
     const entry = usePinEntry(verify), pa = usePatEntry(verify, () => setMsg('Hubungkan minimal 4 titik'), wait > 0);
     useEffect(() => {
         if (!locked) return; entry.reset(); pa.reset(); setForgot(false);
-        if (window.PIN.enabled() && !document.hidden) { const t = setTimeout(() => live.current.tryBio(), 350); return () => clearTimeout(t); }
+        if (pinEarly) { const p = pinEarly; pinEarly = null; p.then(r => { if (r && r.ok) unlock(); else if (r && r.reason === 'error') live.current.tryBio(true); }); return; }
+        if (window.PIN.enabled() && !document.hidden) { const t = setTimeout(() => live.current.tryBio(), 30); return () => clearTimeout(t); }
     }, [locked]);
     if (!(en && locked)) return null;
     const h = React.createElement, w = lockWord(type);

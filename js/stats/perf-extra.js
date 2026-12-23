@@ -193,6 +193,12 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     };
     const [dnaOpen, setDnaOpen] = useState(true);
     const [o2w, setO2w] = useState(0), [dnaSec, setDnaSec] = useState('op'), [vioSel, setVioSel] = useState('all');
+    /* v5.17.69: pindah bagian DNA selalu dibuka dari atas */
+    const dnaGo = m => {
+        setDnaSec(m);
+        const top = () => { try { window.scrollTo(0, 0); document.querySelectorAll('.performance-detail-page').forEach(el => { el.scrollTo({ top: 0, behavior: 'instant' }); }); } catch (e) { } };
+        top(); requestAnimationFrame(top);
+    };
     /* v5.15.4: satu kontrol di Rapor DNA (menu turun seperti "Lihat per" di Performa Posisi): pilihan bagian + Custom date range */
     const [ddOpen, setDdOpen] = useState(false), ddRef = useRef(null);
     useBackLayer(ddOpen, () => setDdOpen(false));
@@ -330,7 +336,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                     fm(h.amount))); })));
         })(),
         R && React.createElement("div", { className: "pg ep dna-hub" },
-            React.createElement(PerfHubHead, { mode: dnaSec, onMode: m => { setDnaSec(m); }, onBack, opts: DNA_OPT, title: 'Rapor DNA', sub: `${(DNA_OPT.find(o => o[0] === dnaSec) || DNA_OPT[0])[1]} · Metode Satu Warna H1 · ${!rangeText || rangeText === 'All time' ? 'all time' : rangeText}` }),
+            React.createElement(PerfHubHead, { mode: dnaSec, onMode: dnaGo, onBack, opts: DNA_OPT, title: 'Rapor DNA', sub: `${(DNA_OPT.find(o => o[0] === dnaSec) || DNA_OPT[0])[1]} · Metode Satu Warna H1 · ${!rangeText || rangeText === 'All time' ? 'all time' : rangeText}` }),
             (() => {
                 const e = React.createElement, isAll = !rangeText || rangeText === 'All time', perTxt = isAll ? 'Semua waktu' : rangeText;
                 let lbl = 'Periode', items = [], cur = perTxt;
@@ -397,12 +403,12 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
                         if (O.nA >= 0) kids.push(rankCause(e, O, sg));
                         if (O.evid.length) kids.push(sec('Bukti per posisi', 'Pelanggaran terbaru dan keadaan saat itu.', e(React.Fragment, null,
                             O.evid.map((x, i) => e("div", { key: i, className: "o2-pr" }, e("div", { className: "o2-tl" }, e("span", null, dateTx(x.date)), e("span", null, `Posisi #${x.id}`)), e("div", { className: "o2-cc" }, x.chips.map((c, j) => e("span", { key: j, className: c[1] ? 'b' : 'a' }, c[0]))), x.text ? e("div", { className: "o2-cx" }, x.text) : null)),
-                            O.nViol > O.evid.length ? e("button", { type: "button", className: "o2-more", onClick: () => setDnaSec('vio') }, `Lihat semua ${O.nViol} pelanggaran`) : null)));
+                            O.nViol > O.evid.length ? e("button", { type: "button", className: "o2-more", onClick: () => dnaGo('vio') }, `Lihat semua ${O.nViol} pelanggaran`) : null)));
                         kids.push(sec(O.fixes.length ? 'Cara memperbaiki' : 'Yang perlu dilakukan', null, e(React.Fragment, null,
                             O.fixes.map((f, i) => e("div", { key: i, className: "o2-fx" }, e("span", { className: "o2-n" }, i + 1), e("div", null, e("b", null, f[0]), e("span", null, f[1])))),
                             O.goal && !O.nextRank ? e("div", { className: "o2-goal" }, e(Icon, { name: 'OpFlag', size: 18, style: { color: col } }), e("div", null, e("b", null, O.goal.t), e("span", null, O.goal.d))) : null)));
                     }
-                    kids.push(rankNote(e, O, R, () => setDnaSec('how')));
+                    kids.push(rankNote(e, O, R, () => dnaGo('how')));
                     return e("div", { className: "o2" }, kids);
                 }
                 if (dnaSec === 'how') return e(React.Fragment, null,
