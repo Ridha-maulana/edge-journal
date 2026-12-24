@@ -1392,7 +1392,9 @@ div.an-sm>div{padding:12px 14px}
 /* v5.18.5: libur di kalender dan jam pasar, popup info tanggal */
 .cv-c.tap{cursor:pointer}.cv-c.tap:active{transform:scale(.95)}
 .cv-c:not(.has):not(.we):not(.lb-all):not(.empty){background:color-mix(in srgb,#8b93a7 32%,transparent);border-color:#7c8598;color:var(--c0)}
-.cv-pct{margin-top:6px;text-align:center;font-size:var(--fs-lg);font-weight:700;font-variant-numeric:tabular-nums}
+.cv-big{flex-wrap:wrap}
+.cv-big.long b{font-size:34px}.cv-big.xlong b{font-size:27px}
+.cv-pct{margin-left:10px;font-size:var(--fs-lg);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cv-c.we{border-color:#3b82f6}
 .cv-c.we:not(.has){background:color-mix(in srgb,#3b82f6 34%,transparent);color:var(--c0)}
 .cv-c.we.has{border-width:2px}
@@ -1402,9 +1404,9 @@ div.an-sm>div{padding:12px 14px}
 .cv-c.has.lb-all{color:var(--c0)}.cv-c.has.lb-all .cv-n{color:var(--c110);font-weight:500}
 .cv-c.win.lb-all{background:var(--c111)}.cv-c.loss.lb-all{background:var(--c114)}.cv-c.flat.lb-all{background:var(--c117)}
 .cv-hd{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#f0b429}
-.cv-hl{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 6px 0;font-size:var(--fs-xs);color:var(--c110)}
-.cv-hl span{display:flex;align-items:center;gap:7px}
-.cv-hl i{width:12px;height:12px;border-radius:4px;border:1px solid #f0b429}
+.cv-hl{display:flex;flex-wrap:nowrap;justify-content:center;gap:clamp(8px,3vw,14px);margin:12px 0 0;font-size:clamp(9.5px,2.75vw,11.5px);color:var(--c110)}
+.cv-hl span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.cv-hl i{flex:none;width:10px;height:10px;border-radius:3px;border:1px solid #f0b429}
 .cv-hl i.all{background:#f0b429}
 .cv-hl i.nop{border-color:#7c8598;background:color-mix(in srgb,#8b93a7 32%,transparent)}
 .cv-hl i.wkd{border-color:#3b82f6;background:color-mix(in srgb,#3b82f6 34%,transparent)}
@@ -1443,3 +1445,5 @@ div.an-sm>div{padding:12px 14px}
 .di-re{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--c4);font-size:var(--fs-sm)}
 .di-re span{color:var(--c110)}.di-re b{color:var(--c0);text-align:right}
 .al-ft .al-lb,.al-ft .al-lb b{color:color-mix(in srgb,#f0b429 75%,var(--c0))}
+/* v5.18.6: jarak atas judul Kalender (tombol di kepala halaman) sama dengan Kalender di Statistik */
+.calendar-page{padding-top:var(--sat,env(safe-area-inset-top,0px))}

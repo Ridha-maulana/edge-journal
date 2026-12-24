@@ -119,12 +119,12 @@ function rankHow(e, O) {
         e("div", { className: "rh-box" }, e("b", null, "Dua pemeriksaan penyebab"), "Tidak mengubah peringkat. ", e("strong", null, "Terpicu emosi"), ": pelanggaran setelah loss lebih tinggi 20 poin atau lebih dari kondisi biasa (butuh minimal 5 posisi di tiap kelompok). ", e("strong", null, "Masalah analisa atau SOP"), ": zona, warna bodi, atau target salah di 25% posisi atau lebih, atau posisi bersih menang kurang dari 45%."),
         e("div", { className: "rh-box" }, e("b", null, "Kenapa beda dengan Grade di Ringkasan?"), `Grade menilai seberapa berat pelanggaranmu (tiap jenis punya bobot). Peringkat menghitung berapa posisi yang bersih sama sekali. Seperti ujian: nilai rata-rata bisa tinggi, tetapi soal yang benar-benar tanpa salah tetap lebih sedikit.`));
 }
-function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack }) {
+function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view, onPickMonth, onResetAll, onCustomRange, customOn, rangeText, mode = 'all', advancedStats, onBack, startHub }) {
     const cur = account.currency;
     const fm = n => money(n, cur);
     const sg = n => `${n > 0 ? '+' : ''}${fm(n)}`;
     const [ct, setCt] = useState('daily'), kctl = useTplChart('line');
-    const [hub, setHub] = useState('posisi');
+    const [hub, setHub] = useState(startHub || 'posisi');
     const flat = mode === 'advanced';
     const [showDet, setShowDet] = useState(false);
     const nowW = wib(new Date());

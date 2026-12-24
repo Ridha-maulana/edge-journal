@@ -91,6 +91,10 @@ function App() {
     React.useLayoutEffect(() => { if (!showAccount) return; window.__acctOpen = { mode: accountMode, from: tab }; setShowAccount(false); setAccountMode('manage'); setTab('account'); try { window.scrollTo(0, 0); } catch (x) { } setTimeout(() => window.dispatchEvent(new Event('acct-open')), 30); }, [showAccount]);
     useBackLayer(showAccount, () => { setShowAccount(false); setAccountMode('manage'); });
     useBackLayer(showCalendar, () => setShowCalendar(false));
+    /* v5.18.6: membuka tanggal dari kalender mengingat asalnya, jadi "kembali" di My Journal pulang ke kalender itu (bulan yang sama) */
+    const [calBack, setCalBack] = useState(null), [calMonth, setCalMonth] = useState(null);
+    useBackLayer(!!calBack && tab === 'journal', returnToCalendar);
+    useEffect(() => { if (calBack && tab !== 'journal') setCalBack(null); }, [tab]);
     useEffect(() => { document.body.setAttribute('data-tab', tab); if (window.syncStatusBar) window.syncStatusBar(); }, [tab]);
     useEffect(() => { document.body.setAttribute('data-nv', String(navV)); document.body.setAttribute('data-home', String(homeT === 7 ? 6 : homeT)); const f = () => { const n = document.querySelector('.bottom-nav'); if (n && n.offsetHeight) document.documentElement.style.setProperty('--nav-h', (n.offsetHeight + (parseFloat(getComputedStyle(n).bottom) || 0)) + 'px'); }; f(); const raf = requestAnimationFrame(f); window.addEventListener('resize', f); return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', f); }; }, [navV, homeT]);
     const activeAccount = accounts.find(a => a.id === activeAccountId) || accounts[0];
@@ -113,7 +117,7 @@ function App() {
         return; const delta = data.type === 'withdraw' ? -amount : amount; const updated = accounts.map(a => a.id === activeAccountId ? { ...a, balance: Number(a.balance || 0) + delta, capitalHistory: [...(a.capitalHistory || []), { id: uid('capital'), type: data.type, amount, date: data.date, note: data.note || '' }] } : a); persist(updated); }
     function updateAccountById(id, patch) { persist(accounts.map(a => a.id === id ? { ...a, ...patch } : a)); }
     function updateAccount(patch) { persist(accounts.map(a => a.id === activeAccountId ? { ...a, ...patch } : a)); }
-    function closePopups() { setBatch(null); setShowAdd(false); setPrefill(null); setEditingTrade(null); setClosingTrade(null); setShowAccount(false); setShowCalendar(false); setAccountMode('manage'); document.querySelectorAll('[data-confirm]').forEach(n => n.dispatchEvent(new Event('confirm-cancel'))); }
+    function closePopups() { setBatch(null); setShowAdd(false); setPrefill(null); setEditingTrade(null); setClosingTrade(null); setShowAccount(false); setShowCalendar(false); setCalBack(null); setAccountMode('manage'); document.querySelectorAll('[data-confirm]').forEach(n => n.dispatchEvent(new Event('confirm-cancel'))); }
     function pickHome(n) { setHomeT(n); homeSet(n); if (n > 0) { const hv = n === 1 || n === 7 || n === 8 ? 15 : 10 + n; setHeaderV(hv); headerVariantSet(hv); const nv = n === 1 ? 0 : 4; setNavV(nv); navVariantSet(nv); } else { if (headerV >= 11) { setHeaderV(0); headerVariantSet(0); } if (navV >= 5 || (navV === 4 && homeT >= 2)) { setNavV(0); navVariantSet(0); } } setNavHidden(false); window.scrollTo(0, 0); }
     /* Ketuk menu bawah: tutup popup (termasuk kalender) dan kembali ke halaman awal menu itu; di menu yang sama, halaman dalam ikut ditutup */
     function goTab(t) { closePopups(); setNavHidden(false); if (t === tab) {
@@ -173,10 +177,11 @@ function App() {
         notify('File backup tidak valid.');
     } }; reader.readAsText(file); }
     function openCandle(c, tf) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click', stop, true); setTimeout(() => document.removeEventListener('click', stop, true), 600); setJournalFilters({ search: '', status: 'all', side: 'all', date: '', ids: c.ids, idsLabel: c.label, groupKind: (tf === 'M1' || tf === 'Y1') ? tf : null }); setExpanded(null); setTab('journal'); window.scrollTo(0, 0); }
-    function chooseCalendarDate(date) { setJournalFilters({ ...journalFilters, date, ids: null, idsLabel: '', groupKind: null }); setTab('journal'); setShowCalendar(false); }
+    function chooseCalendarDate(date) { const src = showCalendar ? 'modal' : 'stats'; setCalBack(c => ({ src, date, tab: c ? c.tab : tab, filters: c ? c.filters : journalFilters })); setJournalFilters({ ...journalFilters, date, ids: null, idsLabel: '', groupKind: null }); setTab('journal'); setShowCalendar(false); try { window.scrollTo(0, 0); } catch (e) { } }
+    function returnToCalendar() { const c = calBack; if (!c) return; setCalBack(null); setJournalFilters(c.filters); setExpanded(null); if (c.src === 'modal') { setCalMonth(c.date.slice(0, 7)); setTab(c.tab); setShowCalendar(true); } else { window.__perfCal = c.date.slice(0, 7); setTab('performance'); } try { window.scrollTo(0, 0); } catch (e) { } }
     return React.createElement("div", { className: "app-shell" },
         React.createElement(SavedHost, null),
-        React.createElement(AppHeader, { variant: headerV, account: activeAccount, onCalendar: () => setShowCalendar(true), onAccount: () => { setAccountMode('manage'); setShowAccount(true); } }),
+        React.createElement(AppHeader, { variant: headerV, account: activeAccount, onCalendar: () => { setCalMonth(null); setShowCalendar(true); }, onAccount: () => { setAccountMode('manage'); setShowAccount(true); } }),
         React.createElement("div", { className: "desktop-layout" },
             React.createElement("aside", { className: "side-nav" },
                 React.createElement("div", { className: "side-nav-title" }, "WORKSPACE"),
@@ -204,5 +209,5 @@ function App() {
         scan && React.createElement(ScanOverlay, { progress: scan.p, text: scan.t }),
         editingTrade && React.createElement(AddTradeModal, { initial: editingTrade, account: activeAccount, onClose: () => setEditingTrade(null), onSave: updateTrade }),
         closingTrade && React.createElement(CloseTradeModal, { trade: closingTrade, onClose: () => setClosingTrade(null), onSave: closeTrade }),
-        showCalendar && React.createElement(CalendarModal, { trades: trades, account: activeAccount, onClose: () => setShowCalendar(false), onSelectDate: chooseCalendarDate }));
+        showCalendar && React.createElement(CalendarModal, { month: calMonth, trades: trades, account: activeAccount, onClose: () => setShowCalendar(false), onSelectDate: chooseCalendarDate }));
 }

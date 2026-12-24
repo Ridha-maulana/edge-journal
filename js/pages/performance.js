@@ -5,7 +5,9 @@ const PERF_DM_FMT = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 's
 function perfDM(v) { const d = new Date(v); return isNaN(d) ? 'Invalid Date' : PERF_DM_FMT.format(d); }
 function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, trades, period, setPeriod, customStart, customEnd, setCustomStart, setCustomEnd }) {
     const [rangeOpen, setRangeOpen] = useState(false);
-    const [performanceView, setPerformanceView] = useState('overview');
+    /* v5.18.6: pulang dari My Journal ke Statistik > Kalender (window.__perfCal = 'YYYY-MM') */
+    const [calRet, setCalRet] = useState(() => { const v = window.__perfCal || null; window.__perfCal = null; return v; });
+    const [performanceView, setPerformanceView] = useState(calRet ? 'advanced' : 'overview');
     const [shareOpen, setShareOpen] = useState(false);
     const [shareHide, setShareHide] = useState(false);
     const [shareUrl, setShareUrl] = useState('');
@@ -50,7 +52,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
         return () => { off = true; window.removeEventListener('resize', fit); };
     }, [performanceView, period, trades.length]);
     const [draft, setDraft] = useState({ s: '', e: '' });
-    const [view, setView] = useState(() => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; });
+    const [view, setView] = useState(() => { const n = calRet ? new Date(Number(calRet.slice(0, 4)), Number(calRet.slice(5, 7)) - 1, 1) : new Date(); return { y: n.getFullYear(), m: n.getMonth() }; });
     useEffect(() => { document.body.classList.toggle('perf-adv', performanceView === 'advanced' || performanceView === 'dna'); return () => document.body.classList.remove('perf-adv'); }, [performanceView]);
     useEffect(() => { if (performanceView !== 'overview')
         window.scrollTo({ top: 0, behavior: 'auto' }); else window.dispatchEvent(new Event('ej-nav-show')); }, [performanceView]);
@@ -59,6 +61,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
         setPeriod('All time'); } }, [performanceView]);
     /* gestur kembali: halaman Statistik/DNA, popup tanggal dan popup bagikan adalah lapisan sendiri */
     useBackLayer(performanceView !== 'overview', () => setPerformanceView('overview'));
+    useEffect(() => { if (performanceView === 'overview' && calRet) setCalRet(null); }, [performanceView]);
     useBackLayer(rangeOpen && performanceView !== 'overview', () => { setRangeOpen(false); if (!customStart && !customEnd) setPeriod('All time'); });
     useBackLayer(shareOpen, () => { setShareOpen(false); setShareUrl(''); });
     const pickMonth = (y, m) => { setView({ y, m }); };   /* v5.13.0: pilih bulan di Kalender / Monthly gain hanya menggeser tampilan, tidak lagi memfilter halaman lain (rentang tanggal lewat Custom date range) */
@@ -226,7 +229,7 @@ function Performance({ homeT, onOpenCandle, onSelectDate, onWallet, account, tra
                         React.createElement("span", null, `Analisis ${customOn ? periodTxt : period.toLowerCase()} · ${account.name}`)),
                     React.createElement("span", { className: "performance-detail-badge" }, 'DNA')),
                 periodBlock),
-                performanceView === 'advanced' && React.createElement(PerfExtra, { onBack: () => setPerformanceView('overview'), account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'advanced', advancedStats: React.createElement(AdvancedStats, { account: account, filtered: filtered, total: total, maxDd: maxDd, hwm: hwm, view: view, part: 'card' }) }),
+                performanceView === 'advanced' && React.createElement(PerfExtra, { startHub: calRet ? 'kal' : null, onBack: () => setPerformanceView('overview'), account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'advanced', advancedStats: React.createElement(AdvancedStats, { account: account, filtered: filtered, total: total, maxDd: maxDd, hwm: hwm, view: view, part: 'card' }) }),
                 performanceView === 'dna' && React.createElement(PerfExtra, { onBack: () => setPerformanceView('overview'), account: account, trades: trades, filtered: filtered, total: total, maxDd: maxDd, onSelectDate: onSelectDate, view: view, onPickMonth: pickMonth, onResetAll: () => { setPeriod('All time'); setCustomStart(''); setCustomEnd(''); }, onCustomRange: openRange, customOn: customOn, rangeText: periodTxt, mode: 'dna' }))),
         shareOpen && React.createElement(PickSheet, { title: "Bagikan ke Story", sub: periodTxt + " \u00B7 " + account.name, onClose: () => { setShareOpen(false); setShareUrl(''); },
             body: React.createElement("div", { className: "sh-in" },
