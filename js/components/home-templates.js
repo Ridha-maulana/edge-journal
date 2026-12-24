@@ -380,6 +380,9 @@ function T8Live({ trades, al, onOpen }) {
     op.forEach(x => rows.push({ k: x.st.left <= 30 * 60000 ? 'cl' : 'op', n: x.s.n, tag: x.st.left <= 30 * 60000 ? 'Mau tutup' : 'Buka', sub: 'Tutup ' + MKT.dur(x.st.left) + ' lagi' }));
     nx.filter((x, i) => i === 0 || x.st.left <= 3 * 36e5).slice(0, 2).forEach(x => rows.push({ k: x.st.left <= 60 * 60000 ? 'sn' : 'cd', n: x.s.n, tag: x.st.left <= 60 * 60000 ? 'Mau buka' : 'Belum buka', sub: 'Buka ' + MKT.dur(x.st.left) + ' lagi' }));
     if (!op.length) rows.unshift({ k: 'cd', n: 'Pasar tutup', tag: '', sub: nx[0] ? 'Buka ' + MKT.dur(nx[0].st.left) + ' lagi' : '' });
+    /* v5.18.5: libur pasar dunia disebut duluan, walau sebagian bursa negara tetap buka */
+    const wib = new Date(now + 7 * 3600000), lh = window.LIBUR && wib.getUTCHours() >= 5 ? window.LIBUR.day(wib.toISOString().slice(0, 10)) : null;
+    if (lh) rows.unshift({ k: 'cd', n: 'Libur ' + lh[0], tag: '', sub: lh[1] });
     const nr = rows.length;
     useEffect(() => { if (nr < 2) return; const m = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; const i = setInterval(() => setIx(v => { setPv(v); return (v + 1) % nr; }), m ? 6000 : 3200); return () => clearInterval(i); }, [nr]);
     useEffect(() => { if (pv < 0) return; const t = setTimeout(() => setPv(-1), 700); return () => clearTimeout(t); }, [pv, ix]);

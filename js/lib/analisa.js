@@ -186,6 +186,26 @@ window.ANA = (function () {
     }
     const zoneOfCode = c => (window.ENC && window.ENC.zoneOf) ? window.ENC.zoneOf(c) : '';
 
+    /* ===== v5.18.5: catatan harian analisa (dipakai popup tanggal di Kalender) =====
+       { 'YYYY-MM-DD': { 'sesi|h': { t, u, ok, z, forb, side, no: [kode butir], code, r } } }. r = keputusan: yes, up, no, del, run.
+       Disimpan 180 hari dan ikut online lewat js/lib/prefs-sync.js. Mode uji tidak dicatat. */
+    const KG = 'ej-ana-log';
+    function logPut(sk, hh, patch) {
+        if (CFG.test || !sk) return;
+        const p = sk.split('|'), L = rd(KG, {}), d = L[p[0]] || (L[p[0]] = {}), key = p[1] + '|' + hh;
+        d[key] = Object.assign({}, d[key], patch, { u: Date.now() });
+        const lim = ymd(new Date(Date.now() - 180 * 86400000)); Object.keys(L).forEach(k => { if (k < lim) delete L[k]; });
+        wr(KG, L);
+    }
+    const butirIds = no => (no || []).map(x => x === 'Pola tren belum dipilih' ? 'TRN-01' : (/^[A-Z]{2,3}-\d\d/.exec(x) || [''])[0]).filter(Boolean);
+    function logAna(c) { logPut(c.sk, c.h, { t: c.t, ok: !!c.ok, z: c.zone || '', forb: !!c.forb, side: c.side ? 1 : 0, no: butirIds(c.no), code: c.code || '', r: '' }); }
+    function butirName(id) { const all = [].concat(CK.sr, CK.trn, CK.sdw, CK.cd, [JK]); const x = all.find(y => y[0] === id); return x ? x[1] : id; }
+    /* baris per sesi yang dicentang akun aktif, untuk satu tanggal */
+    function dayLog(iso) {
+        const d = rd(KG, {})[iso] || {}, aid = activeId();
+        return SS.filter(x => accOn(aid, x[0])).map(x => ({ id: x[0], name: x[1], time: hmOf(x[2]), items: Object.keys(d).filter(k => k.split('|')[0] === x[0]).map(k => Object.assign({ h: +k.split('|')[1] }, d[k])).sort((a, b) => a.h - b.h) }));
+    }
+
     /* ===== Status ===== */
     /* v5.17.14: analisa dipakai per akun. Satu hasil analisa berlaku untuk semua akun yang mencentang sesi itu, dan tiap akun boleh memakainya satu kali */
     const usedBy = (c, aid) => !!c && (!!c.used || (c.ub || []).indexOf(aid || activeId()) >= 0);
@@ -248,7 +268,7 @@ window.ANA = (function () {
     function answerPrev(running) {
         const sl = ui && ui.sl; if (!sl) return;
         if (running) {
-            S.dec[K('R', sl.sk, sl.h)] = Date.now(); S.open = null; save(); setUi({ v: 'run', sl, same: !!ui.same });
+            S.dec[K('R', sl.sk, sl.h)] = Date.now(); S.open = null; save(); logPut(sl.sk, sl.h, { t: Date.now(), r: 'run' }); setUi({ v: 'run', sl, same: !!ui.same });
             /* v5.17.37: posisi sesi lalu masih running: alarm Tutup MT5 dimatikan, langsung ke alarm H2 sesi ini */
             if (!CFG.test && CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now(), true); } catch (e) { } }
         }
@@ -259,6 +279,8 @@ window.ANA = (function () {
     function answer(k, v) {
         if (!S.dr) S.dr = blankDr();
         S.dr = Object.assign({}, S.dr, { [k]: v });
+        /* v5.18.5: area Pembalikan / Zona Jenuh sudah pasti terlarang, pertanyaan 4 dilewati, kode hasil langsung tampil */
+        if (k === 'zone' && isForb(v)) { S.dr.cd = null; finish(); return; }
         if (step() >= QK.length) { finish(); return; }
         save();
     }
@@ -295,7 +317,7 @@ window.ANA = (function () {
         const ok = no.length === 0;
         const c = { id: 'an' + now.toString(36), t: now, sk: sl.sk, sid: sl.id, h: sl.h, zone: d.zone, ok, forb, side: d.side ? 1 : 0, a: { sr: d.sr, tr: d.tr, zone: d.zone, cd: d.cd, ck, dir: (forb || d.side) ? null : d.dir }, no, code: (ok || forb) ? codeFor(d.zone, sl.h) : '', used: false };
         if (CFG.test) c.test = 1;
-        if (CFG.test) S.tc = c; else { S.cur = c; wrReal(); } S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
+        if (CFG.test) S.tc = c; else { S.cur = c; wrReal(); logAna(c); } S.dr = null; S.open = null; if (!CFG.test) S.pu = null; delete S.dec[K('R', sl.sk, sl.h)]; save(); setUi({ v: 'result', sl, c });
     }
 
     /* ===== v5.16.11: hasil analisa > upload (sekarang / nanti), hapus, layar alarm, info di form ===== */
@@ -303,17 +325,17 @@ window.ANA = (function () {
     function backResult() { const c = ui && ui.c; if (c) setUi({ v: 'result', sl: ui.sl, c }); }
     function toUpload(go) {
         const c = ui && ui.c; if (!c) return;
-        if (!CFG.test) { S.pu = { id: c.id, t: c.t, sk: c.sk, sid: c.sid, h: c.h, zone: c.zone, ok: c.ok, forb: c.forb, side: c.side || 0, no: c.no || [], code: c.code || '' }; save(); }
+        if (!CFG.test) { logPut(c.sk, c.h, { r: 'up' }); S.pu = { id: c.id, t: c.t, sk: c.sk, sid: c.sid, h: c.h, zone: c.zone, ok: c.ok, forb: c.forb, side: c.side || 0, no: c.no || [], code: c.code || '' }; save(); }
         setUi(null);
         if (go) { try { window.dispatchEvent(new Event('ej-open-upload')); } catch (e) { } }
     }
     /* v5.17.19: pertanyaan ke-5 setelah hasil BOLEH. Ya = sesi diambil (kunci sesi, alarm susulan mati). Tidak = alarm susulan tetap bunyi, analisa ulang bukan pelanggaran */
     function takeYes() { const c = ui && ui.c; if (c) setUi({ v: 'how', sl: ui.sl, c }); }
-    function takeNo() { setUi(null); }
+    function takeNo() { const c = ui && ui.c; if (c && !c.test) logPut(c.sk, c.h, { r: 'no' }); setUi(null); }
     function takeGo(how) {
         const c = ui && ui.c; if (!c) return;
         if (!CFG.test) {
-            S.dec[K('T', c.sk)] = Date.now(); save();
+            S.dec[K('T', c.sk)] = Date.now(); save(); logPut(c.sk, c.h, { r: 'yes' });
             if (CFG.muteH2 && window.EJAlarm && window.EJAlarm.cutRest) { try { window.EJAlarm.cutRest(Date.now()); } catch (e) { } }
         }
         if (how === 'upload') { toUpload(true); return; }
@@ -333,6 +355,7 @@ window.ANA = (function () {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reassertCut(); });
     function del() {
         const c = ui && ui.c; if (!c) return;
+        if (!c.test) logPut(c.sk, c.h, { r: 'del' });
         if (S.tc && S.tc.id === c.id) S.tc = null; if (S.cur && S.cur.id === c.id) { S.cur = Object.assign({}, S.cur, { used: true }); wrReal(); } if (S.pu && S.pu.id === c.id) S.pu = null;
         save(); setUi(null);
     }
@@ -428,7 +451,7 @@ window.ANA = (function () {
             setUi({ v: 'taken', test: 1, ss: Object.assign({}, sessOf(now), { name: sl.name }), sid: sl.id, h: sl.h, time: sl.time, code: d.en || '', desc: [d.symbol, d.side, d.lots].filter(Boolean).join(' ') }); return;
         }
         if (d.an === undefined) return;
-        if (d.an && S.cur && S.cur.id === d.an.i) { S.cur = markUsed(S.cur); wrReal(); }
+        if (d.an && S.cur && S.cur.id === d.an.i) { logPut(S.cur.sk, S.cur.h, { r: 'yes' }); S.cur = markUsed(S.cur); wrReal(); }
         save();
         if (!CFG.askTaken) return;
         const ots = tsOf2(d.date), ss = sessOf(isFinite(ots) ? ots : now); if (S.dec[K('T', ss.sk)]) return;
@@ -450,8 +473,10 @@ window.ANA = (function () {
     window.addEventListener('ej-prefs-applied', () => { CFG = cfg0(); const before = S.cur, bp = S.pu; mergeReal(); mergePu(); if (S.cur !== before || S.pu !== bp) wr(KS, S); notify(); });
     try { if (window.EJAlarm && window.EJAlarm.subscribe) window.EJAlarm.subscribe(() => { refreshSch(); notify(); }); } catch (e) { }
     restore();
+    /* hasil analisa terakhir yang sudah ada dimasukkan sekali ke catatan harian */
+    if (S.cur && !S.cur.test && S.cur.sk) { const p = S.cur.sk.split('|'); if (!(rd(KG, {})[p[0]] || {})[p[1] + '|' + S.cur.h]) logAna(S.cur); }
     return {
         slotCount, slotList, ZK, ZALL, ZN, ZSUB, ZQ, isForb, needColor, pickZone, pickDir, trReady, zoneReady, submitZone, CK, trendOf, tick, submitCk, SS, PREV, TS, QK, QL, QD, cfg: () => CFG, setCfg, qs, setQ, resetQs, qsDefault, accounts, activeId, applies, anyOn, accOn, sessOn, setAccSess, state: () => S, draft: () => S.dr, step, sessOf, slotAt, slotTime, sessName, codeFor, zoneOfCode, cur, banner, openPositions,
-        JK, upOk2, ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, slotAlarm, info
+        JK, upOk2, ui: getUi, close, start, answerPrev, answer, back, finish, prefillEn, warn, tag, saved, scope, answerTaken, useAna, openAna, setUi, askUpload, uploadFirst, takeYes, takeNo, takeGo, backResult, toUpload, del, pending, ringGate, ringGo, slotAlarm, info, dayLog, butirName
     };
 })();

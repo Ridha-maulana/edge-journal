@@ -228,7 +228,7 @@ function PerfExtra({ account, trades, filtered, total, maxDd, onSelectDate, view
     const RC = 95, rp = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 4; return [130 + Math.cos(a) * RC * v / 100, 130 + Math.sin(a) * RC * v / 100]; };
     const bar = (w, pos) => React.createElement("div", { className: "pe-bar" },
         React.createElement("i", { style: { width: `${Math.max(2, w)}%`, background: pos ? EJC("#34d399") : EJC("#ff6b81") } }));
-    const calInner = () => React.createElement(CalView, { y: cy, m: cm, trades: trades, onMonth: onPickMonth, onSelectDate: onSelectDate });
+    const calInner = () => React.createElement(CalView, { y: cy, m: cm, trades: trades, account: account, onMonth: onPickMonth, onSelectDate: onSelectDate });
     return React.createElement("div", { className: `pe ${mode === 'dna' ? 'only-dna' : mode === 'advanced' ? 'only-advanced' : ''}` },
         !flat && React.createElement("div", { className: "pe-card" },
             React.createElement("div", { className: "pe-head" },

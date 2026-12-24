@@ -204,5 +204,5 @@ function App() {
         scan && React.createElement(ScanOverlay, { progress: scan.p, text: scan.t }),
         editingTrade && React.createElement(AddTradeModal, { initial: editingTrade, account: activeAccount, onClose: () => setEditingTrade(null), onSave: updateTrade }),
         closingTrade && React.createElement(CloseTradeModal, { trade: closingTrade, onClose: () => setClosingTrade(null), onSave: closeTrade }),
-        showCalendar && React.createElement(CalendarModal, { trades: trades, onClose: () => setShowCalendar(false), onSelectDate: chooseCalendarDate }));
+        showCalendar && React.createElement(CalendarModal, { trades: trades, account: activeAccount, onClose: () => setShowCalendar(false), onSelectDate: chooseCalendarDate }));
 }

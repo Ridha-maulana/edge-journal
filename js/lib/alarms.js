@@ -89,6 +89,18 @@
         if (a.repeat === 'once') return ymd(d) === a.date;
         return (a.days || []).indexOf(d.getDay()) >= 0;
     }
+    /* v5.18.5: libur pasar dunia (emas di MT5 tutup): alarm sesi yang berulang diam di tanggal itu, termasuk susulannya walau lewat tengah malam.
+       Alarm "Sekali" dan alarm tanpa sesi tetap bunyi. */
+    function holOf(a, d) { return window.LIBUR && a.repeat !== 'once' && sesIdx(a) >= 0 ? window.LIBUR.day(ymd(d)) : null; }
+    /* libur terdekat (7 hari) yang membuat alarm ini diam, untuk tulisan di kartu alarm */
+    function silenced(a) {
+        const now = Date.now(), d = new Date(now), last = Math.max.apply(null, stepsOf(a).map(s => s.min)); d.setHours(0, 0, 0, 0);
+        for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
+            if (!matchDay(a, d) || baseOfDate(a, d) + last * 60000 < now) continue;
+            const x = holOf(a, d); if (x) return { t: baseOfDate(a, d), name: x[0] };
+        }
+        return null;
+    }
     function stepsOf(a) {
         return [{ min: 0, msg: '', s: 0 }].concat((a.follows || []).map((f, i) => ({ min: Math.max(1, +f.min || 1), msg: f.msg || '', s: i + 1 })));
     }
@@ -99,7 +111,7 @@
         const out = [], steps = stepsOf(a), maxMin = Math.max.apply(null, steps.map(s => s.min));
         const d = new Date(from - maxMin * 60000 - 86400000); d.setHours(0, 0, 0, 0);
         for (; d.getTime() <= to; d.setDate(d.getDate() + 1)) {
-            if (!matchDay(a, d)) continue;
+            if (!matchDay(a, d) || holOf(a, d)) continue;
             if (a.skip && a.skip === ymd(d)) continue; /* "matikan hari ini": kejadian pada tanggal ini dilewati */
             const base = baseOfDate(a, d), ct = (st.cuts && st.cuts[a.id]) || a.cut, cutMin = ct && ct.day === ymd(d) ? ct.min : -1;
             steps.forEach(s => {
@@ -567,7 +579,7 @@
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
     try { sched(); } catch (e) { }
     window.EJAlarm = {
-        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, cutRest, cutOf, sched, sesIdx, kindOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, silenced, cutRest, cutOf, sched, sesIdx, kindOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },

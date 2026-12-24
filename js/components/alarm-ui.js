@@ -167,7 +167,8 @@
         const set = p => setA(x => Object.assign({}, x, p));
         const editing = !!a.id;
         const baseAt = A.nextAt(a.h, a.m, a.s || 0);
-        const sub = 'Alarm dalam ' + A.fmtDur(baseAt - Date.now(), true);
+        const bd = new Date(baseAt), lbn = a.ses && a.repeat !== 'once' && window.LIBUR ? window.LIBUR.day(bd.getFullYear() + '-' + A.pad(bd.getMonth() + 1) + '-' + A.pad(bd.getDate())) : null;
+        const sub = lbn ? 'Libur ' + lbn[0] + ' ' + A.dayLabel(baseAt) + ', alarm diam' : 'Alarm dalam ' + A.fmtDur(baseAt - Date.now(), true);
         const sesNote = (() => {
             if (!a.ses) return "Alarm ini tidak mengatur sesi atau analisa. Pilih sesi bila alarm ini adalah alarm pembuka sesi.";
             const L = A.sched().map(x => ({ n: x.name, st: x.name === a.ses ? a.h * 60 + a.m : x.start })).sort((x, y) => x.st - y.st), i = L.findIndex(x => x.n === a.ses), nx = L[(i + 1) % L.length];
@@ -327,7 +328,7 @@
         const onScroll = e => { const t = e.currentTarget.scrollTop, d = t - lastTop.current; if (Math.abs(d) < 6) return; lastTop.current = t; setFab(t < 40 || d < 0); };
         const card = a => {
             const fl = (a.follows || []).slice().sort((x, y) => x.min - y.min), sk = A.skipping(a);
-            const nxo = sk ? A.nextOcc(a) : null;
+            const nxo = sk ? A.nextOcc(a) : null, lbx = a.on ? A.silenced(a) : null;
             return h("div", { key: a.id, className: "al-card" + (a.on ? "" : " off"), role: "button", tabIndex: 0, onClick: () => setSheet(a), onKeyDown: e => { if (e.key === 'Enter') setSheet(a); } },
                 h("div", { className: "al-up" },
                     h("div", { className: "al-cm" },
@@ -337,7 +338,8 @@
                         if (!v) { setOff(a); return; }
                         A.toggle(a.id, true);
                         const o = A.list.find(z => z.id === a.id), t = o && A.occs(o, Date.now(), Date.now() + 8 * 86400000)[0]; if (t) toast(A.fmtDur(t.t - Date.now(), !!(o && o.s)) + ' lagi alarm akan berbunyi'); } })),
-                (sk || fl.length > 0) && h("div", { className: "al-ft" },
+                (sk || lbx || fl.length > 0) && h("div", { className: "al-ft" },
+                    lbx && h("span", { className: "al-skp al-lb" }, ic("AlZz", 13, 2), h("b", null, "Libur " + lbx.name), "Diam " + A.dayLabel(lbx.t)),
                     sk && h("span", { className: "al-skp" }, ic("AlZz", 13, 2), h("b", null, "Dilewati sekali"), nxo ? "Berbunyi lagi " + A.dayLabel(nxo.t) + ", " + A.clock(nxo.t, a) : "Tidak ada jadwal berikutnya"),
                     fl.map((f, i) => {
                         const t = a.h * 60 + a.m + f.min, tm = A.hm(Math.floor((t % 1440) / 60), t % 60, a.s), ss = A.sesIdx(a) >= 0, kn = A.kindOf(f), an = ss && kn === 'ana' ? 2 + fl.slice(0, i).filter(x => A.kindOf(x) === 'ana').length : 0;
