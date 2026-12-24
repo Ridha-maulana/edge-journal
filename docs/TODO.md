@@ -655,3 +655,4 @@
 - v5.18.1 (APK 1.13.0 wajib dipasang): sidik jari langsung di halaman PIN tanpa kartu (FingerprintManager, listen/stopListen di EjBiometricPlugin); ketuk ikon sidik jari = kartu Android. Nomor versi digulung sesuai aturan (angka terakhir maksimal 10)
 - v5.18.2 (APK 1.13.0 tanpa perubahan): kartu sidik jari dihapus; lingkaran sensor hanya di halaman PIN (menunggu animasi pembuka hilang); gagal = diarahkan ke PIN, ketuk ikon untuk coba lagi; getar saat sidik jari dipakai
 - v5.18.3 (APK 1.13.0 tanpa perubahan): sensor sidik jari diminta langsung saat halaman PIN tampil (tidak lagi menunggu animasi pembuka di belakangnya dibuang); animasi pembuka tetap ada
+- v5.18.4 (APK 1.14.0 wajib dipasang): pemasangan ulang jadwal alarm dipindah ke utas sendiri (EjAlarmPlugin.schedule) agar sensor sidik jari dan getaran tidak antre di belakangnya saat aplikasi dibuka

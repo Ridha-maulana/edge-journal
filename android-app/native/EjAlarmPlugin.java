@@ -27,6 +27,9 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /* Jembatan JavaScript untuk alarm native (v5.9.94).
    schedule({items})  : ganti seluruh jadwal alarm
    status()           : { notif, exact, full } izin yang berlaku
@@ -71,18 +74,33 @@ public class EjAlarmPlugin extends Plugin {
         });
     }
 
+    /* APK 1.14.0: semua plugin antre di satu jalur. Memasang ulang ratusan alarm makan beberapa detik dan menahan
+       sensor sidik jari serta getaran, jadi dikerjakan di jalur sendiri. Satu utas saja, supaya urutan jadwal tetap terjaga. */
+    private final ExecutorService scheduler = Executors.newSingleThreadExecutor();
+
+    @Override
+    protected void handleOnDestroy() {
+        scheduler.shutdown();   // jadwal yang sudah antre tetap diselesaikan
+        super.handleOnDestroy();
+    }
+
     @PluginMethod
-    public void schedule(PluginCall call) {
-        try {
-            JSArray items = call.getArray("items");
-            EjAlarmCore.ensureChannels(getContext());
-            EjAlarmCore.scheduleAll(getContext(), items);
-            JSObject r = new JSObject();
-            r.put("ok", true);
-            call.resolve(r);
-        } catch (Throwable e) {
-            call.reject(String.valueOf(e.getMessage()));
-        }
+    public void schedule(final PluginCall call) {
+        scheduler.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSArray items = call.getArray("items");
+                    EjAlarmCore.ensureChannels(getContext());
+                    EjAlarmCore.scheduleAll(getContext(), items);
+                    JSObject r = new JSObject();
+                    r.put("ok", true);
+                    call.resolve(r);
+                } catch (Throwable e) {
+                    call.reject(String.valueOf(e.getMessage()));
+                }
+            }
+        });
     }
 
     @PluginMethod
