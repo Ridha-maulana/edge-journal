@@ -89,7 +89,7 @@
                 }))));
     }
     function TonePage({ a, set, onBack }) {
-        const cur = a.tone || 'klasik';
+        const sel = A.isEj ? A.nada() : null;
         /* v5.17.34: kartu nada bawaan (Alarm klasik dst. dan Alarm bawaan HP) dihapus dari pilihan, hanya sisa daftar "Dari HP Anda" */
         const [lib, setLib] = useState(() => A.savedTones());
         async function pickHp() {
@@ -98,11 +98,11 @@
             if (!r) return;
             if (r.err) { toast('Perbarui APK ke versi terbaru untuk memilih nada dari HP'); return; }
             setLib(A.addTone(r.uri, r.title));
-            set({ tone: 'hp', tu: r.uri, tt: r.title });
+            A.setNada(r.uri, r.title); set({ tone: 'hp', tu: r.uri, tt: r.title });
         }
         function delHp(t) {
             setLib(A.removeTone(t.u));
-            if (cur === 'hp' && a.tu === t.u) set({ tone: 'klasik', tu: '', tt: '' });
+            if (a.tu === t.u) set({ tone: 'sistem', tu: '', tt: '' });
         }
         return h(React.Fragment, null,
             h("div", { className: "al-sh" },
@@ -112,13 +112,13 @@
             h("div", { className: "al-sbody" },
                 h("div", { className: "al-cap" }, "Dari HP Anda"),
                 h("div", { className: "al-grp" },
-                    lib.map(t => { const on = cur === 'hp' && a.tu === t.u; return h("div", { key: t.u, className: "al-op al-hpt" + (on ? " sel" : "") },
-                        h("button", { type: "button", className: "al-hpb", role: "radio", "aria-checked": on, onClick: () => { set({ tone: 'hp', tu: t.u, tt: t.t }); A.preview('hp', t.u); } }, ic("AlMusic"), h("b", null, t.t), on && ic("AlCheck", 18, 2.4)),
+                    lib.map(t => { const on = !!sel && sel.u === t.u; return h("div", { key: t.u, className: "al-op al-hpt" + (on ? " sel" : "") },
+                        h("button", { type: "button", className: "al-hpb", role: "radio", "aria-checked": on, onClick: () => { A.setNada(t.u, t.t); set({ tone: 'hp', tu: t.u, tt: t.t }); A.preview('hp', t.u); } }, ic("AlMusic"), h("b", null, t.t), on && ic("AlCheck", 18, 2.4)),
                         h("button", { type: "button", className: "al-ib al-hpd", "aria-label": "Hapus " + t.t + " dari daftar", onClick: () => delHp(t) }, ic("AlTrash", 16))); }),
                     h("button", { type: "button", className: "al-op", onClick: pickHp, disabled: !A.isEj, style: A.isEj ? null : { opacity: .5 } },
                         ic("AlPlus", 18, 2.2), h("b", null, lib.length ? "Tambah nada dari HP" : "Pilih dari daftar nada dering HP"),
                         h("small", null, A.isEj ? "" : "Perlu APK terbaru"), A.isEj && ic("ChevronRight", 18, 2))),
-                h("p", { className: "al-note" }, lib.length ? "Nada yang sudah ditambahkan tersimpan di daftar ini dan bisa dipakai di semua alarm, tidak perlu memilih ulang. Ikon tempat sampah hanya menghapusnya dari daftar." : "Pilih sekali, nadanya tersimpan di daftar dan bisa dipakai di semua alarm. Nada dari HP dipakai saat alarm berbunyi, juga di layar kunci.")));
+                h("p", { className: "al-note" }, lib.length ? "Nada yang dicentang berbunyi di semua alarm. Kalau nada itu dihapus, semua alarm memakai nada alarm bawaan HP sampai Anda memilih lagi." : "Pilih sekali, nadanya dipakai semua alarm, juga di layar kunci.")));
     }
     function DurPage({ a, set, onBack }) {
         const cur = A.durOf(a);
@@ -223,7 +223,7 @@
                     h("div", { className: "al-grp" },
                         h("button", { type: "button", className: "al-op", onClick: () => setPage('repeat') }, ic("AlRepeat"), h("b", null, "Ulangi"), h("small", null, A.repeatLabel(a)), ic("ChevronRight", 18, 2)),
                         h("div", { className: "al-op" }, ic("AlVib"), h("b", null, "Getar saat alarm berbunyi"), h(Switch, { on: a.vibrate !== false, onChange: v => set({ vibrate: v }), label: "Getar" })),
-                        h("button", { type: "button", className: "al-op", onClick: () => setPage('tone') }, ic("AlMusic"), h("b", null, "Nada dering"), h("small", null, A.toneName(a.tone || 'klasik', a)), ic("ChevronRight", 18, 2)),
+                        h("button", { type: "button", className: "al-op", onClick: () => setPage('tone') }, ic("AlMusic"), h("b", null, "Nada dering"), h("small", null, A.toneName(A.toneOf(a).tone, A.toneOf(a))), ic("ChevronRight", 18, 2)),
                         h("button", { type: "button", className: "al-op", onClick: () => setPage('dur') }, ic("AlAlarm"), h("b", null, "Berbunyi selama"), h("small", null, A.durOf(a) + " menit"), ic("ChevronRight", 18, 2)),
                         a.repeat === 'once' && h("div", { className: "al-op" }, h("span", { className: "al-sp18" }), h("b", null, "Hapus setelah alarm berbunyi"), h(Switch, { on: !!a.del, onChange: v => set({ del: v }), label: "Hapus setelah berbunyi" }))),
                     h("label", { className: "al-op al-lab" }, ic("AlTag"), h("b", null, "Label"), h("input", { type: "text", maxLength: 60, value: a.label, placeholder: "Masukkan label", onChange: e => set({ label: e.target.value }) })),

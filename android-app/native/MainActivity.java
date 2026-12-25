@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewTreeObserver;
+import android.os.SystemClock;
 import android.view.Window;
 import android.view.WindowManager;
 
@@ -24,6 +26,9 @@ public class MainActivity extends BridgeActivity {
     /* true bila mode layar penuh berhasil dipasang; tinggi bilah status (px) diisi oleh pendengar inset */
     public static volatile boolean edge = false;
     public static volatile int statusTopPx = 0;
+    /* APK 1.15.0: splash Android ditahan sampai halaman web memanggil EjTheme.ready() (paling lama SPLASH_MAX_MS), supaya tidak ada layar kosong di antaranya */
+    public static volatile boolean splashReady = false;
+    private static final long SPLASH_MAX_MS = 2500L;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -39,7 +44,9 @@ public class MainActivity extends BridgeActivity {
             /* Latar jendela (tampil setelah splash, sebelum halaman web siap) ikut warna tema aplikasi, bukan hitam. */
             if (has) getWindow().setBackgroundDrawable(new ColorDrawable(bg));
         } catch (Throwable e) { has = false; }
+        splashReady = false;
         super.onCreate(savedInstanceState);
+        try { holdSplash(); } catch (Throwable e) { }
         showOverLock(getIntent());
         try { if (getIntent() != null && getIntent().getBooleanExtra("ej_ana_go", false)) EjAlarmService.markGo(); } catch (Throwable e) { }
         try { applyRefresh(this, getSharedPreferences("ejtheme", MODE_PRIVATE).getInt("hz", 0)); } catch (Throwable e) { }
@@ -59,6 +66,20 @@ public class MainActivity extends BridgeActivity {
             edge = false;
         }
         installBack();
+    }
+
+    private void holdSplash() {
+        final View content = findViewById(android.R.id.content);
+        if (content == null) return;
+        final long t0 = SystemClock.uptimeMillis();
+        content.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (!splashReady && SystemClock.uptimeMillis() - t0 < SPLASH_MAX_MS) return false;
+                content.getViewTreeObserver().removeOnPreDrawListener(this);
+                return true;
+            }
+        });
     }
 
     /* Tombol / gestur Kembali: tanya halaman web dulu (js/lib/back.js, EJBackNative). Bila ada popup / sub-halaman / tab yang bisa ditutup, web yang menutupnya;

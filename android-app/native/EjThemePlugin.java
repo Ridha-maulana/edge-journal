@@ -45,6 +45,13 @@ public class EjThemePlugin extends Plugin {
         }
     }
 
+    /* APK 1.15.0: halaman web sudah siap digambar, lepaskan splash Android (jeda singkat supaya gambar pertama sempat jadi) */
+    @PluginMethod
+    public void ready(PluginCall call) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { MainActivity.splashReady = true; } }, 90);
+        call.resolve();
+    }
+
     /* Tinggi bilah status (px CSS) untuk mode layar penuh; edge=false bila mode itu tidak aktif. */
     @PluginMethod
     public void getInsets(PluginCall call) {

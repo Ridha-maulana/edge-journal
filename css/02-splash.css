@@ -1,56 +1,74 @@
 /* Splash / layar pembuka */
-/* ===== v2.3.0 — Splash logo + tulisan, tanpa lompatan posisi ===== */
+/* v5.18.7: logo diam di tengah layar (posisi, ukuran, dan warna sama dengan splash Android), jadi tidak ada gerakan menyesuaikan.
+   Animasinya: dua cincin memancar dari logo, nama aplikasi naik di bawahnya, lalu bilah pemuat di dasar. */
 html,body{background:var(--c1)}
-#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--c1);overflow:hidden;font-family:Manrope,system-ui,sans-serif;transition:opacity .4s ease,transform .4s cubic-bezier(.16,1,.3,1);will-change:opacity}
-#splash.sp-out{opacity:0;transform:scale(1.035);pointer-events:none}
-#splash .sp-glow{position:absolute;left:50%;top:50%;width:min(110vw,560px);height:min(110vw,560px);margin:calc(min(110vw,560px)/-2) 0 0 calc(min(110vw,560px)/-2);border-radius:50%;background:radial-gradient(circle,rgba(var(--r14),.22) 0%,rgba(var(--r14),.07) 40%,transparent 68%);animation:spGlow .9s ease-out .15s both!important;pointer-events:none}
-#splash .sp-lockup{position:relative;display:flex;align-items:center;gap:clamp(12px,4.2vw,20px);padding:0 16px}
-#splash .sp-mark{flex:none;display:grid;place-items:center;width:clamp(58px,18vw,76px);height:clamp(58px,18vw,76px);border-radius:50%;background:var(--ej-spg,var(--accg));box-shadow:0 10px 38px rgba(var(--r2),.5)}
-#splash .sp-mark svg{width:56%;height:56%;overflow:visible}
-#splash .sp-bolt{fill:none;stroke:var(--ej-spf,var(--c85));stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-#splash .sp-text strong{display:block;color:var(--c0);font-weight:700;font-size:clamp(18px,5.8vw,25px);letter-spacing:.13em;line-height:1.1;white-space:nowrap;opacity:0;animation:spText .6s cubic-bezier(.16,1,.3,1) .5s both!important}
-#splash .sp-text span{display:block;margin-top:7px;color:var(--c12);font-weight:500;font-size:clamp(9.5px,3vw,13px);letter-spacing:.3em;line-height:1;white-space:nowrap;opacity:0;animation:spText .6s cubic-bezier(.16,1,.3,1) .62s both!important}
-#splash .sp-mark{animation:spMark .6s cubic-bezier(.16,1,.3,1) both!important}
-#splash.sp-morph .sp-mark{animation:spMorph .95s cubic-bezier(.62,0,.18,1) both!important}
+#splash{--sz:clamp(84px,25vw,104px);--cy:calc(50% + var(--dy,0px));position:fixed;inset:0;z-index:9999;background:var(--ej-cv,var(--c1));overflow:hidden;font-family:Manrope,system-ui,sans-serif;transition:opacity .35s ease;will-change:opacity}
+#splash.sp-out{opacity:0;pointer-events:none}
+#splash::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,var(--c164) 0%,var(--c165) 48%,var(--c1) 82%);animation:spBg .9s ease both!important}
+#splash .sp-glow{display:none}
+#splash .sp-mark{position:absolute;left:50%;top:var(--cy);width:var(--sz);height:var(--sz);margin:calc(var(--sz) / -2) 0 0 calc(var(--sz) / -2);display:grid;place-items:center;border-radius:50%;background:var(--ej-spg,var(--accg))}
+#splash .sp-mark svg{width:58%;height:58%;overflow:visible}
+#splash .sp-bolt{fill:none;stroke:var(--ej-spf,var(--c85));stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#splash .sp-text{position:absolute;left:0;right:0;top:calc(var(--cy) + var(--sz) / 2 + 52px);text-align:center}
+#splash .sp-text strong{display:block;color:var(--c0);font-weight:700;font-size:clamp(19px,6.2vw,26px);letter-spacing:.13em;line-height:1.1;white-space:nowrap;animation:spTextUp .55s cubic-bezier(.16,1,.3,1) .18s both!important}
+#splash .sp-text span{display:block;margin-top:clamp(8px,2.4vw,11px);color:var(--c12);font-weight:500;font-size:clamp(9.5px,2.9vw,12px);letter-spacing:.3em;line-height:1;white-space:nowrap;animation:spTextUp .55s cubic-bezier(.16,1,.3,1) .28s both!important}
 #splash .sp-status{position:absolute;left:0;right:0;bottom:14%;padding:0 24px;text-align:center;color:var(--c5);font:13px/1.5 system-ui,sans-serif}
 #splash .sp-status:empty{display:none}
+#splash .sp-bar{position:absolute;left:24%;right:24%;bottom:8%;height:3px;border-radius:3px;background:var(--c166);overflow:hidden;opacity:0;animation:spBarIn .5s ease .55s both!important}
+#splash .sp-bar i{display:block;width:42%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c14),var(--c118));animation:spBarRun 1.25s cubic-bezier(.45,0,.35,1) .55s infinite!important}
+/* pilihan animasi (v5.18.7): semuanya berangkat dari logo diam, jadi sambungan dengan splash Android tetap mulus */
+/* 1. Cincin */
+#splash[data-anim="cincin"] .sp-mark::before,#splash[data-anim="cincin"] .sp-mark::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--ej-pr,var(--c14));opacity:0;pointer-events:none;animation:spRing 1.15s cubic-bezier(.2,.65,.3,1) .12s both!important}
+#splash[data-anim="cincin"] .sp-mark::after{animation-delay:.42s!important}
+/* 2. Kilat: petir terisi penuh, cahaya menyambar dua kali, percikan keluar */
+#splash[data-anim="kilat"] .sp-mark{animation:spFlash .85s ease-out .15s both!important}
+#splash[data-anim="kilat"] .sp-bolt{fill:var(--ej-spf,var(--c85));fill-opacity:0;animation:spFill .85s ease-out .15s both!important}
+#splash .sp-rays{position:absolute;inset:0;pointer-events:none}
+#splash .sp-rays i{position:absolute;left:50%;top:50%;width:3px;height:calc(var(--sz) * .15);margin:calc(var(--sz) * -.075) 0 0 -1.5px;border-radius:3px;background:var(--ej-pr,var(--c14));opacity:0;animation:spRay .55s cubic-bezier(.2,.7,.3,1) .28s both!important}
+/* 3. Orbit: jalur tipis dengan garis cahaya yang berputar */
+#splash[data-anim="orbit"] .sp-mark::before,#splash[data-anim="orbit"] .sp-mark::after{content:'';position:absolute;inset:-14px;border-radius:50%;pointer-events:none;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+#splash[data-anim="orbit"] .sp-mark::before{background:color-mix(in srgb,var(--ej-pr,var(--c14)) 20%,transparent);animation:spBg .4s ease .1s both!important}
+#splash[data-anim="orbit"] .sp-mark::after{background:conic-gradient(transparent 0 42%,var(--ej-pr,var(--c14)) 96%,transparent 96%);animation:spBg .3s ease .1s both,spTurn 1.1s cubic-bezier(.45,.05,.35,1) .1s infinite!important}
+/* 4. Lilin trading: grafik lilin naik di dasar layar, menggantikan bilah pemuat */
+#splash[data-anim="lilin"] .sp-bar{display:none}
+#splash[data-anim="lilin"] .sp-status{bottom:22%}
+#splash .sp-candles{position:absolute;left:50%;bottom:8%;width:min(270px,70vw);height:116px;transform:translateX(-50%);display:flex;justify-content:space-between}
+#splash .sp-candles i{position:relative;width:16px;height:100%;color:var(--ej-pr,var(--c14));transform-origin:50% calc(100% - var(--lo));animation:spCandle .38s cubic-bezier(.2,.8,.3,1.15) calc(.14s + var(--i) * .075s) both!important}
+#splash .sp-candles i::before{content:'';position:absolute;left:7px;width:2px;bottom:var(--lo);height:calc(var(--hi) - var(--lo));border-radius:2px;background:currentColor}
+#splash .sp-candles i::after{content:'';position:absolute;left:0;right:0;bottom:var(--bot);height:calc(var(--top) - var(--bot));border-radius:2.5px;background:currentColor;box-sizing:border-box}
+#splash .sp-candles i.dn::after{background:var(--ej-cv,var(--c1));border:2px solid currentColor}
+/* 5. Polos */
+#splash[data-anim="polos"] .sp-bar{display:none}
+#splash[data-anim="polos"] .sp-text strong,#splash[data-anim="polos"] .sp-text span{animation-name:spBg!important}
+/* 0. Standar: animasi sebelum v5.18.7 (logo menyusut dari tengah layar, nama muncul di bawahnya) */
+#splash[data-anim="standar"]{display:grid;place-items:center;transition:opacity .4s ease,transform .4s cubic-bezier(.16,1,.3,1)}
+#splash[data-anim="standar"].sp-out{transform:scale(1.035)}
+#splash[data-anim="standar"]::before{background:radial-gradient(circle at 50% 40%,var(--c164) 0%,var(--c165) 48%,var(--c1) 82%);animation:spBg .8s ease both!important}
+#splash[data-anim="standar"] .sp-lockup{position:relative;display:flex;flex-direction:column;align-items:center;margin-bottom:12vh}
+#splash[data-anim="standar"] .sp-mark{position:static;flex:none;margin:0;width:clamp(76px,22.5vw,96px);height:clamp(76px,22.5vw,96px);box-shadow:0 18px 50px rgba(var(--r2),.55);animation:spMark .6s cubic-bezier(.16,1,.3,1) both!important}
+#splash[data-anim="standar"].sp-morph .sp-mark{animation:spMorph .95s cubic-bezier(.62,0,.18,1) both!important}
+#splash[data-anim="standar"].sp-android.sp-morph .sp-mark{animation-name:spMorphA!important}
+#splash[data-anim="standar"] .sp-mark svg{width:56%;height:56%}
+#splash[data-anim="standar"] .sp-bolt{stroke-width:2.1;animation:spInk .7s ease .12s both!important}
+#splash[data-anim="standar"] .sp-text{position:static;display:flex;flex-direction:column;align-items:center;margin-top:clamp(20px,6.6vw,28px)}
+#splash[data-anim="standar"] .sp-text strong{animation:spTextUp .6s cubic-bezier(.16,1,.3,1) .5s both!important}
+#splash[data-anim="standar"] .sp-text span{animation:spTextUp .6s cubic-bezier(.16,1,.3,1) .62s both!important}
+#splash[data-anim="standar"] .sp-bar,#splash[data-anim="standar"] .sp-bar i{animation-delay:.8s!important}
 @keyframes spMark{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
-@keyframes spMorph{0%{opacity:0;border-radius:50%;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,1))}12%{opacity:1;border-radius:50%;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,1))}100%{opacity:1;border-radius:50%;transform:none}}
-@keyframes spMorphA{0%,12%{opacity:1;border-radius:50%;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,1))}100%{opacity:1;border-radius:50%;transform:none}}
-/* dibuka sebagai aplikasi terpasang: logo sudah terlihat di splash Android, jadi langsung tampil tanpa fade-in */
-#splash.sp-android.sp-morph .sp-mark{animation-name:spMorphA!important}
-@keyframes spText{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
-@keyframes spGlow{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
-
-
-/* ===== v3.4.2 — susunan logo splash disamakan dengan logo di header halaman utama =====
-   Perbandingan ukuran persis seperti header (logo 30 : judul 13 : subjudul 8, jarak 10, spasi huruf 1,2 / 1,5),
-   hanya diperbesar dengan faktor --k. Blok tulisan (judul + subjudul) setinggi logo, jadi sejajar atas-bawah. */
-#splash{--k:min(2.3px,calc((100vw - 44px) / 154))}
-#splash .sp-lockup{gap:calc(10 * var(--k));padding:0}
-#splash .sp-mark{width:calc(30 * var(--k));height:calc(30 * var(--k))}
-#splash .sp-text{display:flex;flex-direction:column;justify-content:center}
-#splash .sp-text strong{font-size:calc(13 * var(--k));letter-spacing:calc(1.2 * var(--k));line-height:normal}
-#splash .sp-text span{margin-top:calc(2 * var(--k));font-size:calc(8 * var(--k));letter-spacing:calc(1.5 * var(--k));line-height:normal}
-
-
-/* ===== v4.10.0 — layar pembuka baru (desain 8A): logo besar di tengah, nama di bawahnya, bilah pemuat di dasar =====
-   Warna mengikuti aplikasi: navy #090d18 dengan kilau biru lembut. */
-#splash{background:var(--c1)}
-#splash::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,var(--c164) 0%,var(--c165) 48%,var(--c1) 82%);animation:spBg .8s ease both!important}
-#splash .sp-glow{display:none}
-#splash .sp-lockup{flex-direction:column;align-items:center;gap:0;padding:0;margin-bottom:12vh}
-#splash .sp-mark{width:clamp(76px,22.5vw,96px);height:clamp(76px,22.5vw,96px);box-shadow:0 18px 50px rgba(var(--r2),.55)}
-#splash .sp-text{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:clamp(20px,6.6vw,28px)}
-#splash .sp-text strong{font-size:clamp(19px,6.2vw,26px);letter-spacing:.13em;line-height:1.1;animation:spTextUp .6s cubic-bezier(.16,1,.3,1) .5s both!important}
-#splash .sp-text span{margin-top:clamp(8px,2.4vw,11px);font-size:clamp(9.5px,2.9vw,12px);letter-spacing:.3em;line-height:1;animation:spTextUp .6s cubic-bezier(.16,1,.3,1) .62s both!important}
-#splash .sp-bar{position:absolute;left:24%;right:24%;bottom:8%;height:3px;border-radius:3px;background:var(--c166);overflow:hidden;opacity:0;animation:spBarIn .5s ease .8s both!important}
-#splash .sp-bar i{display:block;width:42%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--c14),var(--c118));animation:spBarRun 1.25s cubic-bezier(.45,0,.35,1) .8s infinite!important}
+@keyframes spMorph{0%{opacity:0;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,1))}12%{opacity:1;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,1))}100%{opacity:1;transform:none}}
+@keyframes spMorphA{0%,12%{opacity:1;transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,1))}100%{opacity:1;transform:none}}
+@keyframes spInk{from{stroke:var(--spf0,var(--ej-spf,var(--c85)))}to{stroke:var(--ej-spf,var(--c85))}}
+@keyframes spRing{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes spFlash{0%{box-shadow:0 0 0 0 transparent}18%{box-shadow:0 0 54px 20px color-mix(in srgb,var(--ej-pr,var(--c14)) 60%,transparent)}36%{box-shadow:0 0 16px 2px color-mix(in srgb,var(--ej-pr,var(--c14)) 25%,transparent)}52%{box-shadow:0 0 44px 14px color-mix(in srgb,var(--ej-pr,var(--c14)) 48%,transparent)}100%{box-shadow:0 0 30px 4px color-mix(in srgb,var(--ej-pr,var(--c14)) 22%,transparent)}}
+@keyframes spFill{0%{fill-opacity:0}18%{fill-opacity:1}36%{fill-opacity:.15}52%,100%{fill-opacity:1}}
+@keyframes spRay{0%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--sz) * -.6)) scaleY(.3)}30%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--sz) * -.82)) scaleY(1)}}
+@keyframes spTurn{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes spCandle{from{opacity:0;transform:scaleY(.1)}to{opacity:1;transform:scaleY(1)}}
 @keyframes spTextUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes spBg{from{opacity:0}to{opacity:1}}
 @keyframes spBarIn{from{opacity:0}to{opacity:1}}
 @keyframes spBarRun{from{transform:translateX(-105%)}to{transform:translateX(250%)}}
-@media(prefers-reduced-motion:reduce){#splash .sp-text strong,#splash .sp-text span,#splash .sp-bar{opacity:1!important}}
+@media(prefers-reduced-motion:reduce){#splash .sp-text strong,#splash .sp-text span,#splash .sp-bar,#splash .sp-candles i{opacity:1!important;animation:none!important}#splash .sp-mark,#splash .sp-mark::before,#splash .sp-mark::after,#splash .sp-bolt,#splash[data-anim] .sp-mark,#splash[data-anim].sp-morph .sp-mark,#splash[data-anim] .sp-bolt{animation:none!important}#splash .sp-rays{display:none}}
 
 
 /* ===== v5.8.6 — latar splash mengikuti template halaman utama yang dipilih (html[data-home] diisi script awal di index.html) =====

@@ -1,7 +1,7 @@
 /* Tampilan aplikasi: mode (terang/gelap/otomatis), tema warna, font. Dimuat di <head> agar diterapkan sebelum layar tampil pertama kali.
    Semua warna di CSS/JS berupa var(--cN) dari color-table.js; di sini nilainya dihitung ulang per mode + tema. */
 (function () {
-    var KEY = { mode: 'ej3-mode', theme: 'ej3-theme', font: 'ej3-font', fx: 'ej3-fx', fxs: 'ej3-fxs', sfc: 'ej3-sfc', sfcg: 'ej3-sfcg', bg: 'ej3-bg', bgd: 'ej3-bgd', nblur: 'ej3-nblur', nshd: 'ej3-nshd', nanim: 'ej3-nanim', hapf: 'ej3-hapf', hz: 'ej3-hz' };
+    var KEY = { mode: 'ej3-mode', theme: 'ej3-theme', font: 'ej3-font', fx: 'ej3-fx', fxs: 'ej3-fxs', sfc: 'ej3-sfc', sfcg: 'ej3-sfcg', bg: 'ej3-bg', bgd: 'ej3-bgd', nblur: 'ej3-nblur', nshd: 'ej3-nshd', nanim: 'ej3-nanim', hapf: 'ej3-hapf', hz: 'ej3-hz', spl: 'ej3-spl' };
     /* efek permukaan kartu (v5.9.40): 0 = standar, 1-25 = gaya (nama, keluarga warna teks d/l/a, grup). CSS-nya css/23-surfaces.css (dibuat docs/gen-surfaces.py) */
     var SFC = [null, ["Putih Solid", "l", "dasar", "#fafafa"], ["Hitam Solid", "d", "dasar", "#1c1c1e"], ["Abu Solid", "l", "dasar", "#adb1b9"], ["Transparan Ringan", "a", "dasar"], ["Transparan Gelap", "d", "dasar", "#6d727b"], ["Border Berwarna", "a", "dasar"], ["Bayangan Lembut", "a", "dasar"], ["Bayangan Tebal", "a", "dasar"], ["Kaca Buram", "a", "dasar"], ["Border Tipis", "a", "dasar"], ["Doff Hitam", "d", "doff", "#1d1e21"], ["Doff Putih", "l", "doff", "#efeeea"], ["Doff Abu Muda", "l", "doff", "#a4a7ae"], ["Doff Abu Tua", "d", "doff", "#46494e"], ["Doff Navy", "d", "doff", "#2b3d5e"], ["Doff Biru", "d", "doff", "#5878a0"], ["Doff Hijau Sage", "l", "doff", "#94ab95"], ["Doff Hijau Tua", "d", "doff", "#2e4a3c"], ["Doff Olive", "d", "doff", "#62694a"], ["Doff Krem", "l", "doff", "#ecdcc3"], ["Doff Terracotta", "d", "doff", "#b4664a"], ["Doff Merah Marun", "d", "doff", "#5c2a35"], ["Doff Pink Dusty", "l", "doff", "#cf9b9b"], ["Doff Ungu Plum", "d", "doff", "#583d58"], ["Doff Cokelat", "d", "doff", "#624a3e"]];
     /* efek tampilan yang bisa dinyalakan sendiri-sendiri: latar, kartu, tombol, ikon (kartu), hdr (ikon header), nav (ikon menu bawah), gerak */
@@ -246,6 +246,7 @@
         nshd: +get('nshd', '0', function (v) { return v === '0' || v === '1'; }),
         nanim: +get('nanim', '0', function (v) { return v === '0' || v === '1' || v === '2'; }),
         hapf: +get('hapf', '1', function (v) { return v === '0' || v === '1'; }),
+        spl: get('spl', 'standar', function (v) { return /^(standar|cincin|kilat|orbit|lilin|polos)$/.test(v); }),
         hz: +get('hz', '0', function (v) { return v === '0' || v === '60' || v === '90' || v === '120'; }),
         fx: 'on',
         fxs: {}

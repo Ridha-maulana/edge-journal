@@ -31,6 +31,7 @@ final class EjAlarmCore {
     static final String A_SNOOZE = "com.ridha.edgejournal.ALARM_SNOOZE";
     static final long PRE_MS = 20L * 60L * 1000L;
     static final int PRE_BASE = 1000000;
+    static final int SHOW_BASE = 3000000;   /* APK 1.15.0: nomor tombol jam alarm di bilah status, tidak boleh sama dengan nomor tombol pemberitahuan */
     static final int SNZ_BASE = 900000;
 
     private EjAlarmCore() { }
@@ -86,7 +87,7 @@ final class EjAlarmCore {
         Intent ri = receiverIntent(c, A_RING);
         putInfo(ri, o);
         PendingIntent ringPi = PendingIntent.getBroadcast(c, id, ri, PendingIntent.FLAG_UPDATE_CURRENT | immutable());
-        PendingIntent showPi = PendingIntent.getActivity(c, id, openAppIntent(c), PendingIntent.FLAG_UPDATE_CURRENT | immutable());
+        PendingIntent showPi = PendingIntent.getActivity(c, SHOW_BASE + id, openAppIntent(c), PendingIntent.FLAG_UPDATE_CURRENT | immutable());
         a.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPi), ringPi);
         long now = System.currentTimeMillis();
         if (o.optBoolean("pre") && at - now > 60000L) {

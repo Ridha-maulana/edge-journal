@@ -8,6 +8,7 @@ Object.assign(ICONS, {
     "AmSync": [["path", { "d": "M3 12a9 9 0 0 1 15-6.7L21 8" }], ["path", { "d": "M21 3v5h-5" }], ["path", { "d": "M21 12a9 9 0 0 1-15 6.7L3 16" }], ["path", { "d": "M3 21v-5h5" }]]
 });
 Object.assign(ICONS, {
+    "CirclePlay": [["circle", { "cx": 12, "cy": 12, "r": 10 }], ["polygon", { "points": "10 8 16 12 10 16 10 8" }]],
     "ArrowUpDown": [["path", { "d": "m21 16-4 4-4-4" }], ["path", { "d": "M17 20V4" }], ["path", { "d": "m3 8 4-4 4 4" }], ["path", { "d": "M7 4v16" }]],
     "Calculator": [["rect", { "x": 4, "y": 2, "width": 16, "height": 20, "rx": 2 }], ["path", { "d": "M8 6h8" }], ["path", { "d": "M16 14v4" }], ["path", { "d": "M8 14h.01" }], ["path", { "d": "M12 14h.01" }], ["path", { "d": "M8 18h.01" }], ["path", { "d": "M12 18h.01" }]],
     "Sun": [["circle", {"cx": 12, "cy": 12, "r": 4}], ["path", {"d": "M12 2v2"}], ["path", {"d": "M12 20v2"}], ["path", {"d": "m4.93 4.93 1.41 1.41"}], ["path", {"d": "m17.66 17.66 1.41 1.41"}], ["path", {"d": "M2 12h2"}], ["path", {"d": "M20 12h2"}], ["path", {"d": "m6.34 17.66-1.41 1.41"}], ["path", {"d": "m19.07 4.93-1.41 1.41"}]],

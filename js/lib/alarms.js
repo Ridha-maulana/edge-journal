@@ -134,7 +134,7 @@
     const durMs = d => (d >= 1 && d <= 60 ? d : DUR_DEF) * 60000;
     function ringOf(o) {
         const a = o.alarm;
-        return { key: o.key, aid: a.id, step: o.step, t: o.t, vib: a.vibrate !== false, tone: a.tone || 'klasik', dur: durOf(a), title: titleOf(a, o.step), time: clock(o.t, a), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), msg: o.step === 0 ? (a.label || '') : (o.msg || 'Alarm susulan') };
+        return { key: o.key, aid: a.id, step: o.step, t: o.t, vib: a.vibrate !== false, tone: toneOf(a).tone, tu: toneOf(a).tu, dur: durOf(a), title: titleOf(a, o.step), time: clock(o.t, a), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), msg: o.step === 0 ? (a.label || '') : (o.msg || 'Alarm susulan') };
     }
     /* Alarm berikutnya di seluruh daftar (termasuk susulan dan tunda) */
     function next(now) {
@@ -182,10 +182,11 @@
         });
     }
     function vibBurst() { try { if (typeof hapticFire === 'function') hapticFire([500, 250, 500]); else if (navigator.vibrate) navigator.vibrate([500, 250, 500]); } catch (e) { } }
-    function startNoise(vib, tone, dur) {
+    function startNoise(vib, tone, dur, tu) {
         stopNoise();
-        const id = (tone && TONES[tone]) ? tone : 'klasik', per = TONES[id].period * 1000;
-        toneBurst(id); beepTimer = setInterval(() => toneBurst(id), per);
+        const id = (tone && TONES[tone]) ? tone : 'klasik', hp = (tone === 'hp' || tone === 'sistem') && ejReady;
+        const play = hp ? () => { try { const r = ej.previewTone({ tone, uri: tu || '' }); if (r && r.catch) r.catch(() => { }); } catch (e) { } } : () => toneBurst(id);
+        play(); beepTimer = setInterval(play, hp ? 4700 : TONES[id].period * 1000);
         if (vib) { vibBurst(); vibTimer = setInterval(vibBurst, 2000); }
         stopAudioTimer = setTimeout(stopNoise, durMs(dur));
     }
@@ -209,7 +210,7 @@
         const r = o.alarm ? ringOf(o) : o;
         if (ring.some(x => x.key === r.key)) return;
         ring.push(r);
-        if (!quiet) startNoise(r.vib, r.tone, r.dur);
+        if (!quiet) startNoise(r.vib, r.tone, r.dur, r.tu);
         emitRing();
         /* Di APK lama (LocalNotifications), notifikasi yang ikut muncul saat aplikasi terbuka dibuang supaya bunyinya tidak dobel */
         if (native && nativeReady && !ejReady && document.visibilityState === 'visible' && !quiet) setTimeout(() => { try { native.removeAllDeliveredNotifications(); } catch (e) { } }, 1500);
@@ -366,7 +367,7 @@
             /* v5.17.2: susulan kedua dan seterusnya (mis. Opsi kedua setelah Tutup MT5) dapat pemberitahuan "akan datang" 30 menit sebelumnya (paling jauh sampai susulan sebelumnya), tombol Lewati hanya melewati kejadian itu */
             let preMs = 0;
             if (o.step >= 2) { const pv = all.find(x => x.alarm === a && x.step === o.step - 1 && gk(x) === gk(o)); const gap = pv ? o.t - pv.t : 30 * 60000; if (gap >= 5 * 60000) preMs = Math.min(30 * 60000, gap); }
-            return { id: i + 1, at: o.t, grp: gk(o), pg: preMs ? o.key : '', step: o.step, time: clock(o.t, a), body: bodyOf(a, o.step, o.msg), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), tone: a.tone || 'klasik', tu: a.tone === 'hp' ? (a.tu || '') : '', vib: a.vibrate !== false, snz: 5, dur: durOf(a), pre: o.step === 0 || preMs > 0, preMs, ana: !!(window.ANA && window.ANA.slotAlarm && window.ANA.slotAlarm(o.t)), pt: preMs ? (o.msg || 'Alarm susulan') + ' berbunyi ' + clock(o.t, a) : '' };
+            return { id: i + 101, at: o.t, grp: gk(o), pg: preMs ? o.key : '', step: o.step, time: clock(o.t, a), body: bodyOf(a, o.step, o.msg), sub: o.step === 0 ? 'Alarm' : 'Alarm susulan' + (a.label ? ' · ' + a.label + ' ' + hm(a.h, a.m, a.s) : ''), tone: toneOf(a).tone, tu: toneOf(a).tu, vib: a.vibrate !== false, snz: 5, dur: durOf(a), pre: o.step === 0 || preMs > 0, preMs, ana: !!(window.ANA && window.ANA.slotAlarm && window.ANA.slotAlarm(o.t)), pt: preMs ? (o.msg || 'Alarm susulan') + ' berbunyi ' + clock(o.t, a) : '' };
         });
     }
     function buildNative() {
@@ -455,7 +456,31 @@
         return l;
     }
     function addTone(u, t) { const l = savedTones(); const i = l.findIndex(x => x.u === u); if (i >= 0) l[i].t = t || l[i].t; else l.push({ u, t: t || 'Nada pilihan dari HP' }); writeTones(l); return l; }
-    function removeTone(u) { const l = savedTones().filter(x => x.u !== u); writeTones(l); return l; }
+    /* v5.18.7: di APK hanya nada dari HP yang dipilih yang berbunyi, untuk semua alarm. Nada bawaan lama (klasik dll.) tidak dipakai lagi.
+       Belum pernah memilih lewat versi ini: ambil nada HP yang paling banyak dipakai alarm. Tidak ada sama sekali: nada alarm bawaan HP. */
+    const ND_KEY = 'ej-alarm-nada-v1';
+    const isApk = () => !!plug('EjAlarm');
+    function writeNada(n) { try { localStorage.setItem(ND_KEY, JSON.stringify(n)); } catch (e) { } }
+    function nada() {
+        try { const n = JSON.parse(localStorage.getItem(ND_KEY) || 'null'); if (n && typeof n.u === 'string') return n.u ? n : null; } catch (e) { }
+        const hit = {}; let best = null;
+        st.list.forEach(a => { if (a.tone === 'hp' && a.tu) { const c = hit[a.tu] || (hit[a.tu] = { u: a.tu, t: a.tt || 'Nada pilihan dari HP', n: 0 }); c.n++; if (!best || c.n > best.n) best = c; } });
+        const pick = best || readTones().slice(-1)[0];
+        if (!pick) return null;
+        const out = { u: pick.u, t: pick.t }; writeNada(out); return out;
+    }
+    function toneOf(a) {
+        if (!isApk()) return { tone: (a && a.tone) || 'klasik', tu: (a && a.tu) || '', tt: (a && a.tt) || '' };
+        const n = nada(); return n ? { tone: 'hp', tu: n.u, tt: n.t } : { tone: 'sistem', tu: '', tt: '' };
+    }
+    function setNada(u, t) { writeNada({ u, t: t || 'Nada pilihan dari HP' }); persist(); }
+    function removeTone(u) {
+        const cur = nada(); if (cur && cur.u === u) writeNada({ u: '', t: '' });
+        const l = readTones().filter(x => x.u !== u); writeTones(l);
+        st.list.forEach(a => { if (a.tu === u) { a.tone = 'sistem'; a.tu = ''; a.tt = ''; } });   /* tanpa ini nada yang dihapus masih dipakai alarm lain dan muncul lagi di daftar */
+        persist();
+        return l;
+    }
     /* v5.17.22: status dan buka izin HP. Field batt/rev hanya ada di APK 1.10.0+ (tidak ada = baris disembunyikan) */
     async function permStatus() {
         if (!ejReady) return null;
@@ -579,7 +604,7 @@
     function remove(id) { st.list = st.list.filter(a => a.id !== id); persist(); }
     try { sched(); } catch (e) { }
     window.EJAlarm = {
-        buildEj, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, silenced, cutRest, cutOf, sched, sesIdx, kindOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
+        buildEj, nada, toneOf, setNada, DN, DS, ORDER, TONES, TONE_IDS, pad, hm, fmtDur, nextAt, repeatLabel, toneName, next, occs, blank, save, toggle, remove, skipNext, nextOcc, afterSkip, skipping, silenced, cutRest, cutOf, sched, sesIdx, kindOf, dayLabel, ensurePermission, openSettings, permStatus, permOpen, pickRingtone, DURS, durOf, savedTones, addTone, removeTone, reload, start, fire, dismiss, snooze, unlock, preview, stopPreview, clock,
         get list() { return st.list; },
         get ringing() { return ring.slice(); },
         get isNative() { return !!(ejReady || (native && nativeReady)); },

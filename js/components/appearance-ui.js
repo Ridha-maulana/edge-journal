@@ -70,6 +70,7 @@ function ApSpeedDialog({ EJ, st, onClose }) {
             note && h("p", { className: "sp-desc" }, note)));
 }
 /* Efek permukaan kartu: 0 = standar (tampilan sekarang), 25 gaya (10 dasar + 15 doff) untuk kartu, header, dan menu bawah */
+function splName(k) { const m = (window.__splashList || []).find(x => x[0] === k); return m ? m[1] : 'Standar'; }
 function sfcName(EJ, n) { const m = EJ.SFC[n]; return m ? m[0] : 'Standar'; }
 function ApSfcDialog({ EJ, st, onClose }) {
     const h = React.createElement, cur = st.sfc | 0, S = EJ.SFC;
@@ -207,7 +208,7 @@ function AppearanceRows({ homeT, onHome, headerVariant, onHeaderVariant, navVari
     function resetAll() {
         if (!sure) { setSure(true); return; }
         setSure(false);
-        EJ.set('mode', 'dark'); EJ.set('theme', 'mint'); EJ.set('font', 'manrope'); EJ.set('sfc', 0); EJ.set('sfcg', 0); EJ.set('bg', ''); EJ.set('bgd', 20); EJ.setSpeedMode(0);
+        EJ.set('mode', 'dark'); EJ.set('theme', 'mint'); EJ.set('font', 'manrope'); EJ.set('sfc', 0); EJ.set('sfcg', 0); EJ.set('bg', ''); EJ.set('bgd', 20); EJ.set('spl', 'standar'); EJ.setSpeedMode(0);
         EJ.FX_KEYS.forEach(k => EJ.setFx(k, ['latar', 'kartu', 'tombol', 'ikon', 'hdr', 'gerak'].indexOf(k) >= 0));
         onHome && onHome(0); onHeaderVariant && onHeaderVariant(0); onNavVariant && onNavVariant(0);
     }
@@ -237,6 +238,7 @@ function AppearanceRows({ homeT, onHome, headerVariant, onHeaderVariant, navVari
         React.createElement("div", { className: "sec-label" }, "Umum"),
         React.createElement(ApRow, { icon: React.createElement(Home, { size: 18 }), title: "Halaman utama", desc: "Template lengkap: header, isi, dan menu bawah", value: (HOME_LIST.find(x => x[0] === (homeT || 0)) || HOME_LIST[0])[1].replace(/^Template (\d) · /, 'T$1 · ').replace(' (sekarang)', ''), onOpen: () => setDlg('home') }),
         React.createElement(ApRow, { icon: st.mode === 'light' || (st.mode === 'auto' && EJ.resolved === 'light') ? React.createElement(Sun, { size: 18 }) : React.createElement(Moon, { size: 18 }), title: "Mode tampilan", desc: "Terang, gelap, atau otomatis", value: modeLabel, onOpen: () => setDlg('mode') }),
+        React.createElement(ApRow, { icon: React.createElement(Icon, { name: "CirclePlay", size: 18 }), title: "Animasi pembuka", desc: "Gerak logo saat aplikasi dibuka", value: splName(st.spl), onOpen: () => setDlg('spl') }),
         React.createElement("div", { className: "sec-label" }, "Warna & huruf"),
         React.createElement(ApRow, { icon: React.createElement(Palette, { size: 18 }), title: "Tema aplikasi", desc: "78 tema, masing-masing terang & gelap", value: th.name, dot: th.grad[0], onOpen: () => setDlg('theme') }),
         React.createElement(ApRow, { icon: React.createElement(TypeIcon, { size: 18 }), title: "Font aplikasi", desc: "Jenis huruf di seluruh aplikasi", value: fo.name, onOpen: () => { preFont(startF); setDlg('font'); } }),
@@ -260,6 +262,9 @@ function AppearanceRows({ homeT, onHome, headerVariant, onHeaderVariant, navVari
         dlg === 'mode' && React.createElement(ApDialog, { title: "Mode tampilan", onClose: close, className: "ap-wide" },
             React.createElement("div", { className: "ap-list" }, [['auto', 'Otomatis', 'Ikuti pengaturan terang/gelap di HP', Contrast], ['light', 'Terang', 'Latar terang, teks gelap', Sun], ['dark', 'Gelap', 'Latar gelap, teks terang', Moon]].map(([v, l, d, Ic]) => React.createElement("button", { type: "button", key: v, className: (st.mode === v ? 'on ' : '') + 'ap-font', onClick: () => EJ.set('mode', v) },
                 React.createElement("span", { className: "ap-ic" }, React.createElement(Ic, { size: 18 })),
+                React.createElement("span", { className: "ap-nm" }, React.createElement("b", null, l), React.createElement("small", null, d)), React.createElement("i", { className: "ap-rad" }))))),
+        dlg === 'spl' && React.createElement(ApDialog, { title: "Animasi pembuka", onClose: close, className: "ap-wide", note: "Ketuk salah satu untuk memakainya dan melihat contohnya." },
+            React.createElement("div", { className: "ap-list" }, (window.__splashList || []).map(([v, l, d]) => React.createElement("button", { type: "button", key: v, className: (st.spl === v ? 'on ' : '') + 'ap-font', "aria-pressed": st.spl === v, onClick: () => { EJ.set('spl', v); if (window.__previewSplash) window.__previewSplash(v); } },
                 React.createElement("span", { className: "ap-nm" }, React.createElement("b", null, l), React.createElement("small", null, d)), React.createElement("i", { className: "ap-rad" }))))),
         dlg === 'theme' && React.createElement(ApDialog, { title: "Tema warna", onClose: close, className: "ap-wide" },
             React.createElement(ApPager, { pages: themePages, titles: themeKeys.map((_, i) => String(i + 1)), start: startT })),
@@ -285,6 +290,7 @@ function apSearchIndex(EJ) {
     const out = [], add = (title, sub, key, dlg, scroll) => out.push({ title, sub, key: key || '', dlg: dlg || null, scroll: scroll || null });
     add('Halaman utama', 'Tampilan \u203A Umum', 'template beranda dasbor', 'home');
     add('Mode tampilan', 'Tampilan \u203A Umum', 'terang gelap otomatis dark light siang malam', 'mode');
+    add('Animasi pembuka', 'Tampilan \u203A Umum', 'splash logo login loading standar cincin kilat orbit lilin polos', 'spl');
     add('Tema aplikasi', 'Tampilan \u203A Warna & huruf', 'warna tema', 'theme');
     add('Font aplikasi', 'Tampilan \u203A Warna & huruf', 'huruf jenis tulisan', 'font');
     add('Efek tampilan', 'Tampilan \u203A Efek & latar', 'efek semua tanpa efek', 'fx');

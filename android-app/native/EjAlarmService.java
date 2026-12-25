@@ -111,6 +111,7 @@ public class EjAlarmService extends Service {
         if (b.getBoolean("ana", false)) {
             /* v5.17.37: alarm jam analisa: tombol Mulai analisa membuka aplikasi, bunyi dimatikan, popup analisa langsung terbuka */
             Intent gi = EjAlarmCore.openAppIntent(this);
+            gi.setAction("com.ridha.edgejournal.ANA_GO");   /* aksi sendiri: tanda Mulai analisa tidak bisa tertimpa tombol lain */
             gi.putExtra("ej_ana_go", true);
             PendingIntent go = PendingIntent.getActivity(this, 10, gi, PendingIntent.FLAG_UPDATE_CURRENT | EjAlarmCore.immutable());
             nb.addAction(0, "Mulai analisa", go);
