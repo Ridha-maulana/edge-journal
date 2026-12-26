@@ -6,12 +6,12 @@
     var SFC = [null, ["Putih Solid", "l", "dasar", "#fafafa"], ["Hitam Solid", "d", "dasar", "#1c1c1e"], ["Abu Solid", "l", "dasar", "#adb1b9"], ["Transparan Ringan", "a", "dasar"], ["Transparan Gelap", "d", "dasar", "#6d727b"], ["Border Berwarna", "a", "dasar"], ["Bayangan Lembut", "a", "dasar"], ["Bayangan Tebal", "a", "dasar"], ["Kaca Buram", "a", "dasar"], ["Border Tipis", "a", "dasar"], ["Doff Hitam", "d", "doff", "#1d1e21"], ["Doff Putih", "l", "doff", "#efeeea"], ["Doff Abu Muda", "l", "doff", "#a4a7ae"], ["Doff Abu Tua", "d", "doff", "#46494e"], ["Doff Navy", "d", "doff", "#2b3d5e"], ["Doff Biru", "d", "doff", "#5878a0"], ["Doff Hijau Sage", "l", "doff", "#94ab95"], ["Doff Hijau Tua", "d", "doff", "#2e4a3c"], ["Doff Olive", "d", "doff", "#62694a"], ["Doff Krem", "l", "doff", "#ecdcc3"], ["Doff Terracotta", "d", "doff", "#b4664a"], ["Doff Merah Marun", "d", "doff", "#5c2a35"], ["Doff Pink Dusty", "l", "doff", "#cf9b9b"], ["Doff Ungu Plum", "d", "doff", "#583d58"], ["Doff Cokelat", "d", "doff", "#624a3e"]];
     /* efek tampilan yang bisa dinyalakan sendiri-sendiri: latar, kartu, tombol, ikon (kartu), hdr (ikon header), nav (ikon menu bawah), gerak */
     var FX_KEYS = ['latar', 'kartu', 'tombol', 'ikon', 'hdr', 'nav', 'gerak'];
-    var FX_DEFAULT = ['latar', 'kartu', 'tombol', 'ikon', 'hdr', 'gerak'];
+    var FX_DEFAULT = ['ikon', 'hdr'];
     var THEMES = {};
     var THEME_ORDER = [];
     var STACK = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
     var FONTS = {
-        manrope: { name: 'Manrope', desc: 'Bawaan aplikasi', gf: 'Manrope:wght@400;500;600;700;800', css: "Manrope," + STACK },
+        manrope: { name: 'Manrope', desc: 'Bulat, bersih', gf: 'Manrope:wght@400;500;600;700;800', css: "Manrope," + STACK },
         inter: { name: 'Inter', desc: 'Netral, mudah dibaca', gf: 'Inter:wght@400;500;600;700;800', css: "Inter," + STACK },
         poppins: { name: 'Poppins', desc: 'Bulat, tegas', gf: 'Poppins:wght@400;500;600;700;800', css: "Poppins," + STACK },
         nunito: { name: 'Nunito', desc: 'Lembut, ramah', gf: 'Nunito:wght@400;500;600;700;800', css: "Nunito," + STACK },
@@ -20,7 +20,7 @@
         montserrat: { name: 'Montserrat', desc: 'Lebar, tegas', gf: 'Montserrat:wght@400;500;600;700;800', css: "Montserrat," + STACK },
         dmsans: { name: 'DM Sans', desc: 'Geometris, bersih', gf: 'DM+Sans:wght@400;500;600;700', css: "'DM Sans'," + STACK },
         lexend: { name: 'Lexend', desc: 'Lega, mudah dibaca', gf: 'Lexend:wght@400;500;600;700;800', css: "Lexend," + STACK },
-        plex: { name: 'IBM Plex Sans', desc: 'Teknis, serius', gf: 'IBM+Plex+Sans:wght@400;500;600;700', css: "'IBM Plex Sans'," + STACK },
+        plex: { name: 'IBM Plex Sans', desc: 'Bawaan aplikasi', gf: 'IBM+Plex+Sans:wght@400;500;600;700', css: "'IBM Plex Sans'," + STACK },
         jetbrains: { name: 'JetBrains Mono', desc: 'Mono, angka sejajar', gf: 'JetBrains+Mono:wght@400;500;600;700;800', css: "'JetBrains Mono',ui-monospace,Menlo,monospace" },
         opensans: { name: 'Open Sans', desc: 'Ramah, klasik', gf: 'Open+Sans:wght@400;500;600;700;800', css: "'Open Sans'," + STACK },
         lato: { name: 'Lato', desc: 'Hangat, seimbang', gf: 'Lato:wght@400;700;900', css: "Lato," + STACK },
@@ -231,22 +231,28 @@
     buildCustom(custom);
     THEME_ORDER.push('custom');
 
+    /* tampilan awal (v5.18.8): dipakai selama pengguna belum memilih sendiri, dan oleh tombol "Kembalikan tampilan standar" */
+    var DEF = { mode: 'auto', theme: 'midnight', font: 'plex', sfc: 0, sfcg: 0, bg: 'pola:Organik hijau', bgd: 20, spl: 'cincin', speed: 2, fx: FX_DEFAULT, home: 8, header: 15, nav: 4 };
+    window.EJ_DEF = DEF;
+
     function get(k, def, ok) { try { var v = localStorage.getItem(KEY[k]); if (v && ok(v)) return v; } catch (e) { } return def; }
+    /* "Tanpa latar" tersimpan sebagai teks kosong: itu pilihan pengguna, bukan "belum memilih" */
+    function savedEmpty(k) { try { return localStorage.getItem(KEY[k]) === ''; } catch (e) { return false; } }
     var state = {
-        mode: get('mode', 'dark', function (v) { return v === 'light' || v === 'dark' || v === 'auto'; }),
-        theme: get('theme', 'mint', function (v) { return !!THEMES[v]; }),
-        font: get('font', 'manrope', function (v) { return !!FONTS[v]; }),
+        mode: get('mode', DEF.mode, function (v) { return v === 'light' || v === 'dark' || v === 'auto'; }),
+        theme: get('theme', DEF.theme, function (v) { return !!THEMES[v]; }),
+        font: get('font', DEF.font, function (v) { return !!FONTS[v]; }),
         sfc: +get('sfc', '0', function (v) { return /^\d+$/.test(v) && +v >= 0 && +v < SFC.length; }),
         sfcg: get('sfcg', '0', function (v) { return v === '0' || v === '1'; }) === '1' ? 1 : 0,
         /* latar aplikasi (v5.9.53): '' = standar (ikut tema/template halaman utama), selain itu 'kategori:Nama' dari js/lib/wallpapers.js; bgd = redup 0-80 */
-        bg: get('bg', '', function (v) { return /^[a-z]+:[^<>"']{1,40}$/.test(v); }),
+        bg: savedEmpty('bg') ? '' : get('bg', DEF.bg, function (v) { return /^[a-z]+:[^<>"']{1,40}$/.test(v); }),
         bgd: +get('bgd', '20', function (v) { return /^\d+$/.test(v) && +v >= 0 && +v <= 80; }),
         /* kecepatan (v5.13.0): matikan blur kaca, matikan bayangan, animasi (0 normal, 1 singkat, 2 mati), getar langsung, laju layar (0 otomatis, 60/90/120) */
-        nblur: +get('nblur', '0', function (v) { return v === '0' || v === '1'; }),
-        nshd: +get('nshd', '0', function (v) { return v === '0' || v === '1'; }),
-        nanim: +get('nanim', '0', function (v) { return v === '0' || v === '1' || v === '2'; }),
+        nblur: +get('nblur', '1', function (v) { return v === '0' || v === '1'; }),
+        nshd: +get('nshd', '1', function (v) { return v === '0' || v === '1'; }),
+        nanim: +get('nanim', '2', function (v) { return v === '0' || v === '1' || v === '2'; }),
         hapf: +get('hapf', '1', function (v) { return v === '0' || v === '1'; }),
-        spl: get('spl', 'standar', function (v) { return /^(standar|cincin|kilat|orbit|lilin|polos)$/.test(v); }),
+        spl: get('spl', DEF.spl, function (v) { return /^(standar|cincin|kilat|orbit|lilin|polos)$/.test(v); }),
         hz: +get('hz', '0', function (v) { return v === '0' || v === '60' || v === '90' || v === '120'; }),
         fx: 'on',
         fxs: {}

@@ -4,6 +4,7 @@ const HEADER_KEY = 'ej3-header';
 const HEADER_LIST = [[0, 'Standar (lama)']].concat(TPL_HEADER_LIST); /* hanya 4 pilihan: Standar (lama), Template 2, 3, 4 */
 function headerVariantGet() { try {
     let v = localStorage.getItem(HEADER_KEY);
+    if (v === null && localStorage.getItem(HOME_KEY) === null) return window.EJ_DEF.header; // tampilan awal
     if (v === '11') v = '15'; // header lama Template 1 -> Hijau bersih
     return v !== null && /^\d+$/.test(v) && HEADER_LIST.some(x => x[0] === Number(v)) ? Number(v) : 0;
 }

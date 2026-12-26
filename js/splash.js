@@ -11,7 +11,7 @@ window.__splashMin=1350;
   /* lilin: [sumbu atas, badan atas, badan bawah, sumbu bawah, naik], satuan persen dari tinggi grafik, diukur dari dasar */
   var CANDLES=[[38,30,12,4,1],[46,38,30,22,1],[44,40,26,18,0],[58,52,27,22,1],[60,55,42,34,0],[72,66,43,38,1],[78,70,62,54,1],[76,72,58,52,0],[98,92,60,54,1]];
   var sp=document.getElementById('splash'),TPL=sp?sp.innerHTML:'';
-  function pick(){var k='';try{k=localStorage.getItem('ej3-spl')||'';}catch(e){}return LIST.some(function(x){return x[0]===k;})?k:'standar';}
+  function pick(){var k='';try{k=localStorage.getItem('ej3-spl')||'';}catch(e){}return LIST.some(function(x){return x[0]===k;})?k:((window.EJ_DEF&&window.EJ_DEF.spl)||'standar');}
   function el(cls,parent){var d=document.createElement('div');d.className=cls;parent.appendChild(d);return d;}
   function extras(sp,anim){
     var i,x,c,mark=sp.querySelector('.sp-mark');

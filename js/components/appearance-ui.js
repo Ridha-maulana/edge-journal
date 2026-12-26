@@ -208,9 +208,11 @@ function AppearanceRows({ homeT, onHome, headerVariant, onHeaderVariant, navVari
     function resetAll() {
         if (!sure) { setSure(true); return; }
         setSure(false);
-        EJ.set('mode', 'dark'); EJ.set('theme', 'mint'); EJ.set('font', 'manrope'); EJ.set('sfc', 0); EJ.set('sfcg', 0); EJ.set('bg', ''); EJ.set('bgd', 20); EJ.set('spl', 'standar'); EJ.setSpeedMode(0);
-        EJ.FX_KEYS.forEach(k => EJ.setFx(k, ['latar', 'kartu', 'tombol', 'ikon', 'hdr', 'gerak'].indexOf(k) >= 0));
-        onHome && onHome(0); onHeaderVariant && onHeaderVariant(0); onNavVariant && onNavVariant(0);
+        const D = window.EJ_DEF;
+        EJ.set('mode', D.mode); EJ.set('theme', D.theme); EJ.set('font', D.font); EJ.set('sfc', D.sfc); EJ.set('sfcg', D.sfcg); EJ.set('bg', D.bg); EJ.set('bgd', D.bgd); EJ.set('spl', D.spl); EJ.setSpeedMode(D.speed);
+        EJ.FX_KEYS.forEach(k => EJ.setFx(k, D.fx.indexOf(k) >= 0));
+        onHome && onHome(D.home); /* sekaligus memasang header dan menu bawah template itu */
+        onHeaderVariant && onHeaderVariant(D.header); onNavVariant && onNavVariant(D.nav);
     }
     const seg = [['light', 'Terang', Sun], ['dark', 'Gelap', Moon], ['auto', 'Otomatis', Contrast]];
     const chunk = (arr, n) => { const o = []; for (let i = 0; i < arr.length; i += n)

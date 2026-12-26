@@ -7,6 +7,7 @@ const TPL_HEADER_LIST = HOME_LIST.slice(1).filter(x => x[0] !== 1 && x[0] !== 7 
 const TPL_NAV_LIST = []; /* tidak ada lagi menu bawah khusus template; Template 2/3/4 memakai "Datar + pil" (nv 4), Template 1 memakai nv 0 */
 function homeGet() { try {
     const v = localStorage.getItem(HOME_KEY);
+    if (v === null) return window.EJ_DEF.home; // belum pernah memilih
     return v !== null && /^[0-8]$/.test(v) && Number(v) !== 3 && Number(v) !== 4 ? Number(v) : 0;
 }
 catch (_) {
